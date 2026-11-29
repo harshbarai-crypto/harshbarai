@@ -58,7 +58,10 @@ const pwaHeadTags = [
 const pwaStatusBarCss = [
   '  <style>',
   '    body {',
-  '      padding-top: calc(env(safe-area-inset-top, 0px) + 12px);',
+  '      padding-top: env(safe-area-inset-top, 0px);',
+  '    }',
+  '    .ios-header {',
+  '      top: env(safe-area-inset-top, 0px) !important;',
   '    }',
   '    /* iOS 26/27 PWA top-blur kill switch: fixed solid opaque bar at top:0 (w>=80%, h>=12px) */',
   '    .ios-status-bar {',

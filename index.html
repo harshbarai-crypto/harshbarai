@@ -2533,7 +2533,10 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
 </style>
   <style>
     body {
-      padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+    .ios-header {
+      top: env(safe-area-inset-top, 0px) !important;
     }
     /* iOS 26/27 PWA top-blur kill switch: fixed solid opaque bar at top:0 (w>=80%, h>=12px) */
     .ios-status-bar {
