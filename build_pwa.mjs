@@ -157,11 +157,14 @@ const gasRpcShim = `<script>
                 if (state.onFailure) state.onFailure(badErr, state.userObject);
                 return;
               }
+              var controller = typeof AbortController === 'function' ? new AbortController() : null;
+              var timeoutId = controller ? setTimeout(function () { controller.abort(); }, 25000) : null;
               fetch(GAS_RPC_URL, {
                 method: 'POST',
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                 body: JSON.stringify({ fn: prop, args: args }),
-                redirect: 'follow'
+                redirect: 'follow',
+                signal: controller ? controller.signal : undefined
               })
                 .then(function (res) {
                   if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -181,6 +184,9 @@ const gasRpcShim = `<script>
                 })
                 .catch(function (err) {
                   var outErr = err instanceof Error ? err : new Error(String(err));
+                  if (err instanceof TypeError || (err && err.name === 'AbortError')) {
+                    outErr.isNetwork = true;
+                  }
                   if (state.onFailure) state.onFailure(outErr, state.userObject);
                   if (
                     Object.prototype.hasOwnProperty.call(WRITE_RPC, prop) &&
@@ -189,16 +195,23 @@ const gasRpcShim = `<script>
                   ) {
                     pinPrompted = true;
                     setTimeout(function () {
-                      var entered = window.prompt('Read-only mode. Enter owner PIN to enable saving:');
-                      if (entered && String(entered).trim()) {
-                        try {
-                          localStorage.setItem(API_KEY_STORAGE, String(entered).trim());
-                        } catch (e) {}
-                        if (typeof updateHealthUI === 'function') updateHealthUI();
-                        if (typeof showToast === 'function') showToast('Owner PIN saved — tap Save again');
+                      try {
+                        var entered = window.prompt('Read-only mode. Enter owner PIN to enable saving:');
+                        if (entered && String(entered).trim()) {
+                          try {
+                            localStorage.setItem(API_KEY_STORAGE, String(entered).trim());
+                          } catch (e) {}
+                          if (typeof updateHealthUI === 'function') updateHealthUI();
+                          if (typeof showToast === 'function') showToast('Owner PIN saved — tap Save again');
+                        }
+                      } finally {
+                        pinPrompted = false;
                       }
                     }, 0);
                   }
+                })
+                .finally(function () {
+                  if (timeoutId) clearTimeout(timeoutId);
                 });
             };
           }

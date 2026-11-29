@@ -153,13 +153,59 @@ function readApiKeyState_() {
   }
 }
 
+const AUTH_LOCKOUT_KEY_ = 'AUTH_FAILS';
+const AUTH_LOCKOUT_MAX_ = 10;
+const AUTH_LOCKOUT_TTL_SEC_ = 900;
+
+function isAuthLockedOut_() {
+  try {
+    if (typeof CacheService === 'undefined' || !CacheService || !CacheService.getScriptCache) return false;
+    const raw = CacheService.getScriptCache().get(AUTH_LOCKOUT_KEY_);
+    const cnt = parseInt(String(raw || '0'), 10);
+    return isFinite(cnt) && cnt >= AUTH_LOCKOUT_MAX_;
+  } catch (e) {
+    return false;
+  }
+}
+
+function recordAuthFailure_() {
+  try {
+    if (typeof CacheService === 'undefined' || !CacheService || !CacheService.getScriptCache) return;
+    const cache = CacheService.getScriptCache();
+    const cur = parseInt(String(cache.get(AUTH_LOCKOUT_KEY_) || '0'), 10) || 0;
+    cache.put(AUTH_LOCKOUT_KEY_, String(cur + 1), AUTH_LOCKOUT_TTL_SEC_);
+  } catch (e) {}
+}
+
+function clearAuthFailures_() {
+  try {
+    if (typeof CacheService === 'undefined' || !CacheService || !CacheService.getScriptCache) return;
+    CacheService.getScriptCache().remove(AUTH_LOCKOUT_KEY_);
+  } catch (e) {}
+}
+
 function verifyApiKey_(providedKey) {
+  if (isAuthLockedOut_()) return false;
   const st = readApiKeyState_();
-  if (!st.ok) return false;
-  if (!st.key) return true;
+  if (!st.ok || !st.key) return false;
   const candidate = String(providedKey || '').trim();
   if (!candidate) return false;
-  return safeTimingEqual_(candidate, st.key);
+  const ok = safeTimingEqual_(candidate, st.key);
+  if (!ok) {
+    recordAuthFailure_();
+    return false;
+  }
+  clearAuthFailures_();
+  return true;
+}
+
+function hasValidApiKeyNoLockoutMutation_(arg) {
+  if (isAuthLockedOut_()) return false;
+  const st = readApiKeyState_();
+  if (!st.ok || !st.key) return false;
+  const key = extractApiKey_(arg);
+  if (!key) return false;
+  return safeTimingEqual_(key, st.key);
 }
 
 function isApiKeyEnabled_() {
@@ -196,15 +242,18 @@ function extractApiKey_(arg) {
 }
 
 function assertClientAuthorized_(arg) {
+  if (isAuthLockedOut_()) {
+    throw new Error('Too many failed PIN attempts. Please wait 15 minutes and try again.');
+  }
   const st = readApiKeyState_();
-  if (!st.ok) {
+  if (!st.ok || !st.key) {
     throw new Error('Read-only mode: owner PIN required.');
   }
-  if (!st.key) return true;
   const key = extractApiKey_(arg);
-  if (key && verifyApiKey_(key)) return true;
-  if (!key && isOwnerSession_()) return true;
-  throw new Error('Read-only mode: owner PIN required.');
+  if (!key || !verifyApiKey_(key)) {
+    throw new Error('Read-only mode: owner PIN required.');
+  }
+  return true;
 }
 
 /**
@@ -344,10 +393,10 @@ function appendLockBackupRows_(ss, rows) {
 - Logs any error and surfaces it in the Health pill via LAST_ONEDIT_ERROR.
  */
 function onEdit(e) {
-  invalidateAppStateCache_();
   try {
     if (!e || !e.range || !e.range.getSheet) return;
     const sh = e.range.getSheet();
+    invalidateAppStateCache_();
     const name = String(sh.getName() || '').toLowerCase();
     if (name.indexOf(SHEET_NAMES.LECTURES.toLowerCase()) !== -1) {
       CacheService.getScriptCache().remove(CONFIG.CACHE_KEY_LECS);
@@ -560,8 +609,9 @@ function repairLockedTargets_(dryRun) {
 
 function doGet(e) {
   if (e && e.parameter && e.parameter.api === '1') {
-    const reqKey = e.parameter.k || e.parameter.key || '';
-    const state = getAppState({ apiKey: reqKey });
+    const reqKey = String(e.parameter.k || e.parameter.key || '').trim();
+    const isAuthed = Boolean(reqKey && verifyApiKey_(reqKey));
+    const state = getAppState({ apiKey: isAuthed ? reqKey : '' });
     const ov = state.overall || {};
     const lm = state.liveMatch || {};
     const st = state.studyStats || {};
@@ -589,6 +639,7 @@ function doGet(e) {
     const topCoach = (Array.isArray(state.coachCards) && state.coachCards.length > 0) ? state.coachCards[0] : null;
     const topSev = topCoach ? String(topCoach.severity || '').toUpperCase() : '';
     const topLevel = topSev === 'CRITICAL' ? 'alert' : (topSev === 'HIGH' ? 'warn' : 'info');
+    const allowCoachTop = Boolean(topCoach && (isAuthed || !isHealthCoachCard_(topCoach)));
     const payload = {
       version: CONFIG.VERSION,
       todayISO: state.todayISO || '',
@@ -615,18 +666,18 @@ function doGet(e) {
       lecLeftHrs: Math.max(0, totalLecH - Math.round(ov.watchedHrs || 0)),
       revLeftHrs: Math.max(0, totalRevH - Math.round((ov.revisedLectureHrs || 0) / CONFIG.REV_RATIO)),
       warningCount: (state.warnings || []).length,
-      sleepMin: (state.lifeData && state.lifeData.today && typeof state.lifeData.today.sleepMin === 'number') ? Math.round(state.lifeData.today.sleepMin) : null,
-      screenTimeMin: (state.lifeData && state.lifeData.today && typeof state.lifeData.today.screenTimeMin === 'number') ? Math.round(state.lifeData.today.screenTimeMin) : null,
-      hrvMs: (state.lifeData && state.lifeData.yesterdayHrv && typeof state.lifeData.yesterdayHrv.value === 'number') ? state.lifeData.yesterdayHrv.value : null,
-      rhrBpm: (state.lifeData && state.lifeData.latestHr && typeof state.lifeData.latestHr.value === 'number') ? state.lifeData.latestHr.value : null,
+      sleepMin: (isAuthed && state.lifeData && state.lifeData.today && typeof state.lifeData.today.sleepMin === 'number') ? Math.round(state.lifeData.today.sleepMin) : null,
+      screenTimeMin: (isAuthed && state.lifeData && state.lifeData.today && typeof state.lifeData.today.screenTimeMin === 'number') ? Math.round(state.lifeData.today.screenTimeMin) : null,
+      hrvMs: (isAuthed && state.lifeData && state.lifeData.yesterdayHrv && typeof state.lifeData.yesterdayHrv.value === 'number') ? state.lifeData.yesterdayHrv.value : null,
+      rhrBpm: (isAuthed && state.lifeData && state.lifeData.latestHr && typeof state.lifeData.latestHr.value === 'number') ? state.lifeData.latestHr.value : null,
       weekDays: weekDays,
-      crashRiskPct: typeof v1146.crashRiskPct === 'number' ? v1146.crashRiskPct : null,
-      sleepDebt7dHrs: typeof v1146.sleepDebt7dHrs === 'number' ? v1146.sleepDebt7dHrs : null,
-      coachTop: topCoach
+      crashRiskPct: (isAuthed && typeof v1146.crashRiskPct === 'number') ? v1146.crashRiskPct : null,
+      sleepDebt7dHrs: (isAuthed && typeof v1146.sleepDebt7dHrs === 'number') ? v1146.sleepDebt7dHrs : null,
+      coachTop: allowCoachTop
         ? { level: topLevel, title: String(topCoach.number || topCoach.tag || ''), msg: String(topCoach.copy || topCoach.tapeLine || '') }
         : null,
       revDroughtDays: typeof v1146.revDroughtDays === 'number' ? v1146.revDroughtDays : 0,
-      wakeLabel: v1146.wakeLabel ? String(v1146.wakeLabel) : '',
+      wakeLabel: (isAuthed && v1146.wakeLabel) ? String(v1146.wakeLabel) : '',
       backlogTotalHrs: bkTot,
       backlogRevSharePct: bkRevSharePct
     };
@@ -639,15 +690,17 @@ function doGet(e) {
     .evaluate()
     .setTitle('AFM WC 27')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
 }
 
 function doPost(e) {
+  let fnArgs = [];
   try {
     const raw = (e && e.postData && typeof e.postData.contents === 'string') ? e.postData.contents : '';
     if (!raw.trim()) throw new Error('Missing POST body.');
     const parsed = JSON.parse(raw);
     const fn = parsed && typeof parsed.fn === 'string' ? parsed.fn.trim() : '';
+    fnArgs = parsed && Array.isArray(parsed.args) ? parsed.args : [];
     const rpcAllowlist = {
       getAppState: getAppState,
       saveEndOfDay: saveEndOfDay,
@@ -658,13 +711,18 @@ function doPost(e) {
     if (!Object.prototype.hasOwnProperty.call(rpcAllowlist, fn)) {
       throw new Error('Forbidden RPC function: ' + (fn || '(empty)'));
     }
-    const fnArgs = parsed && Array.isArray(parsed.args) ? parsed.args : [];
     const res = rpcAllowlist[fn].apply(null, fnArgs);
     return ContentService.createTextOutput(JSON.stringify({ ok: true, data: res }))
       .setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
-    const msg = (err && err.message) ? String(err.message) : String(err);
-    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: msg }))
+    try { console.error(err); } catch (logErr) {}
+    const rawMsg = (err && err.message) ? String(err.message) : String(err);
+    const isAuthOrLockout =
+      rawMsg.indexOf('Read-only mode: owner PIN required.') === 0 ||
+      rawMsg.indexOf('Too many failed PIN attempts') === 0;
+    const callerAuthed = fnArgs.length > 0 && hasValidApiKeyNoLockoutMutation_(fnArgs[0]);
+    const outMsg = (isAuthOrLockout || callerAuthed) ? rawMsg : 'Request failed.';
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: outMsg }))
       .setMimeType(ContentService.MimeType.JSON);
   }
 }
@@ -930,9 +988,9 @@ function readActiveExperiment_() {
 }
 
 function saveExperiment(payload) {
-  invalidateAppStateCache_();
   if (!payload || typeof payload !== 'object') throw new Error('Invalid experiment payload.');
   assertClientAuthorized_(payload);
+  invalidateAppStateCache_();
   const name = String(payload.name || '').trim().slice(0, 80);
   const startISO = String(payload.startISO || '').trim();
   if (!name) throw new Error('Experiment name is required.');
@@ -961,8 +1019,8 @@ function saveExperiment(payload) {
 }
 
 function clearExperiment(payload) {
-  invalidateAppStateCache_();
   assertClientAuthorized_(payload);
+  invalidateAppStateCache_();
   let lock = null;
   try {
     if (typeof LockService !== 'undefined' && LockService && LockService.getScriptLock) {
@@ -1052,9 +1110,9 @@ function readUiModes_(todayISO) {
 }
 
 function saveUiModes(payload) {
-  invalidateAppStateCache_();
   if (!payload || typeof payload !== 'object') throw new Error('Invalid mode payload.');
   assertClientAuthorized_(payload);
+  invalidateAppStateCache_();
 
   let lock = null;
   try {
@@ -3076,17 +3134,75 @@ function getWarmBootstrapStateJson_() {
   }
 }
 
+function isHealthCoachCard_(c) {
+  if (!c) return false;
+  const id = String(c.id || '').toLowerCase();
+  if (
+    id === 'recovery_guard' ||
+    id === 'chain_breaker' ||
+    id === 'wake_sunday_cliff' ||
+    id === 'boom_bust' ||
+    id === 'sleep_anchor'
+  ) {
+    return true;
+  }
+  if (c.sleepOverride) return true;
+  const txt = [c.id, c.tag, c.number, c.copy, c.tapeLine, c.action]
+    .map(function(x) { return String(x || ''); })
+    .join(' ');
+  return /\b(sleep|wake|hrv|rhr|bedtime|recovery|health|boom-bust|chain-breaker)\b/i.test(txt);
+}
+
+function sanitizePublicAppState_(state) {
+  if (!state || typeof state !== 'object') return state;
+  const out = JSON.parse(JSON.stringify(state));
+  out.lifeData = null;
+  out.guardrails = null;
+  out.disciplineIndex = null;
+  out.todayNotes = '';
+  if (out.health && typeof out.health === 'object') {
+    out.health.lastOnEditError = '';
+  }
+  if (out.healthMeta && typeof out.healthMeta === 'object') {
+    out.healthMeta.lastOnEditError = '';
+  }
+  if (Array.isArray(out.warnings)) {
+    out.warnings = out.warnings.filter(function(w) {
+      return !w || String(w.code || '') !== 'onedit_error';
+    });
+    if (out.health && typeof out.health === 'object') {
+      out.health.warningCount = out.warnings.length;
+    }
+  }
+  if (out.v1146 && typeof out.v1146 === 'object') {
+    out.v1146.wakeLabel = '';
+    out.v1146.sleepDebt7dHrs = null;
+    out.v1146.crashRiskPct = null;
+  }
+  if (Array.isArray(out.coachCards)) {
+    out.coachCards = out.coachCards.filter(function(c) {
+      return !isHealthCoachCard_(c);
+    });
+  }
+  out.readOnly = true;
+  return out;
+}
+
 function getAppState(authArg) {
   const tz = CONFIG.TZ;
   const studyISO = getCurrentStudyDayISO_(Date.now(), tz);
-  const forceFresh = !!(authArg && typeof authArg === 'object' && authArg.forceFresh);
+  const reqKey = extractApiKey_(authArg);
+  const isAuthed = Boolean(reqKey && verifyApiKey_(reqKey));
+  const forceFresh = isAuthed && !!(authArg && typeof authArg === 'object' && authArg.forceFresh);
   const cacheKey = getAppStateCacheKey_(studyISO);
   if (!forceFresh) {
     try {
       const cached = CacheService.getScriptCache().get(cacheKey);
       if (cached) {
         const parsed = JSON.parse(cached);
-        if (parsed && parsed.todayISO === studyISO) return parsed;
+        if (parsed && parsed.todayISO === studyISO) {
+          return isAuthed ? parsed : sanitizePublicAppState_(parsed);
+        }
       }
     } catch (e) {}
   }
@@ -3098,7 +3214,7 @@ function getAppState(authArg) {
       CacheService.getScriptCache().put(cacheKey, serialized, 600);
     }
   } catch (e) {}
-  return state;
+  return isAuthed ? state : sanitizePublicAppState_(state);
 }
 
 function writeDayRowBatch_(dailySheet, row, cols, vals) {
@@ -3119,9 +3235,9 @@ function writeDayRowBatch_(dailySheet, row, cols, vals) {
 }
 
 function saveEndOfDay(payload) {
-  invalidateAppStateCache_();
   if (!payload || typeof payload !== 'object') throw new Error('Invalid payload.');
   assertClientAuthorized_(payload);
+  invalidateAppStateCache_();
 
   let lock = null;
   try {
@@ -3537,6 +3653,7 @@ function auditInvariants_() {
 }
 
 function runLiveAudits() {
+  assertOwnerOnly_();
   auditErrorSweep_();
   auditInvariants_();
 }

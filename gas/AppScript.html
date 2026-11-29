@@ -358,7 +358,7 @@
           })
           .withFailureHandler(function(err) {
             const msg = err && err.message ? String(err.message) : 'Sync failed';
-            const isOffline = (typeof navigator !== 'undefined' && navigator.onLine === false) || /network|failed to fetch|timeout|connection|HTTP 0/i.test(msg);
+            const isOffline = (typeof navigator !== 'undefined' && navigator.onLine === false) || !!(err && err.isNetwork) || /load failed|network|failed to fetch|timeout|connection|HTTP 0/i.test(msg);
             if (!isOffline) {
               const curQ = getOfflineQueueMap();
               const stillSame = curQ[k] && curQ[k].clientMutationId === sentMutId;
@@ -415,7 +415,7 @@
           const ov = document.getElementById('loadingOverlay');
           if (ov) ov.classList.add('hidden');
           const msg = String(err && err.message ? err.message : err);
-          if (/Unauthorized/i.test(msg)) {
+          if (/Unauthorized|Read-only mode/i.test(msg)) {
             showToast('Enter API Key in System Health to unlock');
             if (typeof toggleHealthModal === 'function') toggleHealthModal(true);
           } else {
@@ -4302,7 +4302,7 @@
                 .withFailureHandler(function(e2) {
                   btn.disabled = false;
                   const m2 = String(e2 && e2.message ? e2.message : '');
-                  const off2 = (typeof navigator !== 'undefined' && navigator.onLine === false) || /network|failed to fetch|timeout|connection|HTTP 0/i.test(m2);
+                  const off2 = (typeof navigator !== 'undefined' && navigator.onLine === false) || !!(e2 && e2.isNetwork) || /load failed|network|failed to fetch|timeout|connection|HTTP 0/i.test(m2);
                   if (off2) {
                     const qm = getOfflineQueueMap();
                     qm[payload.targetISO] = payload;
@@ -4326,7 +4326,7 @@
             });
             return;
           }
-          const isOffline = (typeof navigator !== 'undefined' && navigator.onLine === false) || /network|failed to fetch|timeout|connection|HTTP 0/i.test(msg);
+          const isOffline = (typeof navigator !== 'undefined' && navigator.onLine === false) || !!(err && err.isNetwork) || /load failed|network|failed to fetch|timeout|connection|HTTP 0/i.test(msg);
           if (!isOffline && msg) {
             appState = prevAppStateSnap;
             try { if (prevCacheRaw !== null) localStorage.setItem(CACHE_KEY, prevCacheRaw); else localStorage.removeItem(CACHE_KEY); } catch (e) {}
@@ -4337,7 +4337,7 @@
             if (document.getElementById('eodRevisedSelect')) document.getElementById('eodRevisedSelect').value = savedRev;
             if (document.getElementById('eodNotesInput')) document.getElementById('eodNotesInput').value = savedNotes;
             showNotSaved(msg);
-            if (msg.indexOf('Unauthorized') !== -1) {
+            if (/Unauthorized|Read-only mode/i.test(msg)) {
               showToast('API Key required — open Health panel');
               toggleHealthModal(true);
             } else {

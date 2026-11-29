@@ -71,7 +71,7 @@ function resolveWidgetConfig_(kc, widgetParam, urlValidatorRe, defaultUrl) {
     source = "widgetParameter";
   } else if (defaultUrl) {
     url = String(defaultUrl).trim();
-    key = "";
+    key = kcKey;
     source = "default";
   }
 

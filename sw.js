@@ -1,4 +1,4 @@
-const CACHE_NAME = 'afm-wc27-v12.6-d12292a87c';
+const CACHE_NAME = 'afm-wc27-v12.6-4a964be390';
 const ASSETS = [
   './',
   './index.html',
@@ -9,7 +9,7 @@ const ASSETS = [
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' }))))
   );
 });
 
@@ -29,11 +29,12 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   const cacheKey = req.mode === 'navigate' ? './index.html' : req;
+  const fetchReq = req.mode === 'navigate' ? './index.html' : req;
 
   event.respondWith(
     caches.open(CACHE_NAME).then((cache) => {
       return cache.match(cacheKey, { ignoreSearch: true }).then((cached) => {
-        const networkFetch = fetch(req).then((res) => {
+        const networkFetch = fetch(fetchReq).then((res) => {
           if (res && res.ok && res.type === 'basic') {
             cache.put(cacheKey, res.clone());
           }
