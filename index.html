@@ -2643,6 +2643,10 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       backdrop-filter: blur(20px) saturate(190%) !important;
       border: 1px solid rgba(255, 255, 255, 0.16) !important;
     }
+    /* v12.7.2: dock sits lower, like iOS 26 tab bars (bottom edge just above the home bar instead of 10px above the safe area) */
+    .ios-photos-dock-wrap {
+      bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) - 12px)) !important;
+    }
     /* dark-mode dock was still on the old 28px frost (an older rule won); match the clear light dock */
     body.dark-mode .ios-photos-pill.ios-dock,
     body.dark-mode .ios-sub-pill {
