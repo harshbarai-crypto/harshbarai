@@ -59,10 +59,10 @@ const pwaHeadTags = [
 const pwaStatusBarCss = [
   '  <style>',
   '    body {',
-  '      padding-top: max(0px, calc(env(safe-area-inset-top, 0px) - 10px));',
+  '      padding-top: max(12px, calc(env(safe-area-inset-top, 0px) - 10px));',
   '    }',
   '    .ios-header {',
-  '      top: max(0px, calc(env(safe-area-inset-top, 0px) - 10px)) !important;',
+  '      top: max(12px, calc(env(safe-area-inset-top, 0px) - 10px)) !important;',
   '    }',
   '    .ios-header .h-12 {',
   '      height: 2.5rem !important;',
