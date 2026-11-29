@@ -2533,10 +2533,13 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
 </style>
   <style>
     body {
-      padding-top: env(safe-area-inset-top, 0px);
+      padding-top: max(0px, calc(env(safe-area-inset-top, 0px) - 10px));
     }
     .ios-header {
-      top: env(safe-area-inset-top, 0px) !important;
+      top: max(0px, calc(env(safe-area-inset-top, 0px) - 10px)) !important;
+    }
+    .ios-header .h-12 {
+      height: 2.5rem !important;
     }
     /* iOS 26/27 PWA top-blur kill switch: fixed solid opaque bar at top:0 (w>=80%, h>=12px) */
     .ios-status-bar {
@@ -2544,7 +2547,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       top: 0;
       left: 0;
       width: 100%;
-      height: max(12px, env(safe-area-inset-top));
+      height: max(12px, calc(env(safe-area-inset-top, 0px) - 10px));
       background-color: #eaf0f8;
       z-index: 9999;
     }
