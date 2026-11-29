@@ -1,0 +1,1375 @@
+<!-- AFM WC 27 · Index.html · v12.5 -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AFM WC 27</title>
+  <meta name="theme-color" id="metaThemeColor" content="#edf0f5" />
+  <script>
+    (function(){
+      try {
+        var pref = localStorage.getItem('afm_wc27_dark');
+        var isDark = pref === '1' || (pref === null && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (isDark) {
+          document.documentElement.classList.add('dark-mode');
+          document.documentElement.style.colorScheme = 'dark';
+          var m = document.getElementById('metaThemeColor');
+          if (m) m.setAttribute('content', '#05070B');
+        }
+      } catch (e) {}
+    })();
+    window.__BOOTSTRAP_STATE__ = <?!= (typeof bootstrapStateJson !== 'undefined' && bootstrapStateJson) ? bootstrapStateJson : 'null' ?>;
+  </script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <?!= include('Styles'); ?>
+
+</head>
+<body>
+  <div class="ambient-bg"></div>
+
+  <!-- LOADING OVERLAY -->
+  <div id="loadingOverlay" class="loader-veil loading-dark-veil fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#e8f0fb]/75 backdrop-blur-2xl">
+    <div class="skel-stack" aria-hidden="true">
+      <div class="skel-bar skel-score"></div>
+      <div class="skel-bar skel-hero"></div>
+      <div class="skel-bar skel-card"></div>
+      <div class="skel-bar skel-card short"></div>
+    </div>
+    <div class="paper-card flex flex-col items-center px-8 py-7 text-center">
+      <div class="loader-crest flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1d63dc] to-[#0b1526] text-amber-300 border border-white/40">
+        <svg aria-hidden="true" class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+      </div>
+      <div class="font-broadcast text-base font-semibold uppercase tracking-widest text-[#0b1526] mt-3.5">AFM WC 27</div>
+      <div class="glass-track relative mt-3 h-1.5 w-36 overflow-hidden rounded-full">
+        <div class="loader-runner glass-bar-blue absolute inset-y-0 left-0 rounded-full"></div>
+      </div>
+      <div class="text-[11px] font-medium text-[#556070] mt-2.5 tracking-wide">Syncing scorecard…</div>
+    </div>
+  </div>
+
+  <!-- TOP HEADER & DESKTOP NAV (SCORECARD · LOG · LIVE · STANDING · TROPHIES) -->
+  <header id="appHeader" class="ios-header sticky top-0 z-40 transition-colors duration-300">
+    <div class="mx-auto max-w-xl px-4">
+      <div class="flex items-center justify-between h-12">
+        <!-- Left: AFM WC 27 Scenario Switcher Dropdown -->
+        <div class="relative">
+          <button id="scenarioBtn" type="button" onclick="toggleScenarioMenu()" aria-label="Switch Scenario Mode" class="hdr-brand-pill inline-flex items-center gap-2 rounded-full py-1 pr-2.5 pl-1.5 transition">
+            <span class="inline-block h-2 w-2 rounded-full bg-red-500 shrink-0"></span>
+            <span class="flex h-6 w-6 items-center justify-center rounded-xl bg-gradient-to-br from-[#1d63dc] to-[#0b1526] text-amber-300 shadow-sm border border-white/40 shrink-0">
+              <svg aria-hidden="true" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+            </span>
+            <span class="font-broadcast text-base font-semibold uppercase tracking-wider text-[#0b1526] leading-none">AFM WC 27</span>
+            <span id="scenarioBtnLabel" class="hidden rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider"></span>
+            <svg aria-hidden="true" id="scenarioChev" class="h-3.5 w-3.5 text-[#475569] transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+
+          <div id="scenarioMenu" class="sc-menu crystal-menu absolute left-0 mt-1.5 w-52 rounded-2xl p-1.5 z-50 space-y-1">
+            <div class="px-2.5 py-1 text-[9px] font-semibold uppercase tracking-widest text-[#556070]">Mode</div>
+            <button type="button" data-sc="normal" onclick="setScenarioMode('normal')" class="sc-opt-btn w-full flex items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-semibold bg-[#0b1526] text-white transition">
+              <span>Normal</span>
+              <span class="text-[10px] opacity-80">Sheet</span>
+            </button>
+            <button type="button" data-sc="backlog" onclick="setScenarioMode('backlog')" class="sc-opt-btn w-full flex items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-[#0b1526] hover:bg-slate-100/80 transition">
+              <span>Backlog Clearer</span>
+              <span class="text-[10px] text-amber-600 font-semibold">Boost</span>
+            </button>
+            <button type="button" data-sc="nrr" onclick="setScenarioMode('nrr')" class="sc-opt-btn w-full flex items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-[#0b1526] hover:bg-slate-100/80 transition">
+              <span>NRR Boost</span>
+              <span class="text-[10px] text-[#1d4ed8] font-semibold">Sprint</span>
+            </button>
+            <div class="my-1 border-t border-slate-200/70"></div>
+            <button type="button" onclick="toggleDarkMode()" class="w-full flex items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-[#0b1526] hover:bg-slate-100/80 transition">
+              <span class="inline-flex items-center gap-1.5">
+                <svg aria-hidden="true" class="h-3.5 w-3.5 text-[#1d4ed8]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                <span>Dark Mode</span>
+              </span>
+              <span id="darkModeBadge" class="text-[10px] font-semibold text-[#556070]">Off</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Live FPS·ms Pill + Crystal-Glass Sync Pill -->
+        <div class="inline-flex items-center gap-1.5 shrink-0">
+          <button id="perfFpsPill" type="button" onclick="togglePerfPillMode()" aria-label="Live Frame Rate Monitor" class="health-hdr-pill perf-fps-pill inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-semibold text-[#0b1526] tabular-nums shrink-0" title="Tap to compact/expand FPS monitor">
+            <span id="perfFpsDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block shrink-0" aria-hidden="true"></span>
+            <span id="perfFpsText">--·--ms</span>
+          </button>
+          <button id="healthPillBtn" type="button" onclick="toggleHealthModal(true)" aria-label="System Health and Sync Status" class="health-hdr-pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold text-[#0b1526] shrink-0">
+            <span id="healthPillDot" class="w-2 h-2 rounded-full bg-emerald-500 inline-block shrink-0" aria-hidden="true"></span>
+            <span id="healthPillText">Synced</span>
+          </button>
+        </div>
+      </div>
+
+      <nav class="hidden sm:flex items-center justify-between -mb-px overflow-x-auto no-scrollbar">
+        <button type="button" data-screen="scorecard" onclick="switchScreen('scorecard')" class="nav-btn pb-2.5 pt-1 text-xs font-medium uppercase tracking-wider whitespace-nowrap">Card</button>
+        <button type="button" data-screen="live" onclick="switchScreen('live')" class="nav-btn active pb-2.5 pt-1 text-xs font-medium uppercase tracking-wider whitespace-nowrap">Live</button>
+        <button type="button" data-screen="tournament" onclick="switchScreen('tournament')" class="nav-btn pb-2.5 pt-1 text-xs font-medium uppercase tracking-wider whitespace-nowrap">Log</button>
+        <button type="button" data-screen="trophy" onclick="switchScreen('trophy')" class="nav-btn pb-2.5 pt-1 text-xs font-medium uppercase tracking-wider whitespace-nowrap">Plan</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- DEDICATED iOS MOMENTUM SCROLL CONTAINER (PREVENTS APPS SCRIPT IFRAME SCROLL FREEZE) -->
+  <div id="appScroll">
+  <div id="ptrIndicator" class="ptr-indicator" aria-hidden="true"><svg aria-hidden="true" id="ptrIcon" class="ptr-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span id="ptrLabel">Pull to refresh</span></div>
+  <main class="mx-auto max-w-xl px-3.5 pt-3 pb-24 sm:pb-10 space-y-3.5">
+
+    <!-- ========================================================= -->
+    <!-- SCREEN 1 (MIDDLE TAB · DEFAULT): DECLUTTERED LIVE HOME    -->
+    <!-- ========================================================= -->
+    <section id="screen-live" class="space-y-2.5">
+
+      <!-- DARK-NAVY FOX CRICKET SCOREBAR -->
+      <div class="fox-bar rounded-xl overflow-hidden">
+        <div class="px-3.5 py-3">
+          <div class="flex items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="crest-ind flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-xl font-broadcast text-xs font-semibold tracking-widest"><span class="leading-none">IND</span><span class="mt-1 flex h-[2px] w-5 overflow-hidden rounded-full"><span class="flex-1 bg-amber-400/90"></span><span class="flex-1 bg-white/90"></span><span class="flex-1 bg-emerald-400/90"></span></span></div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 whitespace-nowrap">
+                  <span class="font-broadcast text-xs font-semibold uppercase tracking-widest text-slate-200 leading-none">INDIA</span>
+                  <span id="liveTargetText" class="text-[10px] font-medium text-slate-400 tabular-nums leading-none">TGT 275</span>
+                </div>
+                <div class="flex items-center gap-2.5 mt-1">
+                  <span id="liveScoreText" class="font-broadcast text-[26px] sm:text-[30px] font-semibold leading-none text-white tabular-nums whitespace-nowrap">0-0</span>
+                  <div class="flex flex-col justify-center leading-none">
+                    <span class="text-[8.5px] font-medium uppercase tracking-wider text-slate-400">OVERS</span>
+                    <span id="liveOversText" class="font-broadcast text-sm font-semibold text-slate-200 tabular-nums mt-0.5">0.0</span>
+                  </div>
+                </div>
+                <div id="liveHeroRatesText" class="hidden">Match CRR 0.0 · RRR 6.0</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="fox-inset rounded-xl px-2.5 py-2 min-w-[138px] sm:min-w-[162px]">
+                <div class="flex items-center justify-between gap-2 font-broadcast text-xs leading-tight">
+                  <span class="inline-flex items-center font-medium text-white whitespace-nowrap"><span class="inline-block w-2.5 text-sky-400 text-[10px]">▸</span>BHAVIK*</span>
+                  <span id="liveBatterBhavik" class="font-medium text-white tabular-nums whitespace-nowrap">0 (0m)</span>
+                </div>
+                <div class="my-1.5 border-t border-white/10"></div>
+                <div class="flex items-center justify-between gap-2 font-broadcast text-xs leading-tight text-slate-400 whitespace-nowrap">
+                  <span class="inline-flex items-center font-semibold"><span class="inline-block w-2.5"></span>RECALL</span>
+                  <span id="liveBatterRecall" class="font-semibold tabular-nums">till —</span>
+                </div>
+              </div>
+              <div id="liveOppBadge" class="crest-opp hidden sm:flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-broadcast text-xs font-semibold">RSA</div>
+            </div>
+          </div>
+        </div>
+        <!-- Chapter Chase & Win Probability Substrip -->
+        <div class="fox-substrip px-3.5 py-2 space-y-1.5">
+          <div class="flex items-center justify-between gap-2 text-[11px] tabular-nums">
+            <span id="liveChapterTitle" class="font-broadcast font-semibold uppercase tracking-wide text-slate-200 truncate">M1 · Chapter</span>
+            <span id="liveChaseNeedText" class="font-broadcast font-semibold text-amber-300 whitespace-nowrap shrink-0">Need 0 runs (0.0h)</span>
+          </div>
+          <div class="hidden"><span id="liveWinIndLabel"></span><span id="liveWinOppLabel"></span><div id="liveWinIndBar"></div><div id="liveWinOppBar"></div></div>
+        </div>
+      </div>
+
+      <!-- PITCH REPORT BADGE (DISPLAY-ONLY RAW LIFE DATA: SLEEP · 7D AVG · YEST HRV) -->
+      <div id="pitchReportBar" onclick="showStatTip('pitchReport')" class="hidden paper-card cursor-pointer rounded-2xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span class="font-broadcast text-[10px] font-semibold uppercase tracking-widest text-[#1d4ed8]">Pitch Report <span class="normal-case">ⓘ</span></span>
+          <span id="pitchReportStaleBadge" class="hidden rounded-full bg-amber-100 border border-amber-300 px-1.5 py-0.5 text-[9px] font-semibold text-amber-800">Stale</span>
+        </div>
+        <div id="pitchReportValues" class="text-[11px] font-semibold text-[#0b1526] tabular-nums truncate text-right min-w-0">—</div>
+      </div>
+
+      <!-- PLAN & TARGETS FOR TODAY (MERGED WITH PACE CHECK & LIVE TINT) -->
+      <div id="liveClockCard" class="paper-card rounded-2xl p-3 space-y-2.5 transition-colors duration-300">
+        <div class="space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <div id="todayHeaderLabel" class="font-broadcast text-[11px] font-semibold uppercase tracking-wider text-[#1d4ed8] whitespace-nowrap">Today</div>
+              <button type="button" onclick="showStatTip('form')" class="tap-y-44 inline-flex items-center gap-1.5 cursor-pointer" aria-label="Form guide">
+                <span id="weekBallsContainer" class="flex items-center gap-1"></span>
+              </button>
+            </div>
+            <span id="todayPctPill" class="rounded-full bg-[#eff6ff]/80 border border-[#bfdbfe] px-2 py-0.5 font-broadcast text-[11px] font-semibold text-[#1d4ed8] tabular-nums whitespace-nowrap shrink-0">0%</span>
+          </div>
+          <div class="flex items-end justify-between gap-2">
+            <div class="flex items-baseline gap-1.5 min-w-0">
+              <span id="todayWatchedMins" class="font-broadcast text-xl sm:text-2xl font-semibold text-[#0b1526] tabular-nums whitespace-nowrap leading-none">0h</span>
+              <span id="todayTargetMins" class="text-xs font-medium text-[#556070] tabular-nums whitespace-nowrap">/ 4h</span>
+            </div>
+            <div class="flex flex-col items-end shrink-0 leading-tight">
+              <span id="todayLeftBadge" class="font-broadcast text-sm sm:text-base font-semibold text-[#0b1526] tabular-nums whitespace-nowrap">4h left</span>
+              <span id="liveRatesText" class="text-[10px] font-medium text-[#556070] tabular-nums whitespace-nowrap">CRR 0.0 · RRR 6.0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-track h-2.5 w-full overflow-hidden rounded-full p-[1px]">
+          <div id="todayProgressBar" class="glass-bar-blue h-full rounded-full transition-opacity duration-300" style="width: 0%"></div>
+        </div>
+
+        <!-- v11.0 Day Mode Pill (Commute | Home | Recovery) -->
+        <div id="dayModeRow" class="flex items-center justify-between gap-2 pt-0.5">
+          <div id="dayModeSeg" class="day-mode-seg inline-flex items-center rounded-full p-0.5 gap-0.5" role="group" aria-label="Day Mode">
+            <button type="button" data-daymode="commute" onclick="setDayMode('commute')" class="day-mode-btn active rounded-full px-2.5 py-1 font-broadcast text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap">Commute</button>
+            <button type="button" data-daymode="home" onclick="setDayMode('home')" class="day-mode-btn rounded-full px-2.5 py-1 font-broadcast text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap">Home</button>
+            <button type="button" data-daymode="recovery" onclick="setDayMode('recovery')" class="day-mode-btn rounded-full px-2.5 py-1 font-broadcast text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap">Recovery</button>
+          </div>
+          <span id="dayModeHint" class="text-[10px] font-medium text-[#556070] truncate text-right"></span>
+        </div>
+
+        <!-- Merged Pace Check & Unified Guardrail Strip (v11.0: Single Highest-Priority Active Guardrail) -->
+        <div id="paceGuardrailStrip" class="glass-sub rounded-xl px-3 py-2 space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" onclick="showGuardrailInfo()" class="inline-flex items-center gap-1 min-w-0 text-left cursor-pointer">
+              <span id="clockCutoffLabel" class="font-broadcast text-[11px] font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Pace Check · 10:30 PM</span>
+              <span class="text-[11px] text-[#1d4ed8] leading-none">ⓘ</span>
+            </button>
+            <span id="clockNowLabel" class="hidden">—</span>
+            <span id="clockStatusPill" class="hidden">—</span>
+          </div>
+          <div id="clockVerdictMain" class="font-broadcast text-xs font-semibold text-[#0b1526] tabular-nums leading-snug">—</div>
+          <div id="guardrailActionRow" class="hidden">
+            <span id="guardrailSubText" class="hidden"></span>
+            <button id="rollBacklogBtn" type="button" onclick="jumpToBacklogClearer()" class="hidden"></button>
+          </div>
+        </div>
+
+        <!-- Morning (3h) & Later (1h) Split -->
+        <div id="todaySlotsBox" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+      </div>
+
+      <!-- 4x4 BACKLOG RECONCILIATION TABLE (BOTTOM OF LIVE) -->
+      <div class="paper-card p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2 px-0.5">
+          <span class="font-broadcast text-[11px] font-semibold uppercase tracking-widest text-[#1d4ed8]">Backlog</span>
+          <span id="liveReconStatusPill" class="glass-sub rounded-full px-2 py-0.5 font-broadcast text-[10px] font-semibold tracking-wider text-[#475569] tabular-nums">—</span>
+        </div>
+        <div class="glass-sub rounded-2xl overflow-hidden">
+          <table class="w-full table-fixed text-xs tabular-nums">
+            <thead>
+              <tr class="border-b border-white/70 text-[10px] font-semibold uppercase tracking-wider text-[#556070]">
+                <th class="py-2 pl-3 text-left w-[34%]"></th>
+                <th class="py-2 text-right w-[22%] text-[#1d4ed8]">Lectures</th>
+                <th class="py-2 text-right w-[22%] text-amber-800">Revision</th>
+                <th class="py-2 pr-3 text-right w-[22%] text-[#0b1526]">Total</th>
+              </tr>
+            </thead>
+            <tbody id="todayBehindStrip" class="divide-y divide-white/60"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- SCREEN 2 (FIRST TAB): CARD (FORM | STATS)                 -->
+    <!-- ========================================================= -->
+    <section id="screen-scorecard" class="hidden space-y-3 pb-14 sm:pb-0">
+
+      <!-- SUB-TAB 1: FORM (5-SECOND DAILY SCAN) -->
+      <div id="card-panel-form" class="space-y-3">
+        <!-- Performance Index Hero (/100) -->
+        <div onclick="showStatTip('perfIndex')" class="fox-bar cursor-pointer overflow-hidden">
+          <div class="p-3.5 space-y-3">
+            <div class="flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-[10px] font-semibold uppercase tracking-widest text-sky-400">Performance Index <span class="normal-case">ⓘ</span></div>
+                <div id="perfTierLabel" class="text-lg font-semibold tracking-wider tracking-wider text-white mt-0.5">—</div>
+                <div id="statsDaysBadge" class="text-[11px] text-slate-300 tabular-nums mt-0.5">0 days logged</div>
+              </div>
+              <div class="relative h-16 w-16 shrink-0 flex items-center justify-center">
+                <svg aria-hidden="true" class="h-16 w-16 -rotate-90" viewBox="0 0 64 64">
+                  <defs>
+                    <linearGradient id="perfRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#38bdf8"/>
+                      <stop offset="100%" stop-color="#34d399"/>
+                    </linearGradient>
+                  </defs>
+                  <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="5.5"/>
+                  <circle id="perfRingCircle" cx="32" cy="32" r="26" fill="none" stroke="url(#perfRingGrad)" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="163.36" style="transition: stroke-dashoffset 0.75s cubic-bezier(0.22, 1, 0.36, 1);"/>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center leading-none">
+                  <span id="perfScoreBig" class="text-lg font-semibold text-white tabular-nums">0</span>
+                  <span class="text-[8px] font-medium text-slate-400 mt-0.5">/ 100</span>
+                </div>
+              </div>
+            </div>
+            <div id="perfPtsStrip" class="grid grid-cols-4 gap-1.5 text-center text-[10px] tabular-nums"></div>
+          </div>
+        </div>
+
+        <!-- Discipline Index v1 (Rolling 28 Study Days: 40*C + 35*D + 25*L) -->
+        <div onclick="showStatTip('disciplineIndex')" class="paper-card cursor-pointer p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Discipline <span class="normal-case">ⓘ</span></div>
+              <div id="diWindowSub" class="text-[10px] font-medium text-[#556070] tabular-nums mt-0.5">Rolling 28d study window</div>
+            </div>
+            <div class="flex items-baseline gap-1 shrink-0">
+              <span id="diScoreBig" class="font-broadcast text-2xl font-semibold text-[#0b1526] tabular-nums leading-none">—</span>
+              <span class="text-[10px] font-medium text-[#556070]">/ 100</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="glass-sub rounded-xl px-2 py-2">
+              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Consistency</div>
+              <div id="diPtsC" class="font-broadcast text-sm font-semibold text-[#1d4ed8] tabular-nums mt-0.5">—</div>
+              <div id="diSubC" class="text-[9px] text-[#556070] tabular-nums">of 40</div>
+            </div>
+            <div class="glass-sub rounded-xl px-2 py-2">
+              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">No-Cram</div>
+              <div id="diPtsD" class="font-broadcast text-sm font-semibold text-emerald-800 tabular-nums mt-0.5">—</div>
+              <div id="diSubD" class="text-[9px] text-[#556070] tabular-nums">of 35</div>
+            </div>
+            <div class="glass-sub rounded-xl px-2 py-2">
+              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Lagging</div>
+              <div id="diPtsL" class="font-broadcast text-sm font-semibold text-amber-800 tabular-nums mt-0.5">—</div>
+              <div id="diSubL" class="text-[9px] text-[#556070] tabular-nums">of 25</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Coach's Read -->
+        <div class="paper-card p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" onclick="showStatTip('coachRead')" class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] cursor-pointer text-left">Coach's Read <span class="normal-case">ⓘ</span></button>
+            <span id="coachCountBadge" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] whitespace-nowrap">Live Insights</span>
+          </div>
+          <div id="coachReadList" class="space-y-2 text-xs text-[#334155] leading-snug"></div>
+          <div id="v9ForecastStrip" class="mt-3 pt-3 border-t border-white/60 grid grid-cols-2 gap-2.5 text-[11px]"></div>
+        </div>
+
+        <!-- Daily Signals (Display-Only Life Data: Sleep · Screen Time · Library Arrival) -->
+        <div id="dailySignalsCard" onclick="showStatTip('dailySignals')" class="hidden paper-card cursor-pointer p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Daily Signals <span class="normal-case">ⓘ</span></div>
+            <span id="dailySignalsDateBadge" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums">—</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-center">
+            <div class="glass-sub rounded-xl px-2 py-2">
+              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Sleep &amp; 7d Debt</div>
+              <div id="sigSleepVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
+              <div id="sigSleepSub" class="text-[9px] text-[#556070] tabular-nums">7d avg —</div>
+            </div>
+            <div id="sigWakeCard" class="glass-sub rounded-xl px-2 py-2">
+              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Wake (≤5:30 AM)</div>
+              <div id="sigWakeVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
+              <div id="sigWakeSub" class="text-[9px] text-[#556070] tabular-nums">Cliff guardrail</div>
+            </div>
+            <div id="sigCrashCard" class="glass-sub rounded-xl px-2 py-2">
+              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Crash Risk</div>
+              <div id="sigCrashVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
+              <div id="sigCrashSub" class="text-[9px] text-[#556070] tabular-nums">FDR model</div>
+            </div>
+            <div id="sigBedCard" class="glass-sub rounded-xl px-2 py-2">
+              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Bedtime (7d)</div>
+              <div id="sigBedVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
+              <div id="sigBedSub" class="text-[9px] text-[#556070] tabular-nums">Swing —</div>
+            </div>
+            <div class="glass-sub rounded-xl px-2 py-2">
+              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Screen Time</div>
+              <div id="sigScreenVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
+              <div id="sigScreenSub" class="text-[9px] text-[#556070]">Prev day</div>
+            </div>
+            <div class="glass-sub rounded-xl px-2 py-2">
+              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Library</div>
+              <div id="sigLibVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
+              <div id="sigLibSub" class="text-[9px] text-[#556070] tabular-nums">Arrival</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- This Week (Mon-Sun) Dual Progress Bars + Last 7 Study Days -->
+        <div class="paper-card p-3.5 space-y-3">
+          <div class="glass-sub rounded-2xl px-3 py-2.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-semibold uppercase tracking-wider text-[#1d4ed8]">This Week (Mon–Sun)</span>
+              <span id="statWeekBadge" class="font-broadcast text-xs font-semibold text-[#0b1526] tabular-nums">0h / 32h lec</span>
+            </div>
+            <div class="glass-track h-2 w-full overflow-hidden rounded-full">
+              <div id="statWeekBar" class="glass-bar-blue h-full rounded-full transition-opacity duration-300" style="width: 0%"></div>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-0.5">
+              <span class="text-[10px] font-semibold uppercase tracking-wider text-amber-800">Revision</span>
+              <span id="statWeekRevBadge" class="font-broadcast text-xs font-semibold text-[#0b1526] tabular-nums">0h / 10.8h rev</span>
+            </div>
+            <div class="glass-track h-2 w-full overflow-hidden rounded-full">
+              <div id="statWeekRevBar" class="bg-gradient-to-r from-amber-500 to-yellow-400 h-full rounded-full transition-opacity duration-300" style="width: 0%"></div>
+            </div>
+            <div id="statWeekSub" class="text-[10px] font-medium text-[#556070] tabular-nums">—</div>
+          </div>
+
+          <div class="glass-sub rounded-2xl px-3 py-2.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-semibold uppercase tracking-wider text-[#556070]">Last 7 Study Days</span>
+              <span class="text-[10px] text-[#556070]">Green ≥90% · Red short</span>
+            </div>
+            <div class="relative pt-2">
+              <div class="pointer-events-none absolute inset-x-0 top-[46%] border-t border-dashed border-[#1d63dc]/35"></div>
+              <div id="statSparkline" class="relative grid grid-cols-7 gap-1.5 items-end h-20"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Current Match Innings Log (% Wickets) -->
+        <div class="paper-card overflow-hidden">
+          <div class="flex items-center justify-between gap-2 px-3 pt-2.5 pb-1">
+            <span class="font-broadcast text-[11px] font-semibold uppercase tracking-widest text-[#1d4ed8]">Match Scorecard</span>
+            <span id="scorecardRatesBadge" class="glass-sub rounded-full px-2.5 py-0.5 font-broadcast text-[10px] font-semibold uppercase tracking-wider text-[#475569] tabular-nums">CRR 0.0 · RRR 6.0</span>
+          </div>
+          <div class="px-3 py-1">
+            <table class="w-full table-fixed text-left text-xs">
+              <thead>
+                <tr class="border-b border-slate-200/70 text-[10px] font-semibold uppercase tracking-wider text-[#556070]">
+                  <th class="py-2 w-[31%]">Day</th>
+                  <th class="py-2 w-[37%]">Status</th>
+                  <th class="py-2 w-[12%] text-right">Hrs</th>
+                  <th class="py-2 w-[20%] text-right">R (B)</th>
+                </tr>
+              </thead>
+              <tbody id="fullScorecardBody" class="divide-y divide-slate-200/60"></tbody>
+            </table>
+          </div>
+          <div id="fullScorecardFooter" class="bg-white/40 px-3 py-2.5 border-t border-slate-200/70 space-y-1 text-[11px] text-[#475569]"></div>
+        </div>
+      </div>
+
+      <!-- SUB-TAB 2: STATS (DEEP DIAGNOSTICS) -->
+      <div id="card-panel-stats" class="hidden space-y-3">
+        <!-- 3-Scenario Finish (Real Per-Day-Type Rates) -->
+        <div class="fox-bar p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-broadcast text-xs font-semibold uppercase tracking-widest text-sky-400">3-Scenario Finish</span>
+            <span class="text-[10px] font-medium text-slate-200">Real pace · excl. today</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="fox-inset rounded-xl p-2">
+              <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">7d Pace</div>
+              <div id="scFinish7d" class="font-broadcast text-lg font-semibold text-white tabular-nums mt-0.5">—</div>
+              <div id="scFinish7dSub" class="text-[10px] text-sky-200 tabular-nums">—</div>
+            </div>
+            <div class="fox-inset rounded-xl p-2">
+              <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">Typical</div>
+              <div id="scFinishMed" class="font-broadcast text-lg font-semibold text-emerald-300 tabular-nums mt-0.5">—</div>
+              <div id="scFinishMedSub" class="text-[10px] text-slate-200 tabular-nums">Median by day</div>
+            </div>
+            <div class="fox-inset rounded-xl p-2">
+              <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">Tough Wk</div>
+              <div id="scFinishP25" class="font-broadcast text-lg font-semibold text-amber-200 tabular-nums mt-0.5">—</div>
+              <div id="scFinishP25Sub" class="text-[10px] text-slate-200 tabular-nums">P25 stress</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- v12.2: Apple Health / Screen Time Interactive SVG Charts -->
+        <div id="v1146ChartsStack" class="space-y-3">
+          <!-- Chart 1: Backlog & 14-Day Regime Forecast -->
+          <div class="paper-card p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Backlog &amp; 14d Forecast</div>
+              <span id="v1146BkFcBadge" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums">—</span>
+            </div>
+            <div id="v1146BkHeadline" class="text-xs font-semibold text-[#0b1526] leading-snug">—</div>
+            <div id="v1146BkSvgWrap" class="pt-1"></div>
+            <div id="v1146BkScrub" class="apple-chart-scrub text-[10px] font-medium text-[#475569] tabular-nums">Tap any point to inspect exact backlog</div>
+          </div>
+
+          <!-- Chart 2: Mon-Sun Day-of-Week Attainment Bars -->
+          <div class="paper-card p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Weekday vs. Weekend</div>
+              <span id="v1146DowBadge" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums">Median %</span>
+            </div>
+            <div id="v1146DowHeadline" class="text-xs font-semibold text-[#0b1526] leading-snug">—</div>
+            <div id="v1146DowSvgWrap" class="pt-1"></div>
+            <div id="v1146DowScrub" class="apple-chart-scrub text-[10px] font-medium text-[#475569] tabular-nums">Tap any day bar for median vs. mean</div>
+          </div>
+
+          <!-- Chart 3: EWMA ACWR Workload Pulse -->
+          <div class="paper-card p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Workload Pulse (EWMA ACWR)</div>
+              <span id="v1146AcwrBadge" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums">—</span>
+            </div>
+            <div id="v1146AcwrHeadline" class="text-xs font-semibold text-[#0b1526] leading-snug">—</div>
+            <div id="v1146AcwrSvgWrap" class="pt-1"></div>
+            <div id="v1146AcwrScrub" class="apple-chart-scrub text-[10px] font-medium text-[#475569] tabular-nums">Green band 0.8-1.3 · Red line 1.5 overload</div>
+          </div>
+        </div>
+
+        <!-- Watchlist (2x2) -->
+        <div class="paper-card p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Watchlist</div>
+            <span id="statDaysBehindPill" class="glass-sub rounded-full px-2.5 py-0.5 font-broadcast text-[10px] font-semibold tracking-wider text-[#475569] tabular-nums">0.0d BEHIND</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-center">
+            <div class="glass-sub rounded-xl px-2.5 py-2">
+              <div class="text-[10px] font-semibold uppercase tracking-wider text-[#556070]">Oldest Unrevised</div>
+              <div id="wlOldestUnrev" class="font-broadcast text-base font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
+              <div id="wlOldestSub" class="text-[10px] text-[#556070] line-clamp-2 leading-tight mt-0.5">—</div>
+            </div>
+            <div class="glass-sub rounded-xl px-2.5 py-2">
+              <div class="text-[10px] font-semibold uppercase tracking-wider text-[#556070]">Rev Drought</div>
+              <div id="wlNoRevRun" class="font-broadcast text-base font-semibold text-[#0b1526] tabular-nums mt-0.5">0d</div>
+              <div class="text-[10px] text-[#556070]">Study days w/ 0h rev</div>
+            </div>
+            <div class="glass-sub rounded-xl px-2.5 py-2">
+              <div class="text-[10px] font-semibold uppercase tracking-wider text-[#556070]">Bounce-Back %</div>
+              <div id="wlBounceBack" class="font-broadcast text-base font-semibold text-emerald-800 tabular-nums mt-0.5">—</div>
+              <div id="wlBounceSub" class="text-[10px] text-[#556070] tabular-nums">Hit after a miss</div>
+            </div>
+            <div class="glass-sub rounded-xl px-2.5 py-2">
+              <div class="text-[10px] font-semibold uppercase tracking-wider text-[#556070]">Chapter Speed</div>
+              <div id="wlChapSpeed" class="font-broadcast text-base font-semibold text-[#1d4ed8] tabular-nums mt-0.5">—</div>
+              <div id="wlChapSub" class="text-[10px] text-[#556070] tabular-nums">Current vs overall</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7-Day Leak Heatmap (Mon -> Sun) -->
+        <div class="paper-card p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Leak by Weekday</div>
+            <span id="dowHeatmapWindow" class="text-[10px] font-medium text-[#556070]">Lec % · Rev %</span>
+          </div>
+          <div class="glass-sub rounded-2xl overflow-hidden">
+            <table class="w-full table-fixed text-xs tabular-nums">
+              <thead>
+                <tr class="border-b border-white/70 text-[10px] font-semibold uppercase tracking-wider text-[#556070]">
+                  <th class="py-2 pl-3 text-left w-[26%]">Day</th>
+                  <th class="py-2 text-right w-[22%] text-[#1d4ed8]">Lec Avg</th>
+                  <th class="py-2 text-right w-[26%] text-[#1d4ed8]">Lec %</th>
+                  <th class="py-2 pr-3 text-right w-[26%] text-amber-800">Rev %</th>
+                </tr>
+              </thead>
+              <tbody id="dowHeatmapBody" class="divide-y divide-white/60"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Est. Hours Lost + Combined Effort % -->
+        <div class="paper-card p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Est. Hours Lost</div>
+            <span id="statCombinedEffBadge" class="glass-sub rounded-full px-2.5 py-0.5 font-broadcast text-[10px] font-semibold uppercase tracking-wider text-[#475569] tabular-nums">Combined 0%</span>
+          </div>
+          <div id="hoursLostBars" class="space-y-2 text-xs"></div>
+          <div id="statBadDepthLine" class="text-[10px] font-medium text-[#556070] tabular-nums pt-0.5">—</div>
+        </div>
+
+        <!-- Forecast & Risk Diagnostics -->
+      <div class="paper-card p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <p class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] m-0">Forecast &amp; Risk Diagnostics</p>
+          <span id="v9QuantSpiBadge" class="text-[11px] font-bold text-[#334155] tabular-nums">SPI —</span>
+        </div>
+        <div id="v9QuantGrid" class="grid grid-cols-2 gap-2 text-xs"></div>
+      </div>
+
+      <!-- Daily Hours Distribution (Always Open) -->
+        <div class="paper-card p-3.5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Daily Hours Distribution</span>
+            <span id="statVarBadge" class="glass-sub rounded-full px-2 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums">σ 0.00h</span>
+          </div>
+          <div class="space-y-3">
+                <div class="glass-sub rounded-2xl overflow-hidden">
+                  <table class="w-full table-fixed text-xs tabular-nums">
+                    <thead>
+                      <tr class="border-b border-white/70 text-[10px] font-semibold uppercase tracking-wider text-[#556070]">
+                        <th class="py-2 pl-3 text-left w-[28%]">Day</th>
+                        <th class="py-2 text-right w-[18%] text-[#1d4ed8]">Avg</th>
+                        <th class="py-2 text-right w-[18%]">Med</th>
+                        <th class="py-2 text-right w-[18%] text-[#0b1526]">Mode</th>
+                        <th class="py-2 pr-3 text-right w-[18%]">SD (<span class="normal-case">σ</span>)</th>
+                      </tr>
+                    </thead>
+                    <tbody id="studyStatsBody" class="divide-y divide-white/60"></tbody>
+                  </table>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 text-center">
+                  <div class="glass-sub rounded-xl px-2.5 py-2">
+                    <div class="text-[10px] font-medium uppercase tracking-wider text-[#556070]">Hit Rate</div>
+                    <div id="statHitRate" class="font-broadcast text-base font-semibold text-emerald-800 tabular-nums mt-0.5">0%</div>
+                    <div id="statStreak" class="text-[10px] text-[#556070] tabular-nums">Streak 0d</div>
+                  </div>
+                  <div class="glass-sub rounded-xl px-2.5 py-2">
+                    <div class="text-[10px] font-medium uppercase tracking-wider text-[#556070]">7d Trend</div>
+                    <div id="statTrend7d" class="font-broadcast text-base font-semibold text-[#0b1526] tabular-nums mt-0.5">0h</div>
+                    <div class="text-[10px] text-[#556070]">vs prior 7d</div>
+                  </div>
+                  <div class="glass-sub rounded-xl px-2.5 py-2">
+                    <div class="text-[10px] font-medium uppercase tracking-wider text-[#556070]">Best / Low</div>
+                    <div id="statBestDay" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">0h / 0h</div>
+                    <div id="statBestRangeSub" class="text-[10px] text-[#556070]">All logged days</div>
+                  </div>
+                  <div class="glass-sub rounded-xl px-2.5 py-2">
+                    <div id="statPaceTitle" class="text-[10px] font-medium tracking-wider text-[#556070]"><span id="statPaceTitleText">PACE VS CUTOFF</span></div>
+                    <div id="statPaceGap" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
+                    <div id="statPaceSub" class="text-[10px] text-[#556070] tabular-nums">7d avg vs req/day</div>
+                  </div>
+                </div>
+
+                <div id="statGridWindow" class="text-[10px] font-medium text-[#556070] px-0.5">All logged days</div>
+                <div class="grid grid-cols-4 gap-1.5 text-center">
+                  <div class="rounded-xl bg-white/60 px-1.5 py-1.5">
+                    <div class="text-[9px] font-medium uppercase tracking-wider text-[#556070]">Floor P25</div>
+                    <div id="statP25Floor" class="font-broadcast text-sm font-semibold text-emerald-800 tabular-nums mt-0.5">0h</div>
+                    <div class="text-[9px] text-[#556070]">Bad day</div>
+                  </div>
+                  <div class="rounded-xl bg-white/60 px-1.5 py-1.5">
+                    <div class="text-[9px] font-medium uppercase tracking-wider text-[#556070]">Zero Days</div>
+                    <div id="statZeroRate" class="font-broadcast text-sm font-semibold text-rose-700 tabular-nums mt-0.5">0%</div>
+                    <div class="text-[9px] text-[#556070]">Crash %</div>
+                  </div>
+                  <div class="rounded-xl bg-white/60 px-1.5 py-1.5">
+                    <div class="text-[9px] font-medium uppercase tracking-wider text-[#556070]">Wknd %</div>
+                    <div id="statWkndShare" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">0%</div>
+                    <div class="text-[9px] text-[#556070]">Weekend</div>
+                  </div>
+                  <div class="rounded-xl bg-white/60 px-1.5 py-1.5">
+                    <div class="text-[9px] font-medium uppercase tracking-wider text-[#556070]">Wk Pace</div>
+                    <div id="statWkPace" class="font-broadcast text-sm font-semibold text-[#1d4ed8] tabular-nums mt-0.5">0h</div>
+                    <div class="text-[9px] text-[#556070]">Lec / wk</div>
+                  </div>
+                  <div class="rounded-xl bg-white/60 px-1.5 py-1.5">
+                    <div class="text-[9px] font-medium uppercase tracking-wider text-[#556070]">Rev Wait</div>
+                    <div id="statConsistency" class="font-broadcast text-sm font-semibold text-amber-800 tabular-nums mt-0.5">—</div>
+                    <div id="statCvSub" class="text-[9px] text-[#556070] tabular-nums">WIP queue</div>
+                  </div>
+                  <div class="rounded-xl bg-white/60 px-1.5 py-1.5">
+                    <div class="text-[9px] font-medium uppercase tracking-wider text-[#556070]">MTBF</div>
+                    <div id="statIqr" class="font-broadcast text-sm font-semibold text-[#334155] tabular-nums mt-0.5">—</div>
+                    <div class="text-[9px] text-[#556070]">Between &lt;50%</div>
+                  </div>
+                  <div class="rounded-xl bg-white/60 px-1.5 py-1.5">
+                    <div class="text-[9px] font-medium uppercase tracking-wider text-[#556070]">ACWR</div>
+                    <div id="statVariance" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
+                    <div class="text-[9px] text-[#556070]">7d / 28d EWMA</div>
+                  </div>
+                  <div class="rounded-xl bg-white/60 px-1.5 py-1.5">
+                    <div class="text-[9px] font-medium uppercase tracking-wider text-[#556070]">Sortino</div>
+                    <div id="statSharpe" class="font-broadcast text-sm font-semibold text-[#1d4ed8] tabular-nums mt-0.5">—</div>
+                    <div class="text-[9px] text-[#556070]">MAR 85%</div>
+                  </div>
+                </div>
+          </div>
+        </div>
+
+        <!-- Personal Experiment (Pre vs Post Study Change) -->
+        <div id="experimentCard" class="paper-card p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" onclick="showStatTip('experiment')" class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] cursor-pointer text-left">Personal Experiment <span class="normal-case">ⓘ</span></button>
+            <button id="expToggleFormBtn" type="button" onclick="toggleExperimentForm()" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#1d4ed8] hover:bg-white transition">Start</button>
+          </div>
+          <div id="expStatusBody" class="text-xs text-[#556070]">No active experiment — test a routine tweak (e.g. earlier bedtime) over a 7–14d window.</div>
+          <div id="expFormWrap" class="hidden space-y-2 pt-2 border-t border-white/60">
+            <input id="expNameInput" aria-label="Experiment name" type="text" placeholder="e.g. Bedtime before 11 PM" class="w-full rounded-full border border-white/85 bg-white/80 px-3 py-1.5 text-xs text-[#0f172a]" />
+            <div class="grid grid-cols-12 gap-1.5 items-end">
+              <div class="col-span-6 min-w-0">
+                <label for="expStartInput" class="block text-[9px] font-semibold uppercase text-[#556070] mb-0.5">Start Date</label>
+                <input id="expStartInput" type="date" class="block min-w-0 w-full max-w-full appearance-none rounded-full border border-white/85 bg-white/80 px-2.5 py-1.5 text-center text-xs font-semibold text-[#0f172a]" />
+              </div>
+              <div class="col-span-3 min-w-0">
+                <label for="expWindowInput" class="block text-[9px] font-semibold uppercase text-[#556070] mb-0.5">Window</label>
+                <select id="expWindowInput" class="w-full rounded-full border border-white/85 bg-white/80 px-2 py-1.5 text-xs font-semibold text-[#0f172a]">
+                  <option value="7">7d</option>
+                  <option value="14" selected>14d</option>
+                  <option value="21">21d</option>
+                </select>
+              </div>
+              <div class="col-span-3 min-w-0">
+                <label for="expFilterInput" class="block text-[9px] font-semibold uppercase text-[#556070] mb-0.5">Days</label>
+                <select id="expFilterInput" class="w-full rounded-full border border-white/85 bg-white/80 px-2 py-1.5 text-xs font-semibold text-[#0f172a]">
+                  <option value="all" selected>All</option>
+                  <option value="wd">Wkday</option>
+                  <option value="wknd">Wknd</option>
+                </select>
+              </div>
+            </div>
+            <div class="flex items-center justify-end gap-2">
+              <button type="button" onclick="toggleExperimentForm(false)" class="glass-sub rounded-full px-3 py-1 text-[11px] font-semibold text-[#475569]">Cancel</button>
+              <button type="button" onclick="submitExperiment()" class="rounded-full bg-[#1d63dc] px-3.5 py-1 text-[11px] font-semibold text-white">Save</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- SUB-TAB 3: GUIDE (PERSONAL PLAYBOOK, LIVE GUARDRAILS & HEALTH RESEARCH) -->
+      <div id="card-panel-guide" class="hidden space-y-2.5">
+
+        <div class="fox-bar overflow-hidden">
+          <div class="p-3.5 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-[10px] font-semibold uppercase tracking-widest text-sky-400">Playbook</div>
+              <span class="rounded-full bg-white/10 border border-white/15 px-2 py-0.5 text-[10px] font-semibold text-slate-200 tabular-nums">224 days</span>
+            </div>
+            <div class="text-base font-semibold text-white leading-snug">Why each rule is here</div>
+            <p class="text-[11px] text-slate-300 leading-relaxed">Based on your Apr–Nov 2026 logs across IDT, DT, SPOM B, SPOM A, and AFM.</p>
+          </div>
+        </div>
+
+        <div class="paper-card p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Guardrails</div>
+            <span id="guideGuardrailsSummary" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums">All Clear</span>
+          </div>
+          <p class="text-[11px] text-[#475569] leading-relaxed">Order on Live: Recovery, Chain-Breaker, Boom-Bust, Monday Guard, Revision Lock, then Pace Cap.</p>
+          <div id="guideGuardrailsList" class="space-y-2"></div>
+        </div>
+
+        <div class="paper-card p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Past Subjects (Apr–Nov 2026)</div>
+          </div>
+          <div class="space-y-2">
+            <div class="glass-sub rounded-xl p-2.5 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-broadcast text-xs font-semibold text-[#0b1526]">IDT</span>
+                <span class="guide-pill guide-pill-blue">Bedtime Swing</span>
+              </div>
+              <p class="text-[11px] text-[#334155] leading-relaxed">Weeks 2 and 3 stayed strong with bedtime within ±20m. Once week 4 swung past ±68m, daily output slipped. That is why the 11:15 PM cap and 7-day bedtime swing exist.</p>
+            </div>
+
+            <div class="glass-sub rounded-xl p-2.5 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-broadcast text-xs font-semibold text-[#0b1526]">DT</span>
+                <span class="guide-pill guide-pill-rose">Home Blocks</span>
+              </div>
+              <p class="text-[11px] text-[#334155] leading-relaxed">Commute days hit 80% revision consistency versus 46% on unstructured home days, and week 13 bingeing led to a crash. Home Mode splits the day into 3 blocks and caps surges above 1.4×.</p>
+            </div>
+
+            <div class="glass-sub rounded-xl p-2.5 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-broadcast text-xs font-semibold text-[#0b1526]">SPOM Set B</span>
+                <span class="guide-pill guide-pill-amber">Revision First</span>
+              </div>
+              <p class="text-[11px] text-[#334155] leading-relaxed">Under lecture pressure, 0% of 12.57h went to revision, forcing a last-minute cram. Revision Lock moves revision to the top once 4+ lectures or 6+ teaching days go unrevised.</p>
+            </div>
+
+            <div class="glass-sub rounded-xl p-2.5 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-broadcast text-xs font-semibold text-[#0b1526]">SPOM Set A</span>
+                <span class="guide-pill guide-pill-emerald">Chain-Breaker</span>
+              </div>
+              <p class="text-[11px] text-[#334155] leading-relaxed">Cipla quarter-close pushed week 2 past 12:40 AM, but resetting bedtime by night 2 restored output fast. Chain-Breaker sets a 10:45 PM cap after any late night.</p>
+            </div>
+
+            <div class="glass-sub rounded-xl p-2.5 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-broadcast text-xs font-semibold text-[#0b1526]">AFM</span>
+                <span class="guide-pill guide-pill-blue">1× + 3:1 Rev</span>
+              </div>
+              <p class="text-[11px] text-[#334155] leading-relaxed">15 Nov moved revision from 9_2 to 12_2, while 20–22 Nov stalled at 17_1. Lectures stay at 1× with a 3:1 revision ratio and separate backlog tracking.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="paper-card p-3.5 space-y-2">
+          <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Health Signals</div>
+          <div class="space-y-2">
+            <div class="glass-sub rounded-xl p-2.5 space-y-1.5">
+              <div class="font-broadcast text-[11px] font-semibold uppercase tracking-wider text-emerald-800">Kept</div>
+              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">7-day sleep and bedtime:</span> sleeping past midnight on weekdays led to under 5h sleep 84.8% of the time and 2.5× higher late arrivals. Two or more short nights pushed late odds from 21.1% to 66.7%.</p>
+              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">Overnight HRV:</span> a single-day dip usually bounces back overnight (0.25d half-life), so Recovery waits for 2 straight days of HRV under 20 ms and RHR above 82 bpm.</p>
+              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">Commute load:</span> 8,000 daily steps improved your baseline (RHR 86 to 74 bpm, HRV 20.5 to 26.4 ms), while 47 min/day of train noise above 80 dBA explains commute fatigue.</p>
+              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">Sunday sleep-in:</span> waking past 8:02 AM shifts your clock 3+ hours and makes Monday your toughest day (4.79h sleep, 21.9 ms HRV).</p>
+            </div>
+
+            <div class="glass-sub rounded-xl p-2.5 space-y-1.5">
+              <div class="font-broadcast text-[11px] font-semibold uppercase tracking-wider text-rose-700">Dropped</div>
+              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">Standalone RHR:</span> tracks daytime walking steps (ρ = +0.451, +9 bpm on 7k+ step days) rather than morning readiness, so it only pairs with HRV for Recovery.</p>
+              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">0–100 readiness score:</span> every composite formula lost to simple day-type baselines, so Pitch Report shows raw Sleep, 7d Avg, and HRV.</p>
+              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">Noisy or duplicate metrics:</span> Daylight, Gait, Respiratory Rate, RMSSD, Bullwhip, HHI, and Output Gap were cut.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="paper-card p-3.5 space-y-2">
+          <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Pitch Report &amp; Experiments</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div class="glass-sub rounded-xl p-2.5 space-y-1">
+              <div class="font-broadcast text-xs font-semibold text-[#0b1526]">Pitch Report</div>
+              <p class="text-[11px] text-[#334155] leading-relaxed">Raw morning check (Sleep, 7d Avg, Yesterday's HRV) at the top of Live.</p>
+            </div>
+            <div class="glass-sub rounded-xl p-2.5 space-y-1">
+              <div class="font-broadcast text-xs font-semibold text-[#0b1526]">Personal Experiment</div>
+              <p class="text-[11px] text-[#334155] leading-relaxed">Compares before and after rows on your sheet whenever you test a new habit like bedtime before 11 PM.</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- SCREEN 4: STANDING & PLANNER (2 CLEAN SUB-TABS)           -->
+    <!-- ========================================================= -->
+    <section id="screen-tournament" class="hidden space-y-3.5">
+      <!-- BOARD: CAMPAIGN STANDING -> BACKLOG -> DAILY LOG (AT BOTTOM) -->
+      <div id="st-panel-overview" class="space-y-3">
+        <!-- 1. Campaign Standing (Unified Dark Liquid-Glass) -->
+        <div class="fox-bar rounded-2xl overflow-hidden">
+          <div class="h-1 w-full bg-gradient-to-r from-[#3b82f6]/80 via-[#38bdf8]/70 to-[#fbbf24]/80"></div>
+          <div class="p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-[10px] font-semibold uppercase tracking-widest text-sky-400">Overall Progress</div>
+                <h2 class="font-broadcast text-lg font-semibold uppercase tracking-wide text-white leading-tight mt-0.5">Campaign Standing</h2>
+              </div>
+              <div class="text-right">
+                <div id="overallPctBig" class="font-broadcast text-3xl font-semibold leading-none text-white tabular-nums">0%</div>
+                <div id="overallHrsSub" class="text-[11px] font-semibold text-slate-400 tabular-nums mt-0.5">0h / 342h</div>
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-slate-300">
+                <span>Lectures</span>
+                <span id="overallLecPctLabel" class="text-sky-400 tabular-nums">0%</span>
+              </div>
+              <div class="h-2 w-full overflow-hidden rounded-full bg-[#1a2b49]">
+                <div id="overallProgressBar" class="h-full rounded-full bg-gradient-to-r from-[#1d63dc] to-[#4da3ff]" style="width: 0%"></div>
+              </div>
+              <div class="flex items-center justify-between text-[11px] font-semibold text-slate-300 tabular-nums">
+                <span id="overallWatchedMins">Watched: 0h</span>
+                <span id="overallLeftMins" class="ml-auto text-right text-sky-300 shrink-0 tabular-nums">0h : Left</span>
+              </div>
+            </div>
+
+            <div class="space-y-1 pt-0.5">
+              <div class="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-slate-300">
+                <span>Revision</span>
+                <span id="overallRevPctLabel" class="text-amber-400 tabular-nums">0%</span>
+              </div>
+              <div class="h-2 w-full overflow-hidden rounded-full bg-[#1a2b49]">
+                <div id="overallRevProgressBar" class="h-full rounded-full bg-gradient-to-r from-amber-500 to-yellow-400" style="width: 0%"></div>
+              </div>
+              <div class="flex items-center justify-between text-[11px] font-semibold text-slate-300 tabular-nums">
+                <span id="overallRevDoneText">Revised: 0h</span>
+                <span id="overallRevDebtText" class="ml-auto text-right text-amber-300 shrink-0 tabular-nums">0h : Left</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Daily Log Card (Right Below Campaign Standing, Above Backlogs) -->
+        <div id="boardLogCard" class="paper-card p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Daily Log</div>
+            <button id="undoSaveBtn" type="button" onclick="undoLastSave()" aria-label="Undo last save" title="Undo last save" class="hidden glass-sub inline-flex items-center gap-1 rounded-full px-2.5 h-7 text-[10px] font-semibold text-amber-700 hover:bg-white transition">
+              <svg aria-hidden="true" class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+              <span>Undo</span>
+            </button>
+          </div>
+          <div id="notSavedBanner" class="hidden rounded-2xl bg-red-50/90 border border-red-300 p-2.5 text-xs text-rose-700 font-semibold flex items-center justify-between gap-2">
+            <span id="notSavedMsg">Not saved — server rejected last save. Your form is still here.</span>
+            <button type="button" onclick="dismissNotSaved()" class="px-2 py-0.5 rounded-lg bg-white text-rose-700 text-[11px] font-bold shrink-0">Dismiss</button>
+          </div>
+          <div id="rolloverSaveBanner" class="hidden rounded-2xl border border-amber-300/80 bg-amber-50/90 px-3 py-2.5 space-y-2 text-xs">
+            <div id="rolloverSaveMsg" class="font-semibold text-amber-900">It's past 1 AM — which day are you saving?</div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="rolloverYestBtn" type="button" onclick="confirmRolloverSave('yesterday')" class="flex-1 rounded-full bg-amber-500 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-amber-600 transition">Save Yesterday</button>
+              <button id="rolloverTodayBtn" type="button" onclick="confirmRolloverSave('today')" class="flex-1 rounded-full bg-[#0b1526] px-3 py-1.5 text-[11px] font-semibold text-white hover:opacity-90 transition">Save Today</button>
+              <button type="button" onclick="confirmRolloverSave('discard')" class="rounded-full bg-slate-200 px-3 py-1.5 text-[11px] font-semibold text-slate-800 transition">Discard</button>
+            </div>
+          </div>
+          <div id="eodInputsGroup" class="space-y-2 transition-opacity duration-200">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <label for="eodLectureSelect" class="font-broadcast text-[10px] font-semibold uppercase tracking-wider text-[#475569]">Lecture</label>
+                <button type="button" onclick="quickBumpSelect('eodLectureSelect', true)" class="px-2.5 py-0.5 rounded-full bg-[#1d63dc]/10 text-[#1d4ed8] text-[11px] font-bold">+1 Lecture</button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <select id="eodLectureSelect" onchange="onLectureChange(); markLogDirty(true);" class="flex-1 min-w-0 rounded-full border border-white/85 bg-white/80 px-3.5 py-2 text-xs font-semibold text-[#0f172a] shadow-sm"></select>
+                <button id="clearLectureBtn" type="button" onclick="clearLogField('lecture')" aria-label="Clear lecture" title="Clear lecture" class="glass-sub flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#556070] hover:bg-white hover:text-rose-700 transition"><svg aria-hidden="true" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>
+              </div>
+              <div id="logLastStoppedHint" class="text-[10px] font-medium text-[#556070] tabular-nums mt-1 px-1"></div>
+            </div>
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <label for="eodTimeInput" class="font-broadcast text-[10px] font-semibold uppercase tracking-wider text-[#475569]">Time</label>
+                <button id="timeLockHintBtn" type="button" onclick="unlockTimeManual()" class="text-[10px] font-semibold text-[#556070] hover:text-[#1d4ed8] transition">Pick lecture to unlock</button>
+              </div>
+              <div id="eodTimeWrap" class="time-locked flex items-center gap-1.5 transition-opacity duration-200">
+                <div class="flex items-center rounded-full border border-white/85 bg-white/80 p-0.5 shadow-sm shrink-0 w-[134px]">
+                  <button type="button" onclick="stepLogTime(-15)" class="glass-sub flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-[#475569] hover:bg-white/90">−</button>
+                  <input id="eodTimeInput" type="text" onfocus="this.select()" value="00:00:00" oninput="markLogDirty(true)" class="min-w-0 flex-1 bg-transparent text-center text-[11px] font-semibold text-[#0f172a] tabular-nums focus:outline-none" />
+                  <button type="button" onclick="stepLogTime(15)" class="glass-sub flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-[#1d4ed8] hover:bg-white/90">+</button>
+                </div>
+                <div class="grid grid-cols-4 gap-1 flex-1 min-w-0">
+                  <button type="button" onclick="setLogTimePct(0.25)" class="glass-sub rounded-full py-1.5 text-[10px] font-semibold text-[#334155] hover:bg-white transition">25%</button>
+                  <button type="button" onclick="setLogTimePct(0.5)" class="glass-sub rounded-full py-1.5 text-[10px] font-semibold text-[#334155] hover:bg-white transition">50%</button>
+                  <button type="button" onclick="setLogTimePct(0.75)" class="glass-sub rounded-full py-1.5 text-[10px] font-semibold text-[#334155] hover:bg-white transition">75%</button>
+                  <button type="button" onclick="setLogTimePct(1)" class="glass-sub rounded-full py-1.5 text-[10px] font-semibold text-[#1d4ed8] hover:bg-white transition">End</button>
+                </div>
+              </div>
+            </div>
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <label for="eodRevisedSelect" class="font-broadcast text-[10px] font-semibold uppercase tracking-wider text-[#475569]">Revised till</label>
+                <button type="button" onclick="quickBumpSelect('eodRevisedSelect', false)" class="px-2.5 py-0.5 rounded-full bg-[#1d63dc]/10 text-[#1d4ed8] text-[11px] font-bold">+1 Revised</button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <select id="eodRevisedSelect" onchange="markLogDirty(true)" class="flex-1 min-w-0 rounded-full border border-white/85 bg-white/80 px-3.5 py-2 text-xs font-semibold text-[#0f172a] shadow-sm"></select>
+                <button id="clearRevisedBtn" type="button" onclick="clearLogField('revised')" aria-label="Clear revised till" title="Clear revised till" class="glass-sub flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#556070] hover:bg-white hover:text-rose-700 transition"><svg aria-hidden="true" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>
+              </div>
+              <div id="logLastRevisedHint" class="text-[10px] font-medium text-[#556070] tabular-nums mt-1 px-1"></div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <input id="eodNotesInput" aria-label="Daily log notes" type="text" placeholder="Notes" oninput="markLogDirty(true)" class="w-28 sm:w-44 min-w-0 rounded-full border border-white/85 bg-white/80 px-3 py-1.5 text-xs text-[#0f172a] shadow-sm" />
+            <label class="glass-sub flex items-center gap-1 rounded-full px-2 py-1.5 cursor-pointer shrink-0">
+              <span class="text-[10px] font-medium text-[#0f172a] whitespace-nowrap">Rain Day</span>
+              <input id="eodRainToggle" type="checkbox" switch onchange="onRainToggle(); markLogDirty(true);" class="h-3.5 w-3.5 shrink-0 accent-[#1d63dc] rounded" />
+            </label>
+            <label id="eodDoneRow" class="glass-sub flex items-center gap-1 rounded-full px-2 py-1.5 cursor-pointer shrink-0">
+              <span class="text-[10px] font-medium text-[#0f172a] whitespace-nowrap">Close Day</span>
+              <input id="eodDoneToggle" type="checkbox" switch onchange="markLogDirty(true)" class="h-3.5 w-3.5 shrink-0 accent-[#1d63dc] rounded" />
+            </label>
+            <button id="saveEodBtn" type="button" onclick="submitEndOfDay()" aria-label="Save" title="Save to Sheet" class="relative inline-flex h-11 w-11 -my-1.5 -mr-1.5 items-center justify-center rounded-full text-[#475569] shrink-0 transition">
+              <span class="relative glass-sub inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-white transition">
+                <span id="saveDirtyDot" class="hidden absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-[#1d63dc] ring-2 ring-white"></span>
+                <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. Backlog Queue (Below Daily Log) -->
+        <div class="paper-card p-3.5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Backlog Queue</div>
+            <span id="backlogNetBadge" class="glass-sub rounded-full px-2.5 py-0.5 font-broadcast text-[10px] font-semibold tracking-wider text-rose-700 tabular-nums">—</span>
+          </div>
+
+          <!-- Lecture Backlog List -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between px-0.5">
+              <span class="font-broadcast text-[11px] font-semibold uppercase tracking-wider text-[#1d4ed8]">Lectures</span>
+              <span id="bkLecHrs" class="font-broadcast text-xs font-semibold text-[#0b1526] tabular-nums">0h</span>
+            </div>
+            <div id="bkLecList" class="glass-sub divide-y divide-white/60 rounded-2xl overflow-hidden"></div>
+          </div>
+
+          <!-- Revision Backlog List -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between px-0.5">
+              <span class="font-broadcast text-[11px] font-semibold uppercase tracking-wider text-amber-800">Revision</span>
+              <span id="bkRevHrs" class="font-broadcast text-xs font-semibold text-[#0b1526] tabular-nums">0h</span>
+            </div>
+            <div id="bkRevList" class="glass-sub divide-y divide-white/60 rounded-2xl overflow-hidden"></div>
+          </div>
+
+          <!-- Day-by-Day Backlog Ledger (Expandable) -->
+          <details id="bkDayByDayWrap" class="glass-sub rounded-2xl overflow-hidden">
+            <summary class="flex items-center justify-between px-3 py-2 cursor-pointer select-none list-none">
+              <span class="font-broadcast text-[11px] font-semibold uppercase tracking-wider text-[#1d4ed8]">Day-by-Day Backlog ⌄</span>
+              <span id="bkDayByDaySub" class="text-[10px] font-semibold text-[#556070] tabular-nums">Last 14 days</span>
+            </summary>
+            <div id="bkDayByDayBody" class="border-t border-white/60 divide-y divide-white/50 text-[11px] tabular-nums"></div>
+          </details>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- SCREEN 5: TROPHIES & FIXTURES (MERGED!)                   -->
+    <!-- ========================================================= -->
+    <section id="screen-trophy" class="hidden space-y-3 pb-28 sm:pb-8">
+
+      <!-- SUB-TAB B: PLANNER & SPRINT (MON-FRI / SAT / SUN EDITABLE + SIDE PLAN) -->
+      <div id="st-panel-planner" class="space-y-3.5">
+        <!-- Schedule Simulator (Projected Finish ON TOP + Pill Steppers) -->
+        <div class="paper-card p-3.5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Schedule Simulator</div>
+            <button type="button" onclick="resetScheduleToPlan()" class="glass-sub rounded-full px-3 py-1 font-broadcast text-[11px] font-medium uppercase text-[#334155] shrink-0">Reset</button>
+          </div>
+
+          <div class="fox-bar p-3.5 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="font-broadcast text-xs font-medium uppercase tracking-widest text-slate-200">Projected Finish</div>
+                <div class="text-[10px] text-slate-200 mt-0.5">If you hit the plan from tomorrow</div>
+              </div>
+              <span id="simDeltaBadge" class="rounded-full px-2.5 py-0.5 font-broadcast text-[11px] font-semibold tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0">ON TARGET</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="fox-inset rounded-xl p-2">
+                <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">Main</div>
+                <div id="simFinishDate" class="font-broadcast text-base font-semibold text-white tabular-nums mt-0.5">—</div>
+                <div id="simMainHrs" class="text-[10px] text-sky-200 tabular-nums">246h</div>
+              </div>
+              <div class="fox-inset rounded-xl p-2">
+                <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">Full</div>
+                <div id="simFullFinishDate" class="font-broadcast text-base font-semibold text-sky-300 tabular-nums mt-0.5">—</div>
+                <div id="simFullHrs" class="text-[10px] text-slate-200 tabular-nums">260h</div>
+              </div>
+              <div class="fox-inset rounded-xl p-2">
+                <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">Revision</div>
+                <div id="simRevFinishDate" class="font-broadcast text-base font-semibold text-amber-300 tabular-nums mt-0.5">—</div>
+                <div id="simRevHrs" class="text-[10px] text-slate-200 tabular-nums">82h</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-sub rounded-2xl overflow-hidden">
+            <table class="w-full text-xs">
+              <thead>
+                <tr class="border-b border-white/70 font-broadcast text-[11px] uppercase tracking-wider text-[#556070]">
+                  <th class="py-2 pl-3 text-left">Days</th>
+                  <th class="py-2 px-1 text-center text-[#1d4ed8]">Lectures</th>
+                  <th class="py-2 px-1 text-center text-amber-800">Revision</th>
+                  <th class="py-2 pr-3 text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-white/60">
+                <tr>
+                  <td class="py-2 pl-3 font-medium text-[#0f172a] whitespace-nowrap">Mon–Fri</td>
+                  <td class="py-1.5 px-0.5 text-center"><div class="inline-flex items-center rounded-full border border-white/85 bg-white/80 shadow-sm px-1 py-0.5">
+                    <button type="button" onclick="stepSch('schWdLec', -0.2)" class="flex h-5 w-5 items-center justify-center rounded-full text-xs font-semibold text-[#475569] hover:bg-white/80">−</button>
+                    <input id="schWdLec" aria-label="Weekday lecture hours" type="number" min="0" max="14" step="0.05" value="4.25" oninput="onScheduleEdited()" class="w-9 bg-transparent text-center text-xs font-semibold text-[#0b1526] tabular-nums focus:outline-none" inputmode="decimal" onfocus="this.select()" />
+                    <button type="button" onclick="stepSch('schWdLec', 0.2)" class="flex h-5 w-5 items-center justify-center rounded-full text-xs font-semibold text-[#1d4ed8] hover:bg-white/80">+</button>
+                  </div></td>
+                  <td class="py-1.5 px-0.5 text-center"><div class="inline-flex items-center rounded-full border border-white/85 bg-white/80 shadow-sm px-1 py-0.5">
+                    <button type="button" onclick="stepSch('schWdRev', -0.25)" class="flex h-5 w-5 items-center justify-center rounded-full text-xs font-semibold text-[#475569] hover:bg-white/80">−</button>
+                    <input id="schWdRev" aria-label="Weekday revision hours" type="number" min="0" max="10" step="0.25" value="1" oninput="onScheduleEdited()" class="w-9 bg-transparent text-center text-xs font-semibold text-[#0b1526] tabular-nums focus:outline-none" inputmode="decimal" onfocus="this.select()" />
+                    <button type="button" onclick="stepSch('schWdRev', 0.25)" class="flex h-5 w-5 items-center justify-center rounded-full text-xs font-semibold text-[#1d4ed8] hover:bg-white/80">+</button>
+                  </div></td>
+                  <td id="schWdTot" class="py-2 pr-3 text-right font-semibold text-[#475569] tabular-nums whitespace-nowrap">5h 10m</td>
+                </tr>
+                <tr>
+                  <td class="py-2 pl-3 font-medium text-[#0f172a] whitespace-nowrap">Sat</td>
+                  <td class="py-1.5 px-0.5 text-center"><div class="inline-flex items-center rounded-full border border-white/85 bg-white/80 shadow-sm px-1 py-0.5">
+                    <button type="button" onclick="stepSch('schSatLec', -0.5)" class="flex h-5 w-5 items-center justify-center rounded-full text-xs font-semibold text-[#475569] hover:bg-white/80">−</button>
+                    <input id="schSatLec" aria-label="Saturday lecture hours" type="number" min="0" max="14" step="0.25" value="6.25" oninput="onScheduleEdited()" class="w-9 bg-transparent text-center text-xs font-semibold text-[#0b1526] tabular-nums focus:outline-none" inputmode="decimal" onfocus="this.select()" />
+                    <button type="button" onclick="stepSch('schSatLec', 0.5)" class="flex h-5 w-5 items-center justify-center rounded-full text-xs font-semibold text-[#1d4ed8] hover:bg-white/80">+</button>
+                  </div></td>
+                  <td class="py-1.5 px-0.5 text-center"><div class="inline-flex items-center rounded-full border border-white/85 bg-white/80 shadow-sm px-1 py-0.5">
+                    <button type="button" onclick="stepSch('schSatRev', -0.25)" class="flex h-5 w-5 items-center justify-center rounded-full text-xs font-semibold text-[#475569] hover:bg-white/80">−</button>
+                    <input id="schSatRev" aria-label="Saturday revision hours" type="number" min="0" max="10" step="0.25" value="2.75" oninput="onScheduleEdited()" class="w-9 bg-transparent text-center text-xs font-semibold text-[#0b1526] tabular-nums focus:outline-none" inputmode="decimal" onfocus="this.select()" />
+                    <button type="button" onclick="stepSch('schSatRev', 0.25)" class="flex h-5 w-5 items-center justify-center rounded-full text-xs font-semibold text-[#1d4ed8] hover:bg-white/80">+</button>
+                  </div></td>
+                  <td id="schSatTot" class="py-2 pr-3 text-right font-semibold text-[#475569] tabular-nums whitespace-nowrap">9h 00m</td>
+                </tr>
+                <tr>
+                  <td class="py-2 pl-3 font-medium text-[#0f172a] whitespace-nowrap">Sun</td>
+                  <td class="py-1.5 px-0.5 text-center"><div class="inline-flex items-center rounded-full border border-white/85 bg-white/80 shadow-sm px-1 py-0.5">
+                    <button type="button" onclick="stepSch('schSunLec', -0.5)" class="flex h-5 w-5 items-center justify-center rounded-full text-xs font-semibold text-[#475569] hover:bg-white/80">−</button>
+                    <input id="schSunLec" aria-label="Sunday lecture hours" type="number" min="0" max="14" step="0.25" value="5" oninput="onScheduleEdited()" class="w-9 bg-transparent text-center text-xs font-semibold text-[#0b1526] tabular-nums focus:outline-none" inputmode="decimal" onfocus="this.select()" />
+                    <button type="button" onclick="stepSch('schSunLec', 0.5)" class="flex h-5 w-5 items-center justify-center rounded-full text-xs font-semibold text-[#1d4ed8] hover:bg-white/80">+</button>
+                  </div></td>
+                  <td class="py-1.5 px-0.5 text-center"><div class="inline-flex items-center rounded-full border border-white/85 bg-white/80 shadow-sm px-1 py-0.5">
+                    <button type="button" onclick="stepSch('schSunRev', -0.25)" class="flex h-5 w-5 items-center justify-center rounded-full text-xs font-semibold text-[#475569] hover:bg-white/80">−</button>
+                    <input id="schSunRev" aria-label="Sunday revision hours" type="number" min="0" max="10" step="0.25" value="3" oninput="onScheduleEdited()" class="w-9 bg-transparent text-center text-xs font-semibold text-[#0b1526] tabular-nums focus:outline-none" inputmode="decimal" onfocus="this.select()" />
+                    <button type="button" onclick="stepSch('schSunRev', 0.25)" class="flex h-5 w-5 items-center justify-center rounded-full text-xs font-semibold text-[#1d4ed8] hover:bg-white/80">+</button>
+                  </div></td>
+                  <td id="schSunTot" class="py-2 pr-3 text-right font-semibold text-[#475569] tabular-nums whitespace-nowrap">8h 00m</td>
+                </tr>
+                <tr class="bg-white/40">
+                  <td class="py-2 pl-3 font-semibold text-[#0f172a] whitespace-nowrap">Per week</td>
+                  <td class="py-2 px-1"></td>
+                  <td class="py-2 px-1"></td>
+                  <td id="simWeeklyHrs" class="py-2 pr-3 text-right font-semibold text-[#0b1526] tabular-nums whitespace-nowrap">43h</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Backlog Clearer (Main Output Board ON TOP + Inputs Below) -->
+        <div class="paper-card rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Backlog Clearer</div>
+              <div id="bkClearPurpose" class="text-[11px] text-[#556070] mt-0.5">Extra hours to clear your backlog in 7 study days</div>
+            </div>
+            <span id="bkClearTotalBadge" class="glass-sub rounded-full px-2.5 py-0.5 font-broadcast text-[10px] font-semibold tracking-wider text-rose-700 tabular-nums shrink-0">—</span>
+          </div>
+
+          <div class="fox-bar rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-broadcast text-[11px] font-semibold uppercase tracking-widest text-sky-400">Extra Hours / Day</span>
+              <span id="bkClearDateBadge" class="text-[11px] font-semibold text-slate-300 tabular-nums">Clears by: —</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="fox-inset rounded-xl p-2">
+                <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">Mon – Fri</div>
+                <div id="bkAddWd" class="font-broadcast text-base font-semibold text-white tabular-nums mt-0.5">—</div>
+                <div id="bkAddWdSub" class="text-[10px] tabular-nums mt-0.5"></div>
+                <div id="bkNewWd" class="text-[9px] text-slate-200 tabular-nums mt-1 pt-1 border-t border-white/10">New —</div>
+              </div>
+              <div class="fox-inset rounded-xl p-2">
+                <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">Saturday</div>
+                <div id="bkAddSat" class="font-broadcast text-base font-semibold text-white tabular-nums mt-0.5">—</div>
+                <div id="bkAddSatSub" class="text-[10px] tabular-nums mt-0.5"></div>
+                <div id="bkNewSat" class="text-[9px] text-slate-200 tabular-nums mt-1 pt-1 border-t border-white/10">New —</div>
+              </div>
+              <div class="fox-inset rounded-xl p-2">
+                <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">Sunday</div>
+                <div id="bkAddSun" class="font-broadcast text-base font-semibold text-white tabular-nums mt-0.5">—</div>
+                <div id="bkAddSunSub" class="text-[10px] tabular-nums mt-0.5"></div>
+                <div id="bkNewSun" class="text-[9px] text-slate-200 tabular-nums mt-1 pt-1 border-t border-white/10">New —</div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-0.5">
+              <div id="bkLoadNote" class="text-[11px] text-slate-300 leading-snug">Load extra daily hours into Schedule Simulator</div>
+              <button type="button" onclick="applyBacklogToSchedule()" class="shrink-0 rounded bg-sky-400 px-2.5 py-1 font-broadcast text-xs font-semibold uppercase tracking-wider text-[#0b1526] hover:bg-sky-300">Load ↑</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 items-end">
+            <div class="min-w-0">
+              <label for="bkFromDateInput" class="block font-broadcast text-[10px] font-semibold uppercase tracking-wider text-[#475569] mb-1 text-center">From</label>
+              <input id="bkFromDateInput" type="date" oninput="onBkDateChanged()" class="block min-w-0 w-full max-w-full appearance-none rounded-full border border-white/85 bg-white/80 px-2.5 py-1.5 text-center text-xs font-semibold text-[#0f172a] tabular-nums shadow-sm" />
+            </div>
+            <div class="min-w-0">
+              <label for="bkToDateInput" class="block font-broadcast text-[10px] font-semibold uppercase tracking-wider text-[#475569] mb-1 text-center">To</label>
+              <input id="bkToDateInput" type="date" oninput="onBkDateChanged()" class="block min-w-0 w-full max-w-full appearance-none rounded-full border border-white/85 bg-white/80 px-2.5 py-1.5 text-center text-xs font-semibold text-[#0f172a] tabular-nums shadow-sm" />
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="setBkDaysPreset(5)" class="glass-sub rounded-full px-2.5 py-1 text-[10px] font-semibold text-[#334155]">5d</button>
+              <button type="button" onclick="setBkDaysPreset(7)" class="glass-sub rounded-full px-2.5 py-1 text-[10px] font-semibold text-[#334155]">7d</button>
+              <button type="button" onclick="setBkDaysPreset(10)" class="glass-sub rounded-full px-2.5 py-1 text-[10px] font-semibold text-[#334155]">10d</button>
+              <button type="button" onclick="setBkDaysPreset(14)" class="glass-sub rounded-full px-2.5 py-1 text-[10px] font-semibold text-[#334155]">14d</button>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <label for="bkBufferPctInput" class="font-broadcast text-[10px] font-semibold uppercase tracking-wider text-[#475569] whitespace-nowrap">Buffer %</label>
+              <input id="bkBufferPctInput" type="number" min="0" max="150" step="5" value="0" oninput="updateBacklogClearer()" class="w-14 rounded-full border border-white/85 bg-white/80 px-2 py-1 text-center text-xs font-semibold text-[#0f172a] tabular-nums shadow-sm" inputmode="numeric" onfocus="this.select()" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-0.5 rounded-full bg-white/55 p-0.5 border border-white/80">
+            <button type="button" data-bkratio="current" onclick="setBkRatioMode('current')" class="bk-ratio-btn rounded-full px-2 py-1.5 font-broadcast text-[10px] font-semibold uppercase tracking-wider bg-[#0b1526] text-white whitespace-nowrap">Current</button>
+            <button type="button" data-bkratio="equal" onclick="setBkRatioMode('equal')" class="bk-ratio-btn rounded-full px-2 py-1.5 font-broadcast text-[10px] font-semibold uppercase tracking-wider text-[#475569] whitespace-nowrap">Equal Total</button>
+            <button type="button" data-bkratio="custom" onclick="setBkRatioMode('custom')" class="bk-ratio-btn rounded-full px-2 py-1.5 font-broadcast text-[10px] font-semibold uppercase tracking-wider text-[#475569] whitespace-nowrap">Custom</button>
+          </div>
+
+          <div id="bkCustomRatioRow" class="hidden grid grid-cols-3 gap-2 pt-0.5">
+            <div class="glass-sub rounded-xl px-2 py-1.5 text-center">
+              <div class="text-[9px] font-semibold uppercase text-[#556070]">Mon–Fri Wt</div>
+              <input id="bkWtWd" aria-label="Weekday catch-up weight" type="number" min="0" max="10" step="0.5" value="1" oninput="updateBacklogClearer()" class="mt-0.5 w-full bg-transparent text-center text-xs font-semibold text-[#0b1526] tabular-nums focus:outline-none" inputmode="decimal" onfocus="this.select()" />
+            </div>
+            <div class="glass-sub rounded-xl px-2 py-1.5 text-center">
+              <div class="text-[9px] font-semibold uppercase text-[#556070]">Sat Wt</div>
+              <input id="bkWtSat" aria-label="Saturday catch-up weight" type="number" min="0" max="10" step="0.5" value="1.5" oninput="updateBacklogClearer()" class="mt-0.5 w-full bg-transparent text-center text-xs font-semibold text-[#0b1526] tabular-nums focus:outline-none" inputmode="decimal" onfocus="this.select()" />
+            </div>
+            <div class="glass-sub rounded-xl px-2 py-1.5 text-center">
+              <div class="text-[9px] font-semibold uppercase text-[#556070]">Sun Wt</div>
+              <input id="bkWtSun" aria-label="Sunday catch-up weight" type="number" min="0" max="10" step="0.5" value="1" oninput="updateBacklogClearer()" class="mt-0.5 w-full bg-transparent text-center text-xs font-semibold text-[#0b1526] tabular-nums focus:outline-none" inputmode="decimal" onfocus="this.select()" />
+            </div>
+          </div>
+
+          <div class="pt-0.5 space-y-1.5">
+            <button type="button" onclick="toggleBkDayBreakdown()" class="glass-sub w-full flex items-center justify-between rounded-xl px-3 py-2 text-left">
+              <span class="font-broadcast text-[11px] font-semibold uppercase tracking-wider text-[#0b1526]">Day-by-Day Breakdown</span>
+              <div class="flex items-center gap-2">
+                <span id="bkClearDaysBadge" class="rounded-full px-2 py-0.5 font-broadcast text-[10px] font-semibold tracking-wider bg-emerald-100/80 text-emerald-800 border border-emerald-300/70 tabular-nums">CLEARS IN 7d</span>
+                <svg aria-hidden="true" id="bkDayChevron" class="h-4 w-4 text-[#475569] transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </div>
+            </button>
+            <div id="bkDayAccord" class="accordion-body"><div><div id="bkDayPlanList" class="space-y-2 pt-1"></div></div></div>
+          </div>
+        </div>
+
+        <!-- NRR Boost Sprint Target Chaser (Main Output Board ON TOP + Inputs Below) -->
+        <div class="paper-card rounded-xl p-3 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">NRR Boost</div>
+              <div id="nrrPurpose" class="text-[11px] text-[#556070] mt-0.5">Daily hours to finish by cutoff</div>
+            </div>
+          </div>
+
+          <div class="fox-bar rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-broadcast text-[11px] font-semibold uppercase tracking-widest text-sky-200">Daily Target</span>
+              <span id="nrrReachLecBadge" class="text-[11px] font-semibold text-slate-200 tabular-nums">Reaches: —</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="fox-inset rounded-xl p-2">
+                <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">Mon – Fri</div>
+                <div id="nrrOutWd" class="font-broadcast text-base font-semibold text-white tabular-nums mt-0.5">—</div>
+                <div id="nrrOutWdSub" class="text-[10px] text-sky-200 tabular-nums">Lec + Rev</div>
+              </div>
+              <div class="fox-inset rounded-xl p-2">
+                <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">Saturday</div>
+                <div id="nrrOutSat" class="font-broadcast text-base font-semibold text-white tabular-nums mt-0.5">—</div>
+                <div id="nrrOutSatSub" class="text-[10px] text-sky-200 tabular-nums">Lec + Rev</div>
+              </div>
+              <div class="fox-inset rounded-xl p-2">
+                <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">Sunday</div>
+                <div id="nrrOutSun" class="font-broadcast text-base font-semibold text-white tabular-nums mt-0.5">—</div>
+                <div id="nrrOutSunSub" class="text-[10px] text-sky-200 tabular-nums">Lec + Rev</div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <div id="nrrNoteLine" class="text-[11px] text-slate-200 leading-snug"></div>
+              <button type="button" onclick="applyNrrToSchedule()" class="shrink-0 rounded bg-sky-400 px-2.5 py-1 font-broadcast text-xs font-semibold uppercase tracking-wider text-[#0b1526] hover:bg-sky-300">Load ↑</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 rounded-xl bg-white/40 p-1 border border-white/75">
+            <button type="button" data-nrrmode="lectures" onclick="setNrrMode('lectures')" class="nrr-mode-btn rounded-md py-1.5 font-broadcast text-xs font-semibold uppercase tracking-wider text-[#475569]">Lectures</button>
+            <button type="button" data-nrrmode="revision" onclick="setNrrMode('revision')" class="nrr-mode-btn rounded-md py-1.5 font-broadcast text-xs font-semibold uppercase tracking-wider text-[#475569]">Revision</button>
+            <button type="button" data-nrrmode="both" onclick="setNrrMode('both')" class="nrr-mode-btn rounded-md py-1.5 font-broadcast text-xs font-semibold uppercase tracking-wider bg-[#0b1526] text-white">Both</button>
+          </div>
+
+          <div class="space-y-2">
+            <div class="grid grid-cols-12 gap-1.5 items-end">
+              <div class="col-span-3 min-w-0">
+                <label for="nrrPctInput" class="block font-broadcast text-[10px] font-semibold uppercase tracking-wider text-[#475569] mb-1 text-center">Target %</label>
+                <input id="nrrPctInput" type="number" min="1" max="100" step="0.5" value="100" placeholder="100" oninput="updateNrrCalculator()" class="min-w-0 w-full rounded-full border border-white/85 bg-white/80 px-1.5 py-2 text-center text-xs font-semibold text-[#0f172a] tabular-nums shadow-sm" inputmode="decimal" onfocus="this.select()" />
+              </div>
+              <div class="col-span-3 min-w-0">
+                <label for="nrrDaysInput" class="block font-broadcast text-[10px] font-semibold uppercase tracking-wider text-[#475569] mb-1 text-center">Days</label>
+                <input id="nrrDaysInput" type="number" min="1" max="45" step="1" value="10" oninput="onNrrDaysChanged()" class="min-w-0 w-full rounded-full border border-white/85 bg-white/80 px-1.5 py-2 text-center text-xs font-semibold text-[#0f172a] tabular-nums shadow-sm" inputmode="numeric" onfocus="this.select()" />
+              </div>
+              <div class="col-span-6 min-w-0">
+                <label for="nrrDateInput" class="block font-broadcast text-[10px] font-semibold uppercase tracking-wider text-[#475569] mb-1 text-center">Complete By</label>
+                <input id="nrrDateInput" type="date" value="" max="" oninput="onNrrDateChanged()" class="block min-w-0 w-full max-w-full appearance-none rounded-full border border-white/85 bg-white/80 px-2 py-2 text-center text-xs font-semibold text-[#0f172a] tabular-nums shadow-sm" />
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="setNrrPreset(50)" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#334155]">50%</button>
+              <button type="button" onclick="setNrrPreset(75)" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#334155]">75%</button>
+              <button type="button" onclick="setNrrPreset(100)" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#334155]">100%</button>
+            </div>
+          </div>
+
+          <!-- Day-by-Day Breakdown (Collapsible Dropdown, Hidden by Default) -->
+          <div class="pt-1 space-y-2">
+            <button type="button" onclick="toggleDayBreakdown()" class="glass-sub w-full flex items-center justify-between rounded-full px-3.5 py-2 text-left hover:bg-white/65 transition">
+              <span class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#334155]">Day-by-Day Breakdown</span>
+              <div class="flex items-center gap-2">
+                <span id="nrrBalanceBadge" class="rounded-full px-2 py-0.5 font-broadcast text-[10px] font-semibold uppercase bg-emerald-100/80 text-emerald-800 border border-emerald-300/70">SCALED</span>
+                <svg aria-hidden="true" id="nrrDayChevron" class="h-4 w-4 text-[#475569] transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </div>
+            </button>
+            <div id="nrrDayAccord" class="accordion-body"><div><div id="nrrDayPlanList" class="space-y-2 pt-1"></div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="plan-panel-cups" class="hidden space-y-3">
+        <div class="fox-bar px-4 py-3 flex items-center justify-between">
+          <div>
+            <div class="font-broadcast text-[10px] font-medium uppercase tracking-widest text-amber-400">World Cup Fixtures</div>
+            <h2 class="font-broadcast text-lg font-semibold uppercase tracking-wide text-white leading-tight">Cups</h2>
+          </div>
+          <div id="trophyCountBadge" class="rounded-full border border-amber-400/50 bg-amber-400/15 px-2.5 py-1 font-broadcast text-xs font-semibold text-amber-300 tabular-nums">0 / 11</div>
+        </div>
+        <div id="trophyGrid" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+  </main>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite" class="fixed bottom-28 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 hidden rounded-xl bg-[#0b1526] px-4 py-2.5 text-xs font-medium text-white shadow-xl border border-[#243b63] flex items-center gap-3 whitespace-nowrap"></div>
+
+  <!-- UNIFIED FUSED GLASS BOTTOM DOCK (v12.2: Card/Plan sub-tabs fused seamlessly above mobile nav; standalone on sm+) -->
+  <footer id="unifiedBottomDock" class="ios-photos-dock-wrap sm:hidden fixed bottom-2.5 sm:bottom-3 inset-x-4 sm:mx-auto sm:max-w-xl z-40 flex flex-col items-center gap-2 pointer-events-none">
+    <!-- CARD FORM | STATS | GUIDE ACCESSORY PILL (floats above when expanded; sits inline beside bottom-left circle on scroll) -->
+    <div id="cardSubTabDock" class="ios-sub-pill hidden pointer-events-auto w-full max-w-[272px] p-1 rounded-full">
+      <div class="sub-dock-track grid grid-cols-3">
+        <div id="cardSubSlider" class="sub-dock-slider" style="width:33.3333%;transform:translateX(0%)"><span class="sub-dock-slider-inner"></span></div>
+        <button type="button" data-cardtab="form" onclick="switchCardTab('form')" class="card-sub-btn sub-dock-btn is-active rounded-full py-1.5 font-semibold">Form</button>
+        <button type="button" data-cardtab="stats" onclick="switchCardTab('stats')" class="card-sub-btn sub-dock-btn rounded-full py-1.5 font-semibold">Stats</button>
+        <button type="button" data-cardtab="guide" onclick="switchCardTab('guide')" class="card-sub-btn sub-dock-btn rounded-full py-1.5 font-semibold">Guide</button>
+      </div>
+    </div>
+
+    <!-- PLAN PLANNER & SPRINT | CUPS ACCESSORY PILL -->
+    <div id="planSubTabDock" class="ios-sub-pill hidden pointer-events-auto w-full max-w-[272px] p-1 rounded-full">
+      <div class="sub-dock-track grid grid-cols-2">
+        <div id="planSubSlider" class="sub-dock-slider" style="width:50%;transform:translateX(0%)"><span class="sub-dock-slider-inner"></span></div>
+        <button type="button" data-plantab="planner" onclick="switchPlanTab('planner')" class="plan-sub-btn sub-dock-btn is-active rounded-full py-1.5 font-semibold">Planner</button>
+        <button type="button" data-plantab="cups" onclick="switchPlanTab('cups')" class="plan-sub-btn sub-dock-btn rounded-full py-1.5 font-semibold">Cups</button>
+      </div>
+    </div>
+
+    <!-- iOS 26/27 PHOTOS LIQUID GLASS TAB PILL (Apple Health solid SF Symbols + bottom-left collapse + thumb-drag scrub) -->
+    <div id="mainTabPill" class="ios-dock ios-photos-pill pointer-events-auto relative grid grid-cols-4 w-full max-w-[344px] p-1.5 rounded-full sm:hidden">
+      <div id="dockSlider" class="dock-slider" style="transform: translateX(100%);"><span class="dock-slider-inner"></span></div>
+      <button type="button" data-screen="scorecard" onclick="switchScreen('scorecard')" class="mobile-nav-btn relative z-10 flex flex-col items-center justify-center rounded-full">
+        <svg aria-hidden="true" class="dock-ico" viewBox="0 0 24 24" fill="currentColor">
+          <rect x="3" y="12.5" width="4.5" height="8.5" rx="1.8" fill-opacity="0.55"/>
+          <rect x="9.75" y="4" width="4.5" height="17" rx="1.8"/>
+          <rect x="16.5" y="8.5" width="4.5" height="12.5" rx="1.8" fill-opacity="0.8"/>
+        </svg>
+        <span class="dock-lbl">Card</span>
+      </button>
+      <button type="button" data-screen="live" onclick="switchScreen('live')" class="mobile-nav-btn active relative z-10 flex flex-col items-center justify-center rounded-full">
+        <svg aria-hidden="true" class="dock-ico" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12.9 2.6c.4 2.7-1.1 4.8-2.6 6.4-1.3 1.4-2.1 2.5-2.1 4.2 0 1.4.8 2.6 1.9 3.2-.4-.8-.3-1.9.4-2.7.5-.6 1.2-1.1 1.5-2 .9 1.1 1.7 2.2 1.7 3.7 0 1.1-.4 2-1.1 2.7 2.4-.5 4.4-2.8 4.4-5.9 0-3.2-1.9-5.8-4.1-9.6Z"/>
+          <path d="M12 21.5c-4.1 0-7-3-7-7 0-3.3 1.9-5.9 3.8-8 .4-.4 1-.1.9.4-.3 1.5.2 2.7 1.1 3.5.1-2.5 1.8-4.8 2.1-7.8.1-.5.7-.7 1.1-.3 2.8 2.9 5 6.4 5 11.2 0 4.6-3.1 8-7 8Z" fill-opacity="0.32"/>
+        </svg>
+        <span class="dock-lbl">Live</span>
+      </button>
+      <button type="button" data-screen="tournament" onclick="switchScreen('tournament')" class="mobile-nav-btn relative z-10 flex flex-col items-center justify-center rounded-full">
+        <svg aria-hidden="true" class="dock-ico" viewBox="0 0 24 24" fill="currentColor">
+          <rect x="3.5" y="3.5" width="7.4" height="7.4" rx="2.3"/>
+          <rect x="13.1" y="3.5" width="7.4" height="7.4" rx="2.3" fill-opacity="0.65"/>
+          <rect x="3.5" y="13.1" width="7.4" height="7.4" rx="2.3" fill-opacity="0.65"/>
+          <rect x="13.1" y="13.1" width="7.4" height="7.4" rx="2.3"/>
+        </svg>
+        <span class="dock-lbl">Log</span>
+      </button>
+      <button type="button" data-screen="trophy" onclick="switchScreen('trophy')" class="mobile-nav-btn relative z-10 flex flex-col items-center justify-center rounded-full">
+        <svg aria-hidden="true" class="dock-ico" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M6.5 3.5h11c.6 0 1 .4 1 1v1.2h1.3c1 0 1.7.8 1.7 1.8 0 2.7-1.6 4.8-4.1 5.3-.8 1.4-2.1 2.4-3.9 2.7v2.3h2.3c.7 0 1.2.5 1.2 1.2v.8c0 .4-.3.7-.7.7H7.7c-.4 0-.7-.3-.7-.7V19c0-.7.5-1.2 1.2-1.2h2.3v-2.3c-1.8-.3-3.1-1.3-3.9-2.7C4.1 12.3 2.5 10.2 2.5 7.5c0-1 .7-1.8 1.7-1.8h1.3V4.5c0-.6.4-1 1-1Zm-1 4H4.4c.1 1.5.9 2.7 2.1 3.1V7.5Zm13 0v3.1c1.2-.4 2-1.6 2.1-3.1h-2.1Z"/>
+        </svg>
+        <span class="dock-lbl">Plan</span>
+      </button>
+    </div>
+  </footer>
+
+  <?!= include('AppScript'); ?>
+
+  <!-- System Health & Sync Status Modal -->
+  <div id="healthModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-sm p-3" onclick="onHealthBackdropClick(event)">
+    <div class="health-sheet w-full max-w-md p-4 space-y-3 text-[#0b1526]">
+      <div class="sheet-grabber-wrap" data-sheet-grabber="healthModal"><span class="sheet-grabber"></span></div>
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <div class="font-broadcast text-[10px] font-semibold uppercase tracking-widest text-[#1d4ed8]">System Health</div>
+          <h3 class="text-sm font-bold text-[#0b1526] leading-snug mt-0.5">Sync, Triggers &amp; Safety</h3>
+        </div>
+        <span id="healthVersionLabel" class="glass-sub shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] font-mono">v12.2</span>
+      </div>
+
+      <details class="glass-sub rounded-2xl px-3 py-2">
+        <summary class="cursor-pointer list-none flex items-center justify-between text-[11px] font-semibold text-[#334155]">
+          <span>Optional API Key</span>
+          <svg aria-hidden="true" class="h-3.5 w-3.5 text-[#556070]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="flex gap-2 mt-2 pt-2 border-t border-white/70">
+          <input id="healthApiKeyInput" aria-label="Optional API key" type="password" placeholder="Leave blank if API_KEY not set" class="flex-1 min-w-0 rounded-full border border-white/85 bg-white/80 px-3 py-1.5 text-xs text-[#0f172a]" />
+          <button type="button" onclick="saveLocalApiKey()" class="rounded-full bg-[#1d63dc] px-3 py-1.5 text-white text-xs font-semibold shrink-0">Save</button>
+        </div>
+      </details>
+
+      <div id="healthStatsBody" class="grid grid-cols-2 gap-2 text-xs"></div>
+      <div id="healthQueueBox" class="hidden rounded-2xl bg-red-50/90 border border-red-200 p-2.5 text-xs text-rose-700 space-y-2"></div>
+      <div id="healthWarningsBox" class="hidden rounded-2xl bg-amber-50/90 border border-amber-200 p-2.5 text-xs text-amber-800 space-y-1"></div>
+
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/70">
+        <button id="refreshBtn" type="button" onclick="syncFromHealthModal()" aria-label="Sync" title="Sync from Sheet" class="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3.5 py-1.5 text-white text-xs font-semibold shadow-sm hover:bg-emerald-700 transition">
+          <svg aria-hidden="true" class="h-[15px] w-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11A8.1 8.1 0 0 0 4.5 9M4 5v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg>
+          <span>Sync</span>
+        </button>
+        <button type="button" onclick="toggleHealthModal(false)" class="glass-sub rounded-full px-4 py-1.5 text-xs font-semibold text-[#334155] hover:bg-white transition">Close</button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
