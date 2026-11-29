@@ -2726,6 +2726,79 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
     body.dark-mode .ios-photos-pill .dock-slider {
       background: rgba(255, 255, 255, 0.16) !important;
     }
+    /* v12.7.8: guide popups (the ⓘ explainers) centred on screen, solid and easier to read */
+    #v10StatTipModal {
+      align-items: center !important;
+      padding: 16px !important;
+      background-color: rgba(15, 23, 42, 0.32) !important;
+    }
+    body.dark-mode #v10StatTipModal {
+      background-color: rgba(0, 0, 0, 0.50) !important;
+    }
+    #v10StatTipModal .tip-sheet {
+      max-width: 400px !important;
+      max-height: calc(100dvh - 140px);
+      overflow-y: auto;
+      padding: 20px !important;
+      background: rgba(255, 255, 255, 0.98) !important;
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
+      border: 0.5px solid rgba(0, 0, 0, 0.10) !important;
+      border-radius: 26px !important;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28) !important;
+    }
+    body.dark-mode #v10StatTipModal .tip-sheet {
+      background: rgba(28, 31, 38, 0.98) !important;
+      border-color: rgba(255, 255, 255, 0.12) !important;
+    }
+    #v10StatTipModal .tip-sheet > .mx-auto.h-1 {
+      display: none;
+    }
+    #v10StatTipModal .tip-sheet > .mx-auto.h-1 + div {
+      margin-top: 0 !important;
+      align-items: flex-start;
+    }
+    #v10StatTipModal .tip-sheet > .mx-auto.h-1 + div > .min-w-0 {
+      flex: 1 1 auto;
+      padding-bottom: 6px;
+    }
+    #v10StatTipModal #v10TipTitle {
+      font-size: 17px !important;
+      line-height: 1.3 !important;
+      font-weight: 700;
+      text-wrap: wrap;
+      margin: 0 !important;
+    }
+    #v10StatTipModal .tip-bullet-list {
+      padding-left: 1.15rem;
+    }
+    #v10StatTipModal .tip-bullet-list li {
+      font-size: 15px !important;
+      line-height: 1.45 !important;
+      color: #1f2937 !important;
+      margin-bottom: 10px;
+    }
+    #v10StatTipModal .tip-line-body {
+      color: #374151 !important;
+    }
+    body.dark-mode #v10StatTipModal .tip-bullet-list li {
+      color: #e5e7eb !important;
+    }
+    body.dark-mode #v10StatTipModal .tip-line-body {
+      color: #c7ced9 !important;
+    }
+    #v10StatTipModal .tip-advice-box {
+      font-size: 15px !important;
+      line-height: 1.45 !important;
+      padding: 12px 14px !important;
+      text-wrap: wrap;
+    }
+    @starting-style {
+      #v10StatTipModal .tip-sheet {
+        opacity: 0;
+        transform: scale(0.96);
+      }
+    }
     /* dark-mode dock was still on the old 28px frost (an older rule won); match the clear light dock */
     body.dark-mode .ios-photos-pill.ios-dock,
     body.dark-mode .ios-sub-pill {
@@ -5567,7 +5640,6 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
             <div class="min-w-0">
               <h3 id="v10TipTitle" class="text-sm font-bold text-[#0b1526] leading-snug"></h3>
             </div>
-            <button type="button" onclick="closeStatTip()" class="glass-sub shrink-0 px-3 py-1 rounded-full text-xs font-semibold text-[#334155]">Got it</button>
           </div>
           <ul id="v10TipBullets" class="tip-bullet-list space-y-1.5"></ul>
           <div id="v10TipAct" class="tip-advice-box"></div>
