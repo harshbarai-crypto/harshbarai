@@ -4622,8 +4622,10 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       const inp = document.getElementById('healthApiKeyInput');
       const v = inp ? String(inp.value || '').trim() : '';
       try { if (v) localStorage.setItem(API_KEY_STORAGE, v); else localStorage.removeItem(API_KEY_STORAGE); } catch (e) {}
-      showToast(v ? 'API key saved on this device' : 'API key cleared');
+      showToast(v ? 'PIN saved on this device' : 'PIN cleared');
       updateHealthUI();
+      // v12.6.8: reload right away so your stats come back without a manual refresh
+      if (v && typeof loadFromSheet === 'function') loadFromSheet(true, { forceFresh: true });
     }
     function onHealthBackdropClick(e) { if (e && e.target === e.currentTarget) toggleHealthModal(false); }
     function setModalScrollLock_(locked) {
@@ -4633,7 +4635,12 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
     function toggleHealthModal(open) {
       const m = document.getElementById('healthModal');
       if (!m) return;
-      if (open) { const inp = document.getElementById('healthApiKeyInput'); if (inp) inp.value = getLocalApiKey(); updateHealthUI(); m.classList.remove('hidden'); setModalScrollLock_(true); }
+      if (open) {
+        const inp = document.getElementById('healthApiKeyInput'); if (inp) inp.value = getLocalApiKey();
+        // v12.6.8: in friend view, open the PIN box straight away
+        const det = document.getElementById('healthApiKeyDetails'); if (det && appState && appState.readOnly === true) det.open = true;
+        updateHealthUI(); m.classList.remove('hidden'); setModalScrollLock_(true);
+      }
       else { m.classList.add('hidden'); setModalScrollLock_(false); }
     }
     function retryQueuedSaves() {
@@ -4715,7 +4722,9 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       const hasOnEditErr = !!(h && h.lastOnEditError && h.lastOnEditError.message);
       const dot = document.getElementById('healthPillDot'), txt = document.getElementById('healthPillText');
       if (dot && txt) {
-        if (qCount > 0) { dot.className = 'w-2 h-2 rounded-full bg-rose-500 inline-block'; txt.textContent = 'Not synced · ' + qCount; }
+        // v12.6.8: never hide friend view silently. If the PIN is missing or wrong, the pill says so.
+        if (appState && appState.readOnly === true) { dot.className = 'w-2 h-2 rounded-full bg-amber-500 inline-block'; txt.textContent = '🔒 Enter PIN'; }
+        else if (qCount > 0) { dot.className = 'w-2 h-2 rounded-full bg-rose-500 inline-block'; txt.textContent = 'Not synced · ' + qCount; }
         else if (hasOnEditErr) { dot.className = 'w-2 h-2 rounded-full bg-rose-500 inline-block'; txt.textContent = 'Lock err'; }
         else if (warns.length > 0) { dot.className = 'w-2 h-2 rounded-full bg-amber-500 inline-block'; txt.textContent = warns.length + ' warn'; }
         else { dot.className = 'w-2 h-2 rounded-full bg-emerald-500 inline-block'; txt.textContent = 'Synced'; }
@@ -9066,13 +9075,13 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         <span id="healthVersionLabel" class="glass-sub shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] font-mono">v12.2</span>
       </div>
 
-      <details class="glass-sub rounded-2xl px-3 py-2">
+      <details id="healthApiKeyDetails" class="glass-sub rounded-2xl px-3 py-2">
         <summary class="cursor-pointer list-none flex items-center justify-between text-[11px] font-semibold text-[#334155]">
-          <span>Optional API Key</span>
+          <span>Owner PIN (unlocks your stats)</span>
           <svg aria-hidden="true" class="h-3.5 w-3.5 text-[#556070]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
         </summary>
         <div class="flex gap-2 mt-2 pt-2 border-t border-white/70">
-          <input id="healthApiKeyInput" aria-label="Optional API key" type="password" placeholder="Leave blank if API_KEY not set" class="flex-1 min-w-0 rounded-full border border-white/85 bg-white/80 px-3 py-1.5 text-xs text-[#0f172a]" />
+          <input id="healthApiKeyInput" aria-label="Optional API key" type="password" placeholder="Owner PIN" class="flex-1 min-w-0 rounded-full border border-white/85 bg-white/80 px-3 py-1.5 text-xs text-[#0f172a]" />
           <button type="button" onclick="saveLocalApiKey()" class="rounded-full bg-[#1d63dc] px-3 py-1.5 text-white text-xs font-semibold shrink-0">Save</button>
         </div>
       </details>

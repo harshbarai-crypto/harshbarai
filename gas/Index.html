@@ -1346,13 +1346,13 @@
         <span id="healthVersionLabel" class="glass-sub shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] font-mono">v12.2</span>
       </div>
 
-      <details class="glass-sub rounded-2xl px-3 py-2">
+      <details id="healthApiKeyDetails" class="glass-sub rounded-2xl px-3 py-2">
         <summary class="cursor-pointer list-none flex items-center justify-between text-[11px] font-semibold text-[#334155]">
-          <span>Optional API Key</span>
+          <span>Owner PIN (unlocks your stats)</span>
           <svg aria-hidden="true" class="h-3.5 w-3.5 text-[#556070]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
         </summary>
         <div class="flex gap-2 mt-2 pt-2 border-t border-white/70">
-          <input id="healthApiKeyInput" aria-label="Optional API key" type="password" placeholder="Leave blank if API_KEY not set" class="flex-1 min-w-0 rounded-full border border-white/85 bg-white/80 px-3 py-1.5 text-xs text-[#0f172a]" />
+          <input id="healthApiKeyInput" aria-label="Optional API key" type="password" placeholder="Owner PIN" class="flex-1 min-w-0 rounded-full border border-white/85 bg-white/80 px-3 py-1.5 text-xs text-[#0f172a]" />
           <button type="button" onclick="saveLocalApiKey()" class="rounded-full bg-[#1d63dc] px-3 py-1.5 text-white text-xs font-semibold shrink-0">Save</button>
         </div>
       </details>

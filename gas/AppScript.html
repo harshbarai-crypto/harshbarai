@@ -582,8 +582,10 @@
       const inp = document.getElementById('healthApiKeyInput');
       const v = inp ? String(inp.value || '').trim() : '';
       try { if (v) localStorage.setItem(API_KEY_STORAGE, v); else localStorage.removeItem(API_KEY_STORAGE); } catch (e) {}
-      showToast(v ? 'API key saved on this device' : 'API key cleared');
+      showToast(v ? 'PIN saved on this device' : 'PIN cleared');
       updateHealthUI();
+      // v12.6.8: reload right away so your stats come back without a manual refresh
+      if (v && typeof loadFromSheet === 'function') loadFromSheet(true, { forceFresh: true });
     }
     function onHealthBackdropClick(e) { if (e && e.target === e.currentTarget) toggleHealthModal(false); }
     function setModalScrollLock_(locked) {
@@ -593,7 +595,12 @@
     function toggleHealthModal(open) {
       const m = document.getElementById('healthModal');
       if (!m) return;
-      if (open) { const inp = document.getElementById('healthApiKeyInput'); if (inp) inp.value = getLocalApiKey(); updateHealthUI(); m.classList.remove('hidden'); setModalScrollLock_(true); }
+      if (open) {
+        const inp = document.getElementById('healthApiKeyInput'); if (inp) inp.value = getLocalApiKey();
+        // v12.6.8: in friend view, open the PIN box straight away
+        const det = document.getElementById('healthApiKeyDetails'); if (det && appState && appState.readOnly === true) det.open = true;
+        updateHealthUI(); m.classList.remove('hidden'); setModalScrollLock_(true);
+      }
       else { m.classList.add('hidden'); setModalScrollLock_(false); }
     }
     function retryQueuedSaves() {
@@ -675,7 +682,9 @@
       const hasOnEditErr = !!(h && h.lastOnEditError && h.lastOnEditError.message);
       const dot = document.getElementById('healthPillDot'), txt = document.getElementById('healthPillText');
       if (dot && txt) {
-        if (qCount > 0) { dot.className = 'w-2 h-2 rounded-full bg-rose-500 inline-block'; txt.textContent = 'Not synced · ' + qCount; }
+        // v12.6.8: never hide friend view silently. If the PIN is missing or wrong, the pill says so.
+        if (appState && appState.readOnly === true) { dot.className = 'w-2 h-2 rounded-full bg-amber-500 inline-block'; txt.textContent = '🔒 Enter PIN'; }
+        else if (qCount > 0) { dot.className = 'w-2 h-2 rounded-full bg-rose-500 inline-block'; txt.textContent = 'Not synced · ' + qCount; }
         else if (hasOnEditErr) { dot.className = 'w-2 h-2 rounded-full bg-rose-500 inline-block'; txt.textContent = 'Lock err'; }
         else if (warns.length > 0) { dot.className = 'w-2 h-2 rounded-full bg-amber-500 inline-block'; txt.textContent = warns.length + ' warn'; }
         else { dot.className = 'w-2 h-2 rounded-full bg-emerald-500 inline-block'; txt.textContent = 'Synced'; }
