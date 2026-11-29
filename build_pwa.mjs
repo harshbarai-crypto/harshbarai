@@ -68,7 +68,7 @@ const pwaStatusBarCss = [
   '    body .ios-header.hdr-nrr {',
   '      position: relative !important;',
   '      top: 0 !important;',
-  '      padding-top: env(safe-area-inset-top, 0px);',
+  '      padding-top: max(12px, env(safe-area-inset-top, 0px));',
   '      background: #eaf0f8 !important;',
   '      border-bottom: 0 !important;',
   '      box-shadow: none !important;',

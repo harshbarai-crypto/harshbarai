@@ -2543,7 +2543,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
     body .ios-header.hdr-nrr {
       position: relative !important;
       top: 0 !important;
-      padding-top: env(safe-area-inset-top, 0px);
+      padding-top: max(12px, env(safe-area-inset-top, 0px));
       background: #eaf0f8 !important;
       border-bottom: 0 !important;
       box-shadow: none !important;
