@@ -2656,6 +2656,16 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       border: 0.5px solid rgba(255, 255, 255, 0.22) !important;
       box-shadow: 0 6px 16px rgba(0, 0, 0, 0.40), inset 0 0 0 1px rgba(255, 255, 255, 0.06) !important;
     }
+    /* v12.7.6: Form | Stats | Guide and Planner | Cups as wide as the tab bar; extra room under the last card so it never touches them */
+    .ios-photos-dock-wrap:not(.dock-minimized) .ios-sub-pill {
+      width: 100%;
+      max-width: 364px !important;
+    }
+    @media (max-width: 639px) {
+      body:has(.ios-sub-pill:not(.hidden)) main {
+        padding-bottom: 112px !important;
+      }
+    }
     /* v12.7.4: Form | Stats (and Planner | Cups) sit tight on top of the tab bar */
     .ios-photos-dock-wrap:not(.dock-minimized) {
       gap: 6px !important;
