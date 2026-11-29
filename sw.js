@@ -1,4 +1,4 @@
-const CACHE_NAME = 'afm-wc27-v12.6-7e7c86b544';
+const CACHE_NAME = 'afm-wc27-v12.6-d0e684f435';
 const ASSETS = [
   './',
   './index.html',

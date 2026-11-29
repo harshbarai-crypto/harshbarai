@@ -46,6 +46,7 @@ if (!HEAD_CLOSE_RE.test(indexSrc) || !BODY_OPEN_RE.test(indexSrc)) {
 }
 
 const pwaHeadTags = [
+  '  <meta name="robots" content="noindex, nofollow" />',
   '  <meta name="apple-mobile-web-app-capable" content="yes" />',
   '  <meta name="apple-mobile-web-app-title" content="AFM WC 27" />',
   '  <meta name="apple-mobile-web-app-status-bar-style" content="default" />',
@@ -85,6 +86,23 @@ const pwaStatusBarCss = [
 
 const gasRpcShim = `<script>
     (function () {
+      var API_KEY_STORAGE = 'afm_wc27_api_key_v1';
+      try {
+        var params = new URLSearchParams(window.location.search || '');
+        if (params.has('k')) {
+          var kVal = String(params.get('k') || '').trim();
+          if (kVal) {
+            try { localStorage.setItem(API_KEY_STORAGE, kVal); } catch (e) {}
+          }
+          params.delete('k');
+          var rest = params.toString();
+          var cleanUrl = window.location.pathname + (rest ? '?' + rest : '') + (window.location.hash || '');
+          if (window.history && typeof window.history.replaceState === 'function') {
+            window.history.replaceState(null, '', cleanUrl);
+          }
+        }
+      } catch (e) {}
+
       var GAS_RPC_URL = ${JSON.stringify(GAS_RPC_URL)};
       var ALLOWED_RPC = {
         getAppState: true,
@@ -93,6 +111,14 @@ const gasRpcShim = `<script>
         saveExperiment: true,
         clearExperiment: true
       };
+      var WRITE_RPC = {
+        saveEndOfDay: true,
+        saveUiModes: true,
+        saveExperiment: true,
+        clearExperiment: true
+      };
+      var pinPrompted = false;
+
       function createRunner(state) {
         return new Proxy({}, {
           get: function (_target, prop) {
@@ -156,6 +182,23 @@ const gasRpcShim = `<script>
                 .catch(function (err) {
                   var outErr = err instanceof Error ? err : new Error(String(err));
                   if (state.onFailure) state.onFailure(outErr, state.userObject);
+                  if (
+                    Object.prototype.hasOwnProperty.call(WRITE_RPC, prop) &&
+                    /Read-only mode:\s*owner PIN required/i.test(outErr.message) &&
+                    !pinPrompted
+                  ) {
+                    pinPrompted = true;
+                    setTimeout(function () {
+                      var entered = window.prompt('Read-only mode. Enter owner PIN to enable saving:');
+                      if (entered && String(entered).trim()) {
+                        try {
+                          localStorage.setItem(API_KEY_STORAGE, String(entered).trim());
+                        } catch (e) {}
+                        if (typeof updateHealthUI === 'function') updateHealthUI();
+                        if (typeof showToast === 'function') showToast('Owner PIN saved — tap Save again');
+                      }
+                    }, 0);
+                  }
                 });
             };
           }

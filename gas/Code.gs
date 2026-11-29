@@ -198,13 +198,13 @@ function extractApiKey_(arg) {
 function assertClientAuthorized_(arg) {
   const st = readApiKeyState_();
   if (!st.ok) {
-    throw new Error('Unauthorized: failed to read API_KEY settings (' + st.error + ').');
+    throw new Error('Read-only mode: owner PIN required.');
   }
   if (!st.key) return true;
   const key = extractApiKey_(arg);
   if (key && verifyApiKey_(key)) return true;
   if (!key && isOwnerSession_()) return true;
-  throw new Error('Unauthorized: valid API key required.');
+  throw new Error('Read-only mode: owner PIN required.');
 }
 
 /**
@@ -561,10 +561,6 @@ function repairLockedTargets_(dryRun) {
 function doGet(e) {
   if (e && e.parameter && e.parameter.api === '1') {
     const reqKey = e.parameter.k || e.parameter.key || '';
-    if (!verifyApiKey_(reqKey)) {
-      return ContentService.createTextOutput(JSON.stringify({ error: 'Unauthorized' }))
-        .setMimeType(ContentService.MimeType.JSON);
-    }
     const state = getAppState({ apiKey: reqKey });
     const ov = state.overall || {};
     const lm = state.liveMatch || {};
@@ -3081,7 +3077,6 @@ function getWarmBootstrapStateJson_() {
 }
 
 function getAppState(authArg) {
-  assertClientAuthorized_(authArg);
   const tz = CONFIG.TZ;
   const studyISO = getCurrentStudyDayISO_(Date.now(), tz);
   const forceFresh = !!(authArg && typeof authArg === 'object' && authArg.forceFresh);
