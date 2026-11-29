@@ -646,6 +646,33 @@ function doGet(e) {
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
+function doPost(e) {
+  try {
+    const raw = (e && e.postData && typeof e.postData.contents === 'string') ? e.postData.contents : '';
+    if (!raw.trim()) throw new Error('Missing POST body.');
+    const parsed = JSON.parse(raw);
+    const fn = parsed && typeof parsed.fn === 'string' ? parsed.fn.trim() : '';
+    const rpcAllowlist = {
+      getAppState: getAppState,
+      saveEndOfDay: saveEndOfDay,
+      saveUiModes: saveUiModes,
+      saveExperiment: saveExperiment,
+      clearExperiment: clearExperiment
+    };
+    if (!Object.prototype.hasOwnProperty.call(rpcAllowlist, fn)) {
+      throw new Error('Forbidden RPC function: ' + (fn || '(empty)'));
+    }
+    const fnArgs = parsed && Array.isArray(parsed.args) ? parsed.args : [];
+    const res = rpcAllowlist[fn].apply(null, fnArgs);
+    return ContentService.createTextOutput(JSON.stringify({ ok: true, data: res }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    const msg = (err && err.message) ? String(err.message) : String(err);
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: msg }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
 function getSheet_(ss, targetName) {
   let sh = ss.getSheetByName(targetName);
   if (sh) return sh;

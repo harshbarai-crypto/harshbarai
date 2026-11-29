@@ -1,0 +1,221 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const GAS_RPC_URL =
+  'https://script.google.com/macros/s/AKfycbzr7GMhg3r1L0BXaCjCSb84WyldkdA3keQ2g5UWjInkUNuMacJnY_vZrsazIlBZwzS7/exec';
+
+const indexPath = path.join(__dirname, 'gas', 'Index.html');
+const stylesPath = path.join(__dirname, 'gas', 'Styles.html');
+const appScriptPath = path.join(__dirname, 'gas', 'AppScript.html');
+const outIndexPath = path.join(__dirname, 'index.html');
+const manifestPath = path.join(__dirname, 'manifest.json');
+const iconPath = path.join(__dirname, 'apple-touch-icon.png');
+const swPath = path.join(__dirname, 'sw.js');
+
+const indexSrc = fs.readFileSync(indexPath, 'utf8');
+const stylesSrc = fs.readFileSync(stylesPath, 'utf8');
+const appScriptSrc = fs.readFileSync(appScriptPath, 'utf8');
+
+const BOOTSTRAP_EXPR_RE =
+  /window\.__BOOTSTRAP_STATE__\s*=\s*<\?!=\s*\(typeof bootstrapStateJson !== 'undefined' && bootstrapStateJson\) \? bootstrapStateJson : 'null'\s*\?>;/;
+const STYLES_INCLUDE_RE = /<\?!=\s*include\(['"]Styles['"]\);\s*\?>/;
+const APPSCRIPT_INCLUDE_RE = /<\?!=\s*include\(['"]AppScript['"]\);\s*\?>/;
+const VIEWPORT_META_RE = /<meta\s+name="viewport"\s+content="([^"]*)"\s*\/?>/i;
+const HEAD_CLOSE_RE = /<\/head>/i;
+const BODY_OPEN_RE = /<body>/i;
+
+if (!BOOTSTRAP_EXPR_RE.test(indexSrc)) {
+  throw new Error('Could not find window.__BOOTSTRAP_STATE__ template marker in gas/Index.html');
+}
+if (!STYLES_INCLUDE_RE.test(indexSrc)) {
+  throw new Error('Could not find Styles include marker in gas/Index.html');
+}
+if (!APPSCRIPT_INCLUDE_RE.test(indexSrc)) {
+  throw new Error('Could not find AppScript include marker in gas/Index.html');
+}
+if (!VIEWPORT_META_RE.test(indexSrc)) {
+  throw new Error('Could not find viewport meta tag in gas/Index.html');
+}
+if (!HEAD_CLOSE_RE.test(indexSrc) || !BODY_OPEN_RE.test(indexSrc)) {
+  throw new Error('Could not find </head> or <body> in gas/Index.html');
+}
+
+const pwaHeadTags = [
+  '  <meta name="apple-mobile-web-app-capable" content="yes" />',
+  '  <meta name="apple-mobile-web-app-title" content="AFM WC 27" />',
+  '  <meta name="apple-mobile-web-app-status-bar-style" content="default" />',
+  '  <link rel="manifest" href="manifest.json" />',
+  '  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />',
+  '  <link rel="preconnect" href="https://script.google.com" crossorigin />',
+  '  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin />'
+].join('\n');
+
+const pwaStatusBarCss = [
+  '  <style>',
+  '    body {',
+  '      padding-top: calc(env(safe-area-inset-top, 0px) + 12px);',
+  '    }',
+  '    /* iOS 26/27 PWA top-blur kill switch: fixed solid opaque bar at top:0 (w>=80%, h>=12px) */',
+  '    .ios-status-bar {',
+  '      position: fixed;',
+  '      top: 0;',
+  '      left: 0;',
+  '      width: 100%;',
+  '      height: max(12px, env(safe-area-inset-top));',
+  '      background-color: #eaf0f8;',
+  '      z-index: 9999;',
+  '    }',
+  '    html.dark-mode .ios-status-bar,',
+  '    body.dark-mode .ios-status-bar {',
+  '      background-color: #05070b;',
+  '    }',
+  '  </style>'
+].join('\n');
+
+const gasRpcShim = `<script>
+    (function () {
+      var GAS_RPC_URL = ${JSON.stringify(GAS_RPC_URL)};
+      var ALLOWED_RPC = {
+        getAppState: true,
+        saveEndOfDay: true,
+        saveUiModes: true,
+        saveExperiment: true,
+        clearExperiment: true
+      };
+      function createRunner(state) {
+        return new Proxy({}, {
+          get: function (_target, prop) {
+            if (prop === 'then' || typeof prop === 'symbol') return undefined;
+            if (prop === 'withSuccessHandler') {
+              return function (cb) {
+                return createRunner({
+                  onSuccess: typeof cb === 'function' ? cb : null,
+                  onFailure: state.onFailure,
+                  userObject: state.userObject
+                });
+              };
+            }
+            if (prop === 'withFailureHandler') {
+              return function (cb) {
+                return createRunner({
+                  onSuccess: state.onSuccess,
+                  onFailure: typeof cb === 'function' ? cb : null,
+                  userObject: state.userObject
+                });
+              };
+            }
+            if (prop === 'withUserObject') {
+              return function (u) {
+                return createRunner({
+                  onSuccess: state.onSuccess,
+                  onFailure: state.onFailure,
+                  userObject: u
+                });
+              };
+            }
+            return function () {
+              var args = Array.prototype.slice.call(arguments);
+              if (!Object.prototype.hasOwnProperty.call(ALLOWED_RPC, prop)) {
+                var badErr = new Error('Forbidden RPC method: ' + String(prop));
+                if (state.onFailure) state.onFailure(badErr, state.userObject);
+                return;
+              }
+              fetch(GAS_RPC_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({ fn: prop, args: args }),
+                redirect: 'follow'
+              })
+                .then(function (res) {
+                  if (!res.ok) throw new Error('HTTP ' + res.status);
+                  return res.text();
+                })
+                .then(function (txt) {
+                  var parsed;
+                  try {
+                    parsed = JSON.parse(txt);
+                  } catch (e) {
+                    throw new Error('Invalid JSON response from GAS');
+                  }
+                  if (!parsed || parsed.ok !== true) {
+                    throw new Error((parsed && parsed.error) ? String(parsed.error) : 'RPC error');
+                  }
+                  if (state.onSuccess) state.onSuccess(parsed.data, state.userObject);
+                })
+                .catch(function (err) {
+                  var outErr = err instanceof Error ? err : new Error(String(err));
+                  if (state.onFailure) state.onFailure(outErr, state.userObject);
+                });
+            };
+          }
+        });
+      }
+      window.google = window.google || {};
+      window.google.script = window.google.script || {};
+      window.google.script.run = createRunner({ onSuccess: null, onFailure: null, userObject: undefined });
+    })();
+  </script>`;
+
+const swRegScript = `<script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+  </script>`;
+
+let html = indexSrc;
+
+// Ensure viewport-fit=cover is enabled for iOS standalone safe-area handling
+html = html.replace(VIEWPORT_META_RE, (_m, content) => {
+  const next = /viewport-fit\s*=/i.test(content) ? content : `${content}, viewport-fit=cover`;
+  return `<meta name="viewport" content="${next}" />`;
+});
+
+// Insert PWA meta/link tags before Styles include
+html = html.replace(
+  STYLES_INCLUDE_RE,
+  () => `${pwaHeadTags}\n${stylesSrc.trimEnd()}\n${pwaStatusBarCss}`
+);
+
+// Replace GAS template bootstrap state with null
+html = html.replace(BOOTSTRAP_EXPR_RE, () => 'window.__BOOTSTRAP_STATE__ = null;');
+
+// Inject fixed 12px solid iOS status-bar anti-blur overlay at top of <body>
+html = html.replace(BODY_OPEN_RE, () => '<body>\n  <div class="ios-status-bar" aria-hidden="true"></div>');
+
+// Inject google.script.run Proxy shim BEFORE AppScript and register sw.js after AppScript
+html = html.replace(
+  APPSCRIPT_INCLUDE_RE,
+  () => `${gasRpcShim}\n  ${appScriptSrc.trimEnd()}\n  ${swRegScript}`
+);
+
+if (/<\?/.test(html)) {
+  throw new Error('Unresolved GAS template tags remain in compiled index.html');
+}
+
+fs.writeFileSync(outIndexPath, html, 'utf8');
+
+// Auto-bump sw.js CACHE_NAME based on compiled PWA asset contents
+const hash = crypto.createHash('sha256');
+hash.update(html);
+if (fs.existsSync(manifestPath)) hash.update(fs.readFileSync(manifestPath));
+if (fs.existsSync(iconPath)) hash.update(fs.readFileSync(iconPath));
+const cacheVersion = `afm-wc27-v12.6-${hash.digest('hex').slice(0, 10)}`;
+
+const swSrc = fs.readFileSync(swPath, 'utf8');
+const CACHE_NAME_RE = /const CACHE_NAME\s*=\s*['"][^'"]+['"]\s*;/;
+if (!CACHE_NAME_RE.test(swSrc)) {
+  throw new Error('Could not find CACHE_NAME in sw.js');
+}
+const nextSwSrc = swSrc.replace(CACHE_NAME_RE, () => `const CACHE_NAME = '${cacheVersion}';`);
+if (nextSwSrc !== swSrc) {
+  fs.writeFileSync(swPath, nextSwSrc, 'utf8');
+}
+
+console.log(`Built index.html (${html.length} bytes) and updated sw.js CACHE_NAME=${cacheVersion}`);

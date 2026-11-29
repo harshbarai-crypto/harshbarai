@@ -17,6 +17,12 @@ jobs:
         with:
           node-version: 20
 
+      - name: Verify PWA build & syntax
+        run: |
+          node --check build_pwa.mjs
+          node --check sw.js
+          node build_pwa.mjs
+
       - name: Install clasp
         run: npm install -g @google/clasp
 
