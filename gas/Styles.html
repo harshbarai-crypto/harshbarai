@@ -2492,15 +2492,16 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
     }
     .ios-photos-pill.ios-dock,
     .ios-sub-pill {
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.20) 100%) !important;
-      -webkit-backdrop-filter: blur(10px) saturate(180%) !important;
-      backdrop-filter: blur(10px) saturate(180%) !important;
+      /* v12.7.7: more solid so labels stay readable over charts and text (was 0.34/0.20, 10px blur, 180% colour boost) */
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.80) 0%, rgba(255, 255, 255, 0.70) 100%) !important;
+      -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
+      backdrop-filter: blur(20px) saturate(150%) !important;
       border: 1px solid rgba(255, 255, 255, 0.70) !important;
       box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
     }
     body.dark-mode .ios-photos-pill.ios-dock,
     body.dark-mode .ios-sub-pill {
-      background: rgba(18, 20, 26, 0.58) !important;
+      background: rgba(22, 24, 30, 0.82) !important;
       border: 1px solid rgba(255, 255, 255, 0.16) !important;
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
     }
@@ -2693,8 +2694,8 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
     /* dark-mode dock was still on the old 28px frost (an older rule won); match the clear light dock */
     body.dark-mode .ios-photos-pill.ios-dock,
     body.dark-mode .ios-sub-pill {
-      -webkit-backdrop-filter: blur(10px) saturate(180%) !important;
-      backdrop-filter: blur(10px) saturate(180%) !important;
+      -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
+      backdrop-filter: blur(20px) saturate(150%) !important;
     }
 
 </style>
