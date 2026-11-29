@@ -2649,16 +2649,20 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
     }
     /* v12.7.3: tab bar measured against the iPhone Health app (iOS 26/27): wider bar, 62pt tall,
        bigger icons, grey selected capsule, black labels at SF medium weight, faint dark hairline edge */
+    .ios-photos-pill.ios-dock,
+    .ios-sub-pill {
+      border: 0.5px solid rgba(0, 0, 0, 0.18) !important;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06), inset 0 0 0 1px rgba(255, 255, 255, 0.55) !important;
+    }
     .ios-photos-pill.ios-dock {
       max-width: 364px;
-      box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 10px 28px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
     }
     .ios-photos-pill .dock-ico {
-      width: 28px !important;
-      height: 28px !important;
+      width: 30px !important;
+      height: 30px !important;
     }
     .ios-photos-pill .mobile-nav-btn {
-      padding: 4px 2px 4px !important;
+      padding: 3px 2px 3px !important;
     }
     .ios-photos-pill .dock-lbl {
       font-weight: 500 !important;
@@ -2666,7 +2670,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
     }
     /* v12.7.4: Form | Stats (and Planner | Cups) use the same grey selected capsule and black labels as the tab bar */
     .ios-sub-pill .sub-dock-slider {
-      background: rgba(120, 120, 128, 0.16) !important;
+      background: rgba(232, 232, 234, 0.92) !important;
       border: 0 !important;
       box-shadow: none !important;
     }
@@ -2683,11 +2687,9 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
     body.dark-mode .ios-sub-pill .sub-dock-btn:not(.is-active) {
       color: #ffffff !important;
     }
-    .ios-sub-pill {
-      box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 10px 28px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
-    }
     body.dark-mode .ios-sub-pill {
-      box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.10), 0 12px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+      border: 0.5px solid rgba(255, 255, 255, 0.22) !important;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.40), inset 0 0 0 1px rgba(255, 255, 255, 0.06) !important;
     }
     /* v12.7.4: Form | Stats (and Planner | Cups) sit tight on top of the tab bar */
     .ios-photos-dock-wrap:not(.dock-minimized) {
@@ -2696,7 +2698,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
     .ios-photos-pill .dock-slider {
       top: 4px;
       bottom: 4px;
-      background: rgba(120, 120, 128, 0.16) !important;
+      background: rgba(232, 232, 234, 0.92) !important;
       border: 0 !important;
       box-shadow: none !important;
     }
@@ -2707,7 +2709,8 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       color: #ffffff !important;
     }
     body.dark-mode .ios-photos-pill.ios-dock {
-      box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.10), 0 12px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+      border: 0.5px solid rgba(255, 255, 255, 0.22) !important;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.40), inset 0 0 0 1px rgba(255, 255, 255, 0.06) !important;
     }
     body.dark-mode .ios-photos-pill .dock-slider {
       background: rgba(255, 255, 255, 0.16) !important;
