@@ -3147,35 +3147,63 @@ function isHealthCoachCard_(c) {
   return /\b(sleep|wake|hrv|rhr|bedtime|recovery|health|boom-bust|chain-breaker)\b/i.test(txt);
 }
 
+/**
+ * Friend view = WHITELIST. Only the fields named below are ever sent to visitors without the PIN.
+ * A NEW field added to app state stays private until you deliberately add it to one of these lists.
+ * Never add: lifeData, todayNotes, guardrails, disciplineIndex, coachCards, or any sleep/wake/HR/HRV field.
+ */
+const PUBLIC_STATE_FIELDS_ = [
+  'version', 'subjectId', 'todayISO', 'deadlineISO', 'planConfig', 'config', 'outOfPlanRange',
+  'todayLabel', 'todayDayShort', 'todaySheetRow', 'todayTargetMins', 'todayWatchedMins',
+  'todayRevDoneMins', 'todayRevTargetMins', 'todayDone', 'todayIsRain', 'todayIsPlannedOff',
+  'todayStopLec', 'todayStopTimeHrs', 'todayRevTill', 'latestStopLec', 'latestStopTimeHrs',
+  'prevRevLectureHrs', 'todayWhatToWatch', 'todayPlanPos', 'todayStartPos', 'offDates', 'testDates',
+  'basePrevCumHrs', 'overall', 'liveMatch', 'studyStats', 'quantStats', 'experiment', 'uiModes',
+  'fixtures', 'lectures'
+];
+const PUBLIC_V1146_FIELDS_ = [
+  'sortino', 'meanRatioPct', 'ewmaAcwr', 'acuteHrs', 'chronicHrs', 'mtbfDays', 'crashCount',
+  'studyDayCount', 'revWipWaitDays', 'revDebtHrs', 'avgDailyRevHrs', 'revDroughtDays', 'zeroRevDays',
+  'lecSpi', 'revSpi', 'wkdayMedPct', 'wkdayHits', 'wkdayN', 'sunMedPct', 'sunHits', 'sunN',
+  'isTodaySunday', 'backlogLedger', 'backlogTrend14', 'acwrSeries14', 'dowBars', 'forecast14d',
+  'fcEndSqBacklog', 'fcEndPrBacklog'
+];
+const PUBLIC_HEALTH_FIELDS_ = ['version', 'autoCloseInstalled', 'weeklyBackupInstalled', 'apiKeyEnabled', 'lastBackupISO', 'lastAutoCloseTs'];
+const PUBLIC_WARNING_FIELDS_ = ['code', 'iso', 'message'];
+
+function pickFields_(src, fields) {
+  const out = {};
+  if (!src || typeof src !== 'object') return out;
+  for (let i = 0; i < fields.length; i++) {
+    const k = fields[i];
+    if (Object.prototype.hasOwnProperty.call(src, k)) out[k] = src[k];
+  }
+  return out;
+}
+
 function sanitizePublicAppState_(state) {
   if (!state || typeof state !== 'object') return state;
-  const out = JSON.parse(JSON.stringify(state));
+  const src = JSON.parse(JSON.stringify(state));
+  const out = pickFields_(src, PUBLIC_STATE_FIELDS_);
+  out.v1146 = pickFields_(src.v1146, PUBLIC_V1146_FIELDS_);
+  // Private v1146 fields: always-empty placeholders so friend UI code that reads them never crashes
+  out.v1146.crashRiskPct = null;
+  out.v1146.wakeMin = null;
+  out.v1146.wakeLabel = '';
+  out.v1146.wakeAfter730 = null;
+  out.v1146.sleepDebt7dHrs = null;
+  out.v1146.sleepNightsLogged = null;
+  out.warnings = (Array.isArray(src.warnings) ? src.warnings : [])
+    .filter(function(w) { return w && String(w.code || '') !== 'onedit_error'; })
+    .map(function(w) { return pickFields_(w, PUBLIC_WARNING_FIELDS_); });
+  out.health = pickFields_(src.health, PUBLIC_HEALTH_FIELDS_);
+  out.health.lastOnEditError = '';
+  out.health.warningCount = out.warnings.length;
+  // Placeholders so the friend UI keeps rendering exactly as before (always empty for friends)
   out.lifeData = null;
   out.guardrails = null;
   out.disciplineIndex = null;
   out.todayNotes = '';
-  if (out.health && typeof out.health === 'object') {
-    out.health.lastOnEditError = '';
-  }
-  if (out.healthMeta && typeof out.healthMeta === 'object') {
-    out.healthMeta.lastOnEditError = '';
-  }
-  if (Array.isArray(out.warnings)) {
-    out.warnings = out.warnings.filter(function(w) {
-      return !w || String(w.code || '') !== 'onedit_error';
-    });
-    if (out.health && typeof out.health === 'object') {
-      out.health.warningCount = out.warnings.length;
-    }
-  }
-  if (out.v1146 && typeof out.v1146 === 'object') {
-    out.v1146.wakeLabel = '';
-    out.v1146.wakeMin = null;
-    out.v1146.wakeAfter730 = null;
-    out.v1146.sleepDebt7dHrs = null;
-    out.v1146.sleepNightsLogged = null;
-    out.v1146.crashRiskPct = null;
-  }
   out.coachCards = [];
   out.readOnly = true;
   return out;
