@@ -3960,7 +3960,12 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
                   if (!parsed || parsed.ok !== true) {
                     throw new Error((parsed && parsed.error) ? String(parsed.error) : 'RPC error');
                   }
-                  if (state.onSuccess) state.onSuccess(parsed.data, state.userObject);
+                  if (state.onSuccess) {
+                    var okCb = state.onSuccess;
+                    var okData = parsed.data;
+                    var okUser = state.userObject;
+                    setTimeout(function () { okCb(okData, okUser); }, 0);
+                  }
                 })
                 .catch(function (err) {
                   var outErr = err instanceof Error ? err : new Error(String(err));

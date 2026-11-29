@@ -180,7 +180,12 @@ const gasRpcShim = `<script>
                   if (!parsed || parsed.ok !== true) {
                     throw new Error((parsed && parsed.error) ? String(parsed.error) : 'RPC error');
                   }
-                  if (state.onSuccess) state.onSuccess(parsed.data, state.userObject);
+                  if (state.onSuccess) {
+                    var okCb = state.onSuccess;
+                    var okData = parsed.data;
+                    var okUser = state.userObject;
+                    setTimeout(function () { okCb(okData, okUser); }, 0);
+                  }
                 })
                 .catch(function (err) {
                   var outErr = err instanceof Error ? err : new Error(String(err));

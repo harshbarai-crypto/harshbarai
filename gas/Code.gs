@@ -199,14 +199,7 @@ function verifyApiKey_(providedKey) {
   return true;
 }
 
-function hasValidApiKeyNoLockoutMutation_(arg) {
-  if (isAuthLockedOut_()) return false;
-  const st = readApiKeyState_();
-  if (!st.ok || !st.key) return false;
-  const key = extractApiKey_(arg);
-  if (!key) return false;
-  return safeTimingEqual_(key, st.key);
-}
+let REQUEST_AUTHED_ = false;
 
 function isApiKeyEnabled_() {
   const st = readApiKeyState_();
@@ -253,6 +246,7 @@ function assertClientAuthorized_(arg) {
   if (!key || !verifyApiKey_(key)) {
     throw new Error('Read-only mode: owner PIN required.');
   }
+  REQUEST_AUTHED_ = true;
   return true;
 }
 
@@ -694,13 +688,13 @@ function doGet(e) {
 }
 
 function doPost(e) {
-  let fnArgs = [];
   try {
+    REQUEST_AUTHED_ = false;
     const raw = (e && e.postData && typeof e.postData.contents === 'string') ? e.postData.contents : '';
     if (!raw.trim()) throw new Error('Missing POST body.');
     const parsed = JSON.parse(raw);
     const fn = parsed && typeof parsed.fn === 'string' ? parsed.fn.trim() : '';
-    fnArgs = parsed && Array.isArray(parsed.args) ? parsed.args : [];
+    const fnArgs = parsed && Array.isArray(parsed.args) ? parsed.args : [];
     const rpcAllowlist = {
       getAppState: getAppState,
       saveEndOfDay: saveEndOfDay,
@@ -720,7 +714,7 @@ function doPost(e) {
     const isAuthOrLockout =
       rawMsg.indexOf('Read-only mode: owner PIN required.') === 0 ||
       rawMsg.indexOf('Too many failed PIN attempts') === 0;
-    const callerAuthed = fnArgs.length > 0 && hasValidApiKeyNoLockoutMutation_(fnArgs[0]);
+    const callerAuthed = REQUEST_AUTHED_;
     const outMsg = (isAuthOrLockout || callerAuthed) ? rawMsg : 'Request failed.';
     return ContentService.createTextOutput(JSON.stringify({ ok: false, error: outMsg }))
       .setMimeType(ContentService.MimeType.JSON);
@@ -3176,14 +3170,13 @@ function sanitizePublicAppState_(state) {
   }
   if (out.v1146 && typeof out.v1146 === 'object') {
     out.v1146.wakeLabel = '';
+    out.v1146.wakeMin = null;
+    out.v1146.wakeAfter730 = null;
     out.v1146.sleepDebt7dHrs = null;
+    out.v1146.sleepNightsLogged = null;
     out.v1146.crashRiskPct = null;
   }
-  if (Array.isArray(out.coachCards)) {
-    out.coachCards = out.coachCards.filter(function(c) {
-      return !isHealthCoachCard_(c);
-    });
-  }
+  out.coachCards = [];
   out.readOnly = true;
   return out;
 }
@@ -3193,6 +3186,7 @@ function getAppState(authArg) {
   const studyISO = getCurrentStudyDayISO_(Date.now(), tz);
   const reqKey = extractApiKey_(authArg);
   const isAuthed = Boolean(reqKey && verifyApiKey_(reqKey));
+  if (isAuthed) REQUEST_AUTHED_ = true;
   const forceFresh = isAuthed && !!(authArg && typeof authArg === 'object' && authArg.forceFresh);
   const cacheKey = getAppStateCacheKey_(studyISO);
   if (!forceFresh) {
