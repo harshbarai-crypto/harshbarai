@@ -108,6 +108,95 @@
     let activeTabIdx = 1;
     const tabScrollMemory_ = {};
     let activeScreenName_ = 'live';
+    let activeCardIdx_ = 0;
+    let activePlanIdx_ = 0;
+
+    // v12.6.9: one shared dock-scroll state, reset on every screen switch, so Card/Live/Log/Plan all collapse the same way
+    const dockScroll_ = { lastY: null, acc: 0 };
+    let dockAnims_ = [];
+    function prefersReducedMotion_() {
+      try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
+    }
+    function restartEnterAnim_(el, cls) {
+      if (!el) return;
+      el.classList.remove('tab-enter-r', 'tab-enter-l');
+      void el.offsetWidth; // restart the CSS animation in the same frame (no 1-frame blink)
+      el.classList.add(cls);
+    }
+    function isDockMinimized_() {
+      const wrap = document.getElementById('unifiedBottomDock');
+      if (!wrap) return false;
+      if (typeof wrap._dockTarget === 'boolean') return wrap._dockTarget;
+      return wrap.classList.contains('dock-minimized');
+    }
+    // v12.6.9: smooth morph between the full tab pill and the 48x48 circle.
+    // The pill keeps its full layout while a clip-path shrinks it to a circle around the active icon (no stretched icons),
+    // and the Form|Stats|Guide pill slides with a FLIP transform. Reduced-motion users get an instant switch.
+    function setDockMinimized_(minimized, opts) {
+      const wrap = document.getElementById('unifiedBottomDock');
+      if (!wrap) return;
+      const want = !!minimized;
+      dockAnims_.forEach(a => { try { a.cancel(); } catch (e) {} });
+      dockAnims_ = [];
+      wrap._dockTarget = undefined;
+      if (wrap.classList.contains('dock-minimized') === want) return;
+      const pill = document.getElementById('mainTabPill');
+      const canAnimate = !(opts && opts.instant) && !prefersReducedMotion_() && pill && typeof pill.animate === 'function' && wrap.getClientRects().length > 0;
+      if (!canAnimate) { wrap.classList.toggle('dock-minimized', want); return; }
+
+      const sub = wrap.querySelector('.ios-sub-pill:not(.hidden)');
+      const btn = pill.querySelector('.mobile-nav-btn.active');
+      const icon = btn ? btn.querySelector('.dock-ico') : null;
+      const fadeEls = [document.getElementById('dockSlider')].concat(Array.from(pill.querySelectorAll('.dock-lbl'))).filter(Boolean);
+      const measure = () => ({
+        pill: pill.getBoundingClientRect(),
+        btn: btn ? btn.getBoundingClientRect() : null,
+        icon: icon ? icon.getBoundingClientRect() : null,
+        sub: sub ? sub.getBoundingClientRect() : null
+      });
+      wrap.classList.remove('dock-minimized'); const F = measure();
+      wrap.classList.add('dock-minimized'); const M = measure();
+      wrap.classList.remove('dock-minimized'); // animate on the full layout; the class is applied when a collapse ends
+      if (!F.btn || !M.pill.width || !F.pill.width) { wrap.classList.toggle('dock-minimized', want); return; }
+
+      const r = M.pill.width / 2;
+      const cx = (F.btn.left + F.btn.width / 2) - F.pill.left;
+      const cy = F.pill.height / 2;
+      const dx = (M.pill.left + r) - (F.pill.left + cx);
+      const dy = (M.pill.top + M.pill.height / 2) - (F.pill.top + cy);
+      const ins = (v) => Math.max(0, v).toFixed(1) + 'px';
+      const clipFull = 'inset(0px 0px 0px 0px round 9999px)';
+      const clipCircle = 'inset(' + ins(cy - r) + ' ' + ins(F.pill.width - cx - r) + ' ' + ins(F.pill.height - cy - r) + ' ' + ins(cx - r) + ' round ' + r.toFixed(1) + 'px)';
+      const fullPose = { transform: 'translate3d(0px, 0px, 0px)', clipPath: clipFull, webkitClipPath: clipFull };
+      const circlePose = { transform: 'translate3d(' + dx.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px, 0px)', clipPath: clipCircle, webkitClipPath: clipCircle };
+      const timing = { duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' };
+      const seq = (a, b) => want ? [a, b] : [b, a];
+
+      const anims = [pill.animate(seq(fullPose, circlePose), timing)];
+      fadeEls.forEach(el => anims.push(el.animate(seq({ opacity: 1 }, { opacity: 0 }), timing)));
+      if (icon && F.icon && M.icon) {
+        const ix = (M.icon.left + M.icon.width / 2) - (F.icon.left + F.icon.width / 2 + dx);
+        const iy = (M.icon.top + M.icon.height / 2) - (F.icon.top + F.icon.height / 2 + dy);
+        const k = M.icon.width / Math.max(1, F.icon.width);
+        anims.push(icon.animate(seq({ transform: 'translate3d(0px, 0px, 0px) scale(1)' }, { transform: 'translate3d(' + ix.toFixed(1) + 'px, ' + iy.toFixed(1) + 'px, 0px) scale(' + k.toFixed(3) + ')' }), timing));
+      }
+      if (sub && F.sub && M.sub && F.sub.width && M.sub.width) {
+        const sx = M.sub.width / F.sub.width;
+        const sy = M.sub.height / Math.max(1, F.sub.height);
+        const subMin = { transformOrigin: '0 0', transform: 'translate3d(' + (M.sub.left - F.sub.left).toFixed(1) + 'px, ' + (M.sub.top - F.sub.top).toFixed(1) + 'px, 0px) scale(' + sx.toFixed(3) + ', ' + sy.toFixed(3) + ')' };
+        const subFull = { transformOrigin: '0 0', transform: 'translate3d(0px, 0px, 0px) scale(1, 1)' };
+        anims.push(sub.animate(seq(subFull, subMin), timing));
+      }
+      dockAnims_ = anims;
+      wrap._dockTarget = want;
+      anims[0].onfinish = () => {
+        if (dockAnims_ !== anims) return;
+        wrap.classList.toggle('dock-minimized', want);
+        anims.forEach(a => { try { a.cancel(); } catch (e) {} });
+        dockAnims_ = [];
+        wrap._dockTarget = undefined;
+      };
+    }
         function switchScreen(name) {
       const order = ['scorecard', 'live', 'tournament', 'trophy'];
       const target = order.includes(name) ? name : 'live';
@@ -129,21 +218,10 @@
           if (!sec) return;
           const show = s === target;
           sec.classList.toggle('hidden', !show);
-          if (show) {
-            sec.classList.remove('tab-enter-r', 'tab-enter-l');
-            requestAnimationFrame(() => {
-              sec.classList.add(enterCls);
-            });
-          }
+          if (show) restartEnterAnim_(sec, enterCls);
         });
       };
       applyTabDom();
-      const sliderEl = document.getElementById('dockSlider');
-      if (sliderEl) {
-        sliderEl.classList.add('is-stretching');
-        clearTimeout(sliderEl._stretchT);
-        sliderEl._stretchT = setTimeout(() => sliderEl.classList.remove('is-stretching'), 210);
-      }
       document.querySelectorAll('.nav-btn, .mobile-nav-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.screen === target);
       });
@@ -156,9 +234,12 @@
       if (planDock) planDock.classList.toggle('hidden', target !== 'trophy');
       const unifiedDock = document.getElementById('unifiedBottomDock');
       if (unifiedDock) unifiedDock.classList.toggle('sm:hidden', target !== 'scorecard' && target !== 'trophy');
-      if (target === 'tournament') { renderBacklogBreakdown(); }
-      if (target === 'trophy') { updateScheduleSimulator(); updateNrrCalculator(); }
-      const __dw = document.getElementById('unifiedBottomDock'); if (__dw) __dw.classList.remove('dock-minimized');
+      // Heavy renders wait one frame so the slider starts moving on frame 0
+      if (target === 'tournament') requestAnimationFrame(() => renderBacklogBreakdown());
+      if (target === 'trophy') requestAnimationFrame(() => { updateScheduleSimulator(); updateNrrCalculator(); });
+      setDockMinimized_(false, { instant: true });
+      dockScroll_.lastY = null;
+      dockScroll_.acc = 0;
       const __sc = document.getElementById('appScroll'); if (__sc) requestAnimationFrame(() => { __sc.scrollTop = (typeof tabScrollMemory_[target] === 'number') ? tabScrollMemory_[target] : 0; });
     }
 
@@ -172,36 +253,36 @@
       const cOrder = ['form', 'stats', 'guide'];
       const cIdx = Math.max(0, cOrder.indexOf(tab));
       const cSl = document.getElementById('cardSubSlider');
-      if (cSl) {
-        cSl.classList.add('is-stretching');
-        clearTimeout(cSl._st);
-        cSl._st = setTimeout(() => cSl.classList.remove('is-stretching'), 210);
-        cSl.style.transform = `translateX(${cIdx * 100}%)`;
-      }
+      if (cSl) cSl.style.transform = `translateX(${cIdx * 100}%)`;
+      const cPrev = activeCardIdx_;
+      activeCardIdx_ = cIdx;
+      const cPanel = [fEl, sEl, gEl][cIdx];
+      if (cPanel && cIdx !== cPrev) restartEnterAnim_(cPanel, cIdx > cPrev ? 'tab-enter-r' : 'tab-enter-l');
       document.querySelectorAll('.card-sub-btn').forEach(btn => {
         btn.classList.toggle('is-active', btn.dataset.cardtab === tab);
       });
-      if (tab === 'guide') renderGuideTab();
+      if (tab === 'guide') requestAnimationFrame(() => renderGuideTab());
       const __sc = document.getElementById('appScroll');
       if (__sc) requestAnimationFrame(() => { __sc.scrollTop = 0; });
     }
 
     function switchPlanTab(tab) {
-      document.getElementById('st-panel-planner').classList.toggle('hidden', tab !== 'planner');
-      document.getElementById('plan-panel-cups').classList.toggle('hidden', tab !== 'cups');
+      const plEl = document.getElementById('st-panel-planner');
+      const cuEl = document.getElementById('plan-panel-cups');
+      plEl.classList.toggle('hidden', tab !== 'planner');
+      cuEl.classList.toggle('hidden', tab !== 'cups');
       const pOrder = ['planner', 'cups'];
       const pIdx = Math.max(0, pOrder.indexOf(tab));
       const pSl = document.getElementById('planSubSlider');
-      if (pSl) {
-        pSl.classList.add('is-stretching');
-        clearTimeout(pSl._st);
-        pSl._st = setTimeout(() => pSl.classList.remove('is-stretching'), 210);
-        pSl.style.transform = `translateX(${pIdx * 100}%)`;
-      }
+      if (pSl) pSl.style.transform = `translateX(${pIdx * 100}%)`;
+      const pPrev = activePlanIdx_;
+      activePlanIdx_ = pIdx;
+      const pPanel = [plEl, cuEl][pIdx];
+      if (pPanel && pIdx !== pPrev) restartEnterAnim_(pPanel, pIdx > pPrev ? 'tab-enter-r' : 'tab-enter-l');
       document.querySelectorAll('.plan-sub-btn').forEach(btn => {
         btn.classList.toggle('is-active', btn.dataset.plantab === tab);
       });
-      if (tab === 'planner') { updateScheduleSimulator(); updateNrrCalculator(); }
+      if (tab === 'planner') requestAnimationFrame(() => { updateScheduleSimulator(); updateNrrCalculator(); });
     }
 
     const CACHE_KEY = 'afm_wc27_cache_v7';
@@ -4636,8 +4717,6 @@
       // #41 Scroll-linked header depth + iOS 26/27 Photos dock scroll-shrink (passive)
       if (scEl && hdrEl) {
         let wasScrolled = false;
-        let lastScrollY = 0;
-        let dockMinimized = false;
         const dockWrap = document.getElementById('unifiedBottomDock');
         scEl.addEventListener('scroll', () => {
           const y = scEl.scrollTop;
@@ -4647,25 +4726,29 @@
             hdrEl.classList.toggle('hdr-scrolled', isScrolled);
           }
           if (dockWrap) {
-            const dy = y - lastScrollY;
-            if (y > 48 && dy > 10 && !dockMinimized) {
-              dockMinimized = true;
-              dockWrap.classList.add('dock-minimized');
-            } else if ((dy < -8 || y <= 24) && dockMinimized) {
-              dockMinimized = false;
-              dockWrap.classList.remove('dock-minimized');
+            // v12.6.9: accumulate same-direction scroll so one jittery tick never toggles the dock
+            if (dockScroll_.lastY === null) { dockScroll_.lastY = y; dockScroll_.acc = 0; return; }
+            const dy = y - dockScroll_.lastY;
+            dockScroll_.lastY = y;
+            if (!dy) return;
+            dockScroll_.acc = (dockScroll_.acc && Math.sign(dy) === Math.sign(dockScroll_.acc)) ? dockScroll_.acc + dy : dy;
+            const isMin = isDockMinimized_();
+            if (!isMin && y > 48 && dockScroll_.acc >= 28) {
+              dockScroll_.acc = 0;
+              setDockMinimized_(true);
+            } else if (isMin && (dockScroll_.acc <= -18 || y <= 24)) {
+              dockScroll_.acc = 0;
+              setDockMinimized_(false);
             }
-            lastScrollY = y;
           }
         }, { passive: true });
         const mainPillEl = document.getElementById('mainTabPill');
         if (dockWrap && mainPillEl) {
           mainPillEl.addEventListener('click', (e) => {
-            if (dockWrap.classList.contains('dock-minimized')) {
+            if (isDockMinimized_()) {
               e.preventDefault();
               e.stopPropagation();
-              dockMinimized = false;
-              dockWrap.classList.remove('dock-minimized');
+              setDockMinimized_(false);
             }
           }, true);
         }
@@ -4949,9 +5032,10 @@
       let startX = 0;
       let hoverIdx = -1;
       let suppressNextClick = false;
+      let pillRect = null; // v12.6.9: measured once per touch, not on every touchmove frame
 
       function idxFromClientX(clientX) {
-        const r = pill.getBoundingClientRect();
+        const r = pillRect || pill.getBoundingClientRect();
         const pad = 6;
         const innerW = Math.max(1, r.width - pad * 2);
         const rel = Math.max(0, Math.min(innerW - 1, clientX - r.left - pad));
@@ -4964,8 +5048,9 @@
 
       pill.addEventListener('touchstart', (e) => {
         const dw = document.getElementById('unifiedBottomDock');
-        if (dw && dw.classList.contains('dock-minimized')) return;
+        if (dw && isDockMinimized_()) return;
         if (!e.touches || e.touches.length !== 1) return;
+        pillRect = pill.getBoundingClientRect();
         dragging = true;
         moved = false;
         startX = e.touches[0].clientX;
@@ -4991,6 +5076,7 @@
       function finishScrub() {
         if (!dragging) return;
         dragging = false;
+        pillRect = null;
         slider.classList.remove('is-scrubbing');
         btns.forEach(b => b.classList.remove('is-scrub-hover'));
         if (moved && hoverIdx >= 0) {

@@ -1011,7 +1011,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
 
     /* #31 & #40 Spring dock slider + inner liquid stretch (never overwrites translateX on #dockSlider!) */
     .dock-slider {
-      transition: transform 0.36s var(--spring-ios) !important;
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1) !important;
     }
     .dock-slider-inner {
       display: block;
@@ -1020,19 +1020,16 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       border-radius: inherit;
       transition: transform 0.22s var(--ease-apple);
     }
-    .dock-slider.is-stretching .dock-slider-inner {
-      transform: scaleX(1.12) scaleY(0.94);
-    }
 
     /* #14 Apple spring/deceleration curves on tab enter & accordions */
-    .tab-enter-r { animation: v112SlideR 0.18s var(--ease-apple) both; }
-    .tab-enter-l { animation: v112SlideL 0.18s var(--ease-apple) both; }
+    .tab-enter-r { animation: v112SlideR 160ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+    .tab-enter-l { animation: v112SlideL 160ms cubic-bezier(0.23, 1, 0.32, 1) both; }
     @keyframes v112SlideR {
-      from { opacity: 0; transform: translate3d(14px, 0, 0); }
+      from { opacity: 0; transform: translate3d(8px, 0, 0); }
       to   { opacity: 1; transform: translate3d(0, 0, 0); }
     }
     @keyframes v112SlideL {
-      from { opacity: 0; transform: translate3d(-14px, 0, 0); }
+      from { opacity: 0; transform: translate3d(-8px, 0, 0); }
       to   { opacity: 1; transform: translate3d(0, 0, 0); }
     }
 
@@ -1709,15 +1706,17 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       bottom: 0;
       left: 0;
       border-radius: 0.75rem;
-      background: #0b1526;
-      box-shadow: 0 2px 8px rgba(11, 21, 38, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.90) 0%, rgba(255, 255, 255, 0.64) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.98);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.10), inset 0 1.5px 0 rgba(255, 255, 255, 1);
       pointer-events: none;
       z-index: 0;
-      transition: transform 0.36s var(--spring-ios);
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     body.dark-mode .sub-dock-slider {
-      background: rgba(255, 255, 255, 0.16);
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.11) 100%);
+      border-color: rgba(255, 255, 255, 0.24);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22);
     }
     .sub-dock-slider-inner {
       display: block;
@@ -1726,9 +1725,6 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       border-radius: inherit;
       transition: transform 0.22s var(--ease-apple);
     }
-    .sub-dock-slider.is-stretching .sub-dock-slider-inner {
-      transform: scaleX(1.10) scaleY(0.94);
-    }
     .sub-dock-btn {
       position: relative;
       z-index: 1;
@@ -1736,6 +1732,9 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       transition: color 0.2s ease;
     }
     .sub-dock-btn.is-active {
+      color: #007AFF !important;
+    }
+    body.dark-mode .sub-dock-btn.is-active {
       color: #ffffff !important;
     }
     .sub-dock-btn:not(.is-active) {
@@ -2262,14 +2261,6 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       max-height: 12px;
       overflow: hidden;
     }
-    .ios-photos-dock-wrap.dock-minimized .ios-sub-pill {
-      opacity: 0;
-      transform: translateY(14px) scale(0.92);
-      pointer-events: none;
-    }
-    .ios-photos-dock-wrap.dock-minimized .ios-photos-pill {
-      transform: translateY(4px) scale(0.86);
-    }
     .ios-photos-dock-wrap.dock-minimized .dock-lbl {
       opacity: 0;
       max-height: 0;
@@ -2459,7 +2450,6 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       display: flex !important;
       align-items: center !important;
       justify-content: center !important;
-      transform: none !important;
       flex-shrink: 0;
     }
     .ios-photos-dock-wrap.dock-minimized .ios-photos-pill .dock-slider,
@@ -2482,7 +2472,6 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
     .ios-photos-dock-wrap.dock-minimized .ios-sub-pill {
       order: 2;
       opacity: 1 !important;
-      transform: none !important;
       pointer-events: auto !important;
       flex: 1 1 auto;
       max-width: 296px !important;
@@ -2500,6 +2489,36 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       align-items: center;
     }
 
+
+    /* v12.6.9: Form | Stats | Guide and Planner | Cups pill locked to 44px (4px inset) in BOTH states,
+       so it never swells into a fat slab when the dock minimizes on scroll. */
+    .ios-sub-pill,
+    .ios-photos-dock-wrap.dock-minimized .ios-sub-pill {
+      height: 44px !important;
+      padding: 4px !important;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+    }
+    .ios-sub-pill.hidden,
+    .ios-photos-dock-wrap.dock-minimized .ios-sub-pill.hidden {
+      display: none !important;
+    }
+    .ios-sub-pill .sub-dock-track {
+      width: 100%;
+      height: 100%;
+      align-items: stretch;
+    }
+    .ios-sub-pill .sub-dock-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+    }
+    .ios-photos-pill .dock-slider.is-scrubbing {
+      will-change: transform;
+    }
 
     /* v12.5.1: Crisp High-Contrast Header Pills + Seamless Status-Bar Gradient Blend */
     .ios-header {
@@ -3864,31 +3883,30 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       <div id="dockSlider" class="dock-slider" style="transform: translateX(100%);"><span class="dock-slider-inner"></span></div>
       <button type="button" data-screen="scorecard" onclick="switchScreen('scorecard')" class="mobile-nav-btn relative z-10 flex flex-col items-center justify-center rounded-full">
         <svg aria-hidden="true" class="dock-ico" viewBox="0 0 24 24" fill="currentColor">
-          <rect x="3" y="12.5" width="4.5" height="8.5" rx="1.8" fill-opacity="0.55"/>
-          <rect x="9.75" y="4" width="4.5" height="17" rx="1.8"/>
-          <rect x="16.5" y="8.5" width="4.5" height="12.5" rx="1.8" fill-opacity="0.8"/>
+          <rect x="3.25" y="11.25" width="4.75" height="9.5" rx="1.6"/>
+          <rect x="9.625" y="3.75" width="4.75" height="17" rx="1.6"/>
+          <rect x="16" y="7.5" width="4.75" height="13.25" rx="1.6"/>
         </svg>
         <span class="dock-lbl">Card</span>
       </button>
       <button type="button" data-screen="live" onclick="switchScreen('live')" class="mobile-nav-btn active relative z-10 flex flex-col items-center justify-center rounded-full">
         <svg aria-hidden="true" class="dock-ico" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M12.9 2.6c.4 2.7-1.1 4.8-2.6 6.4-1.3 1.4-2.1 2.5-2.1 4.2 0 1.4.8 2.6 1.9 3.2-.4-.8-.3-1.9.4-2.7.5-.6 1.2-1.1 1.5-2 .9 1.1 1.7 2.2 1.7 3.7 0 1.1-.4 2-1.1 2.7 2.4-.5 4.4-2.8 4.4-5.9 0-3.2-1.9-5.8-4.1-9.6Z"/>
-          <path d="M12 21.5c-4.1 0-7-3-7-7 0-3.3 1.9-5.9 3.8-8 .4-.4 1-.1.9.4-.3 1.5.2 2.7 1.1 3.5.1-2.5 1.8-4.8 2.1-7.8.1-.5.7-.7 1.1-.3 2.8 2.9 5 6.4 5 11.2 0 4.6-3.1 8-7 8Z" fill-opacity="0.32"/>
+          <path fill-rule="evenodd" d="M13.2 2c.35 2.9-1.05 4.75-2.75 6.6C8.6 10.6 6 12.65 6 16.05 6 19.4 8.65 22 12 22s6-2.55 6-6.05c0-2.6-1.25-4.75-2.85-6.55-.15 1.35-.8 2.45-1.85 3.1C13.55 8.6 13.85 5.1 13.2 2Zm-1.1 18.1c-1.55 0-2.7-1.2-2.7-2.8 0-1.55 1.05-2.65 2.1-3.75.2 1 .75 1.75 1.55 2.1.15-.95.6-1.8 1.2-2.45.55.95.8 1.95.8 3 0 2.3-1.3 3.9-2.95 3.9Z"/>
         </svg>
         <span class="dock-lbl">Live</span>
       </button>
       <button type="button" data-screen="tournament" onclick="switchScreen('tournament')" class="mobile-nav-btn relative z-10 flex flex-col items-center justify-center rounded-full">
         <svg aria-hidden="true" class="dock-ico" viewBox="0 0 24 24" fill="currentColor">
-          <rect x="3.5" y="3.5" width="7.4" height="7.4" rx="2.3"/>
-          <rect x="13.1" y="3.5" width="7.4" height="7.4" rx="2.3" fill-opacity="0.65"/>
-          <rect x="3.5" y="13.1" width="7.4" height="7.4" rx="2.3" fill-opacity="0.65"/>
-          <rect x="13.1" y="13.1" width="7.4" height="7.4" rx="2.3"/>
+          <rect x="3.5" y="3.5" width="7.25" height="7.25" rx="2.1"/>
+          <rect x="13.25" y="3.5" width="7.25" height="7.25" rx="2.1"/>
+          <rect x="3.5" y="13.25" width="7.25" height="7.25" rx="2.1"/>
+          <rect x="13.25" y="13.25" width="7.25" height="7.25" rx="2.1"/>
         </svg>
         <span class="dock-lbl">Log</span>
       </button>
       <button type="button" data-screen="trophy" onclick="switchScreen('trophy')" class="mobile-nav-btn relative z-10 flex flex-col items-center justify-center rounded-full">
         <svg aria-hidden="true" class="dock-ico" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M6.5 3.5h11c.6 0 1 .4 1 1v1.2h1.3c1 0 1.7.8 1.7 1.8 0 2.7-1.6 4.8-4.1 5.3-.8 1.4-2.1 2.4-3.9 2.7v2.3h2.3c.7 0 1.2.5 1.2 1.2v.8c0 .4-.3.7-.7.7H7.7c-.4 0-.7-.3-.7-.7V19c0-.7.5-1.2 1.2-1.2h2.3v-2.3c-1.8-.3-3.1-1.3-3.9-2.7C4.1 12.3 2.5 10.2 2.5 7.5c0-1 .7-1.8 1.7-1.8h1.3V4.5c0-.6.4-1 1-1Zm-1 4H4.4c.1 1.5.9 2.7 2.1 3.1V7.5Zm13 0v3.1c1.2-.4 2-1.6 2.1-3.1h-2.1Z"/>
+          <path d="M7.25 3h9.5c.4 0 .75.35.75.75V4.5h2.1c.75 0 1.4.6 1.4 1.4 0 2.95-1.95 5.3-4.65 5.85-.85 1.6-2.3 2.75-4.1 3.05v2.45h2.45c.7 0 1.25.55 1.25 1.25v1.25c0 .4-.35.75-.75.75H8.8c-.4 0-.75-.35-.75-.75V18.5c0-.7.55-1.25 1.25-1.25h2.45V14.8c-1.8-.3-3.25-1.45-4.1-3.05C4.95 11.2 3 8.85 3 5.9c0-.8.65-1.4 1.4-1.4h2.1v-.75c0-.4.35-.75.75-.75Zm-.75 3.15H4.75c.15 1.6 1 2.85 2.3 3.35-.35-.85-.55-1.8-.55-2.8v-.55Zm11 0v.55c0 1-.2 1.95-.55 2.8 1.3-.5 2.15-1.75 2.3-3.35H17.5Z"/>
         </svg>
         <span class="dock-lbl">Plan</span>
       </button>
@@ -4148,6 +4166,95 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
     let activeTabIdx = 1;
     const tabScrollMemory_ = {};
     let activeScreenName_ = 'live';
+    let activeCardIdx_ = 0;
+    let activePlanIdx_ = 0;
+
+    // v12.6.9: one shared dock-scroll state, reset on every screen switch, so Card/Live/Log/Plan all collapse the same way
+    const dockScroll_ = { lastY: null, acc: 0 };
+    let dockAnims_ = [];
+    function prefersReducedMotion_() {
+      try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
+    }
+    function restartEnterAnim_(el, cls) {
+      if (!el) return;
+      el.classList.remove('tab-enter-r', 'tab-enter-l');
+      void el.offsetWidth; // restart the CSS animation in the same frame (no 1-frame blink)
+      el.classList.add(cls);
+    }
+    function isDockMinimized_() {
+      const wrap = document.getElementById('unifiedBottomDock');
+      if (!wrap) return false;
+      if (typeof wrap._dockTarget === 'boolean') return wrap._dockTarget;
+      return wrap.classList.contains('dock-minimized');
+    }
+    // v12.6.9: smooth morph between the full tab pill and the 48x48 circle.
+    // The pill keeps its full layout while a clip-path shrinks it to a circle around the active icon (no stretched icons),
+    // and the Form|Stats|Guide pill slides with a FLIP transform. Reduced-motion users get an instant switch.
+    function setDockMinimized_(minimized, opts) {
+      const wrap = document.getElementById('unifiedBottomDock');
+      if (!wrap) return;
+      const want = !!minimized;
+      dockAnims_.forEach(a => { try { a.cancel(); } catch (e) {} });
+      dockAnims_ = [];
+      wrap._dockTarget = undefined;
+      if (wrap.classList.contains('dock-minimized') === want) return;
+      const pill = document.getElementById('mainTabPill');
+      const canAnimate = !(opts && opts.instant) && !prefersReducedMotion_() && pill && typeof pill.animate === 'function' && wrap.getClientRects().length > 0;
+      if (!canAnimate) { wrap.classList.toggle('dock-minimized', want); return; }
+
+      const sub = wrap.querySelector('.ios-sub-pill:not(.hidden)');
+      const btn = pill.querySelector('.mobile-nav-btn.active');
+      const icon = btn ? btn.querySelector('.dock-ico') : null;
+      const fadeEls = [document.getElementById('dockSlider')].concat(Array.from(pill.querySelectorAll('.dock-lbl'))).filter(Boolean);
+      const measure = () => ({
+        pill: pill.getBoundingClientRect(),
+        btn: btn ? btn.getBoundingClientRect() : null,
+        icon: icon ? icon.getBoundingClientRect() : null,
+        sub: sub ? sub.getBoundingClientRect() : null
+      });
+      wrap.classList.remove('dock-minimized'); const F = measure();
+      wrap.classList.add('dock-minimized'); const M = measure();
+      wrap.classList.remove('dock-minimized'); // animate on the full layout; the class is applied when a collapse ends
+      if (!F.btn || !M.pill.width || !F.pill.width) { wrap.classList.toggle('dock-minimized', want); return; }
+
+      const r = M.pill.width / 2;
+      const cx = (F.btn.left + F.btn.width / 2) - F.pill.left;
+      const cy = F.pill.height / 2;
+      const dx = (M.pill.left + r) - (F.pill.left + cx);
+      const dy = (M.pill.top + M.pill.height / 2) - (F.pill.top + cy);
+      const ins = (v) => Math.max(0, v).toFixed(1) + 'px';
+      const clipFull = 'inset(0px 0px 0px 0px round 9999px)';
+      const clipCircle = 'inset(' + ins(cy - r) + ' ' + ins(F.pill.width - cx - r) + ' ' + ins(F.pill.height - cy - r) + ' ' + ins(cx - r) + ' round ' + r.toFixed(1) + 'px)';
+      const fullPose = { transform: 'translate3d(0px, 0px, 0px)', clipPath: clipFull, webkitClipPath: clipFull };
+      const circlePose = { transform: 'translate3d(' + dx.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px, 0px)', clipPath: clipCircle, webkitClipPath: clipCircle };
+      const timing = { duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' };
+      const seq = (a, b) => want ? [a, b] : [b, a];
+
+      const anims = [pill.animate(seq(fullPose, circlePose), timing)];
+      fadeEls.forEach(el => anims.push(el.animate(seq({ opacity: 1 }, { opacity: 0 }), timing)));
+      if (icon && F.icon && M.icon) {
+        const ix = (M.icon.left + M.icon.width / 2) - (F.icon.left + F.icon.width / 2 + dx);
+        const iy = (M.icon.top + M.icon.height / 2) - (F.icon.top + F.icon.height / 2 + dy);
+        const k = M.icon.width / Math.max(1, F.icon.width);
+        anims.push(icon.animate(seq({ transform: 'translate3d(0px, 0px, 0px) scale(1)' }, { transform: 'translate3d(' + ix.toFixed(1) + 'px, ' + iy.toFixed(1) + 'px, 0px) scale(' + k.toFixed(3) + ')' }), timing));
+      }
+      if (sub && F.sub && M.sub && F.sub.width && M.sub.width) {
+        const sx = M.sub.width / F.sub.width;
+        const sy = M.sub.height / Math.max(1, F.sub.height);
+        const subMin = { transformOrigin: '0 0', transform: 'translate3d(' + (M.sub.left - F.sub.left).toFixed(1) + 'px, ' + (M.sub.top - F.sub.top).toFixed(1) + 'px, 0px) scale(' + sx.toFixed(3) + ', ' + sy.toFixed(3) + ')' };
+        const subFull = { transformOrigin: '0 0', transform: 'translate3d(0px, 0px, 0px) scale(1, 1)' };
+        anims.push(sub.animate(seq(subFull, subMin), timing));
+      }
+      dockAnims_ = anims;
+      wrap._dockTarget = want;
+      anims[0].onfinish = () => {
+        if (dockAnims_ !== anims) return;
+        wrap.classList.toggle('dock-minimized', want);
+        anims.forEach(a => { try { a.cancel(); } catch (e) {} });
+        dockAnims_ = [];
+        wrap._dockTarget = undefined;
+      };
+    }
         function switchScreen(name) {
       const order = ['scorecard', 'live', 'tournament', 'trophy'];
       const target = order.includes(name) ? name : 'live';
@@ -4169,21 +4276,10 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           if (!sec) return;
           const show = s === target;
           sec.classList.toggle('hidden', !show);
-          if (show) {
-            sec.classList.remove('tab-enter-r', 'tab-enter-l');
-            requestAnimationFrame(() => {
-              sec.classList.add(enterCls);
-            });
-          }
+          if (show) restartEnterAnim_(sec, enterCls);
         });
       };
       applyTabDom();
-      const sliderEl = document.getElementById('dockSlider');
-      if (sliderEl) {
-        sliderEl.classList.add('is-stretching');
-        clearTimeout(sliderEl._stretchT);
-        sliderEl._stretchT = setTimeout(() => sliderEl.classList.remove('is-stretching'), 210);
-      }
       document.querySelectorAll('.nav-btn, .mobile-nav-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.screen === target);
       });
@@ -4196,9 +4292,12 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       if (planDock) planDock.classList.toggle('hidden', target !== 'trophy');
       const unifiedDock = document.getElementById('unifiedBottomDock');
       if (unifiedDock) unifiedDock.classList.toggle('sm:hidden', target !== 'scorecard' && target !== 'trophy');
-      if (target === 'tournament') { renderBacklogBreakdown(); }
-      if (target === 'trophy') { updateScheduleSimulator(); updateNrrCalculator(); }
-      const __dw = document.getElementById('unifiedBottomDock'); if (__dw) __dw.classList.remove('dock-minimized');
+      // Heavy renders wait one frame so the slider starts moving on frame 0
+      if (target === 'tournament') requestAnimationFrame(() => renderBacklogBreakdown());
+      if (target === 'trophy') requestAnimationFrame(() => { updateScheduleSimulator(); updateNrrCalculator(); });
+      setDockMinimized_(false, { instant: true });
+      dockScroll_.lastY = null;
+      dockScroll_.acc = 0;
       const __sc = document.getElementById('appScroll'); if (__sc) requestAnimationFrame(() => { __sc.scrollTop = (typeof tabScrollMemory_[target] === 'number') ? tabScrollMemory_[target] : 0; });
     }
 
@@ -4212,36 +4311,36 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       const cOrder = ['form', 'stats', 'guide'];
       const cIdx = Math.max(0, cOrder.indexOf(tab));
       const cSl = document.getElementById('cardSubSlider');
-      if (cSl) {
-        cSl.classList.add('is-stretching');
-        clearTimeout(cSl._st);
-        cSl._st = setTimeout(() => cSl.classList.remove('is-stretching'), 210);
-        cSl.style.transform = `translateX(${cIdx * 100}%)`;
-      }
+      if (cSl) cSl.style.transform = `translateX(${cIdx * 100}%)`;
+      const cPrev = activeCardIdx_;
+      activeCardIdx_ = cIdx;
+      const cPanel = [fEl, sEl, gEl][cIdx];
+      if (cPanel && cIdx !== cPrev) restartEnterAnim_(cPanel, cIdx > cPrev ? 'tab-enter-r' : 'tab-enter-l');
       document.querySelectorAll('.card-sub-btn').forEach(btn => {
         btn.classList.toggle('is-active', btn.dataset.cardtab === tab);
       });
-      if (tab === 'guide') renderGuideTab();
+      if (tab === 'guide') requestAnimationFrame(() => renderGuideTab());
       const __sc = document.getElementById('appScroll');
       if (__sc) requestAnimationFrame(() => { __sc.scrollTop = 0; });
     }
 
     function switchPlanTab(tab) {
-      document.getElementById('st-panel-planner').classList.toggle('hidden', tab !== 'planner');
-      document.getElementById('plan-panel-cups').classList.toggle('hidden', tab !== 'cups');
+      const plEl = document.getElementById('st-panel-planner');
+      const cuEl = document.getElementById('plan-panel-cups');
+      plEl.classList.toggle('hidden', tab !== 'planner');
+      cuEl.classList.toggle('hidden', tab !== 'cups');
       const pOrder = ['planner', 'cups'];
       const pIdx = Math.max(0, pOrder.indexOf(tab));
       const pSl = document.getElementById('planSubSlider');
-      if (pSl) {
-        pSl.classList.add('is-stretching');
-        clearTimeout(pSl._st);
-        pSl._st = setTimeout(() => pSl.classList.remove('is-stretching'), 210);
-        pSl.style.transform = `translateX(${pIdx * 100}%)`;
-      }
+      if (pSl) pSl.style.transform = `translateX(${pIdx * 100}%)`;
+      const pPrev = activePlanIdx_;
+      activePlanIdx_ = pIdx;
+      const pPanel = [plEl, cuEl][pIdx];
+      if (pPanel && pIdx !== pPrev) restartEnterAnim_(pPanel, pIdx > pPrev ? 'tab-enter-r' : 'tab-enter-l');
       document.querySelectorAll('.plan-sub-btn').forEach(btn => {
         btn.classList.toggle('is-active', btn.dataset.plantab === tab);
       });
-      if (tab === 'planner') { updateScheduleSimulator(); updateNrrCalculator(); }
+      if (tab === 'planner') requestAnimationFrame(() => { updateScheduleSimulator(); updateNrrCalculator(); });
     }
 
     const CACHE_KEY = 'afm_wc27_cache_v7';
@@ -8676,8 +8775,6 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       // #41 Scroll-linked header depth + iOS 26/27 Photos dock scroll-shrink (passive)
       if (scEl && hdrEl) {
         let wasScrolled = false;
-        let lastScrollY = 0;
-        let dockMinimized = false;
         const dockWrap = document.getElementById('unifiedBottomDock');
         scEl.addEventListener('scroll', () => {
           const y = scEl.scrollTop;
@@ -8687,25 +8784,29 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
             hdrEl.classList.toggle('hdr-scrolled', isScrolled);
           }
           if (dockWrap) {
-            const dy = y - lastScrollY;
-            if (y > 48 && dy > 10 && !dockMinimized) {
-              dockMinimized = true;
-              dockWrap.classList.add('dock-minimized');
-            } else if ((dy < -8 || y <= 24) && dockMinimized) {
-              dockMinimized = false;
-              dockWrap.classList.remove('dock-minimized');
+            // v12.6.9: accumulate same-direction scroll so one jittery tick never toggles the dock
+            if (dockScroll_.lastY === null) { dockScroll_.lastY = y; dockScroll_.acc = 0; return; }
+            const dy = y - dockScroll_.lastY;
+            dockScroll_.lastY = y;
+            if (!dy) return;
+            dockScroll_.acc = (dockScroll_.acc && Math.sign(dy) === Math.sign(dockScroll_.acc)) ? dockScroll_.acc + dy : dy;
+            const isMin = isDockMinimized_();
+            if (!isMin && y > 48 && dockScroll_.acc >= 28) {
+              dockScroll_.acc = 0;
+              setDockMinimized_(true);
+            } else if (isMin && (dockScroll_.acc <= -18 || y <= 24)) {
+              dockScroll_.acc = 0;
+              setDockMinimized_(false);
             }
-            lastScrollY = y;
           }
         }, { passive: true });
         const mainPillEl = document.getElementById('mainTabPill');
         if (dockWrap && mainPillEl) {
           mainPillEl.addEventListener('click', (e) => {
-            if (dockWrap.classList.contains('dock-minimized')) {
+            if (isDockMinimized_()) {
               e.preventDefault();
               e.stopPropagation();
-              dockMinimized = false;
-              dockWrap.classList.remove('dock-minimized');
+              setDockMinimized_(false);
             }
           }, true);
         }
@@ -8989,9 +9090,10 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       let startX = 0;
       let hoverIdx = -1;
       let suppressNextClick = false;
+      let pillRect = null; // v12.6.9: measured once per touch, not on every touchmove frame
 
       function idxFromClientX(clientX) {
-        const r = pill.getBoundingClientRect();
+        const r = pillRect || pill.getBoundingClientRect();
         const pad = 6;
         const innerW = Math.max(1, r.width - pad * 2);
         const rel = Math.max(0, Math.min(innerW - 1, clientX - r.left - pad));
@@ -9004,8 +9106,9 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
 
       pill.addEventListener('touchstart', (e) => {
         const dw = document.getElementById('unifiedBottomDock');
-        if (dw && dw.classList.contains('dock-minimized')) return;
+        if (dw && isDockMinimized_()) return;
         if (!e.touches || e.touches.length !== 1) return;
+        pillRect = pill.getBoundingClientRect();
         dragging = true;
         moved = false;
         startX = e.touches[0].clientX;
@@ -9031,6 +9134,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       function finishScrub() {
         if (!dragging) return;
         dragging = false;
+        pillRect = null;
         slider.classList.remove('is-scrubbing');
         btns.forEach(b => b.classList.remove('is-scrub-hover'));
         if (moved && hoverIdx >= 0) {

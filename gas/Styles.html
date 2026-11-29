@@ -976,7 +976,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
 
     /* #31 & #40 Spring dock slider + inner liquid stretch (never overwrites translateX on #dockSlider!) */
     .dock-slider {
-      transition: transform 0.36s var(--spring-ios) !important;
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1) !important;
     }
     .dock-slider-inner {
       display: block;
@@ -985,19 +985,16 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       border-radius: inherit;
       transition: transform 0.22s var(--ease-apple);
     }
-    .dock-slider.is-stretching .dock-slider-inner {
-      transform: scaleX(1.12) scaleY(0.94);
-    }
 
     /* #14 Apple spring/deceleration curves on tab enter & accordions */
-    .tab-enter-r { animation: v112SlideR 0.18s var(--ease-apple) both; }
-    .tab-enter-l { animation: v112SlideL 0.18s var(--ease-apple) both; }
+    .tab-enter-r { animation: v112SlideR 160ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+    .tab-enter-l { animation: v112SlideL 160ms cubic-bezier(0.23, 1, 0.32, 1) both; }
     @keyframes v112SlideR {
-      from { opacity: 0; transform: translate3d(14px, 0, 0); }
+      from { opacity: 0; transform: translate3d(8px, 0, 0); }
       to   { opacity: 1; transform: translate3d(0, 0, 0); }
     }
     @keyframes v112SlideL {
-      from { opacity: 0; transform: translate3d(-14px, 0, 0); }
+      from { opacity: 0; transform: translate3d(-8px, 0, 0); }
       to   { opacity: 1; transform: translate3d(0, 0, 0); }
     }
 
@@ -1674,15 +1671,17 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       bottom: 0;
       left: 0;
       border-radius: 0.75rem;
-      background: #0b1526;
-      box-shadow: 0 2px 8px rgba(11, 21, 38, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.90) 0%, rgba(255, 255, 255, 0.64) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.98);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.10), inset 0 1.5px 0 rgba(255, 255, 255, 1);
       pointer-events: none;
       z-index: 0;
-      transition: transform 0.36s var(--spring-ios);
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     body.dark-mode .sub-dock-slider {
-      background: rgba(255, 255, 255, 0.16);
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.11) 100%);
+      border-color: rgba(255, 255, 255, 0.24);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22);
     }
     .sub-dock-slider-inner {
       display: block;
@@ -1691,9 +1690,6 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       border-radius: inherit;
       transition: transform 0.22s var(--ease-apple);
     }
-    .sub-dock-slider.is-stretching .sub-dock-slider-inner {
-      transform: scaleX(1.10) scaleY(0.94);
-    }
     .sub-dock-btn {
       position: relative;
       z-index: 1;
@@ -1701,6 +1697,9 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       transition: color 0.2s ease;
     }
     .sub-dock-btn.is-active {
+      color: #007AFF !important;
+    }
+    body.dark-mode .sub-dock-btn.is-active {
       color: #ffffff !important;
     }
     .sub-dock-btn:not(.is-active) {
@@ -2227,14 +2226,6 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       max-height: 12px;
       overflow: hidden;
     }
-    .ios-photos-dock-wrap.dock-minimized .ios-sub-pill {
-      opacity: 0;
-      transform: translateY(14px) scale(0.92);
-      pointer-events: none;
-    }
-    .ios-photos-dock-wrap.dock-minimized .ios-photos-pill {
-      transform: translateY(4px) scale(0.86);
-    }
     .ios-photos-dock-wrap.dock-minimized .dock-lbl {
       opacity: 0;
       max-height: 0;
@@ -2424,7 +2415,6 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       display: flex !important;
       align-items: center !important;
       justify-content: center !important;
-      transform: none !important;
       flex-shrink: 0;
     }
     .ios-photos-dock-wrap.dock-minimized .ios-photos-pill .dock-slider,
@@ -2447,7 +2437,6 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
     .ios-photos-dock-wrap.dock-minimized .ios-sub-pill {
       order: 2;
       opacity: 1 !important;
-      transform: none !important;
       pointer-events: auto !important;
       flex: 1 1 auto;
       max-width: 296px !important;
@@ -2465,6 +2454,36 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       align-items: center;
     }
 
+
+    /* v12.6.9: Form | Stats | Guide and Planner | Cups pill locked to 44px (4px inset) in BOTH states,
+       so it never swells into a fat slab when the dock minimizes on scroll. */
+    .ios-sub-pill,
+    .ios-photos-dock-wrap.dock-minimized .ios-sub-pill {
+      height: 44px !important;
+      padding: 4px !important;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+    }
+    .ios-sub-pill.hidden,
+    .ios-photos-dock-wrap.dock-minimized .ios-sub-pill.hidden {
+      display: none !important;
+    }
+    .ios-sub-pill .sub-dock-track {
+      width: 100%;
+      height: 100%;
+      align-items: stretch;
+    }
+    .ios-sub-pill .sub-dock-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+    }
+    .ios-photos-pill .dock-slider.is-scrubbing {
+      will-change: transform;
+    }
 
     /* v12.5.1: Crisp High-Contrast Header Pills + Seamless Status-Bar Gradient Blend */
     .ios-header {
