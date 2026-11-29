@@ -1,5 +1,5 @@
 /**
-- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.5)
+- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.6.5)
 - Bound to: AFM Daily Plan (1x) Google Sheet
  */
 
@@ -44,7 +44,7 @@ const PHASE_WEIGHTS = {
 };
 
 const CONFIG = {
-  VERSION: '12.5',
+  VERSION: '12.6.5',
   SUBJECT_ID: ACTIVE_SUBJECT.id,
   ACTIVE_PHASE: 'R1_LECTURES',
   DEADLINE_ISO: '2027-01-05',
@@ -3256,6 +3256,16 @@ function writeDayRowBatch_(dailySheet, row, cols, vals) {
   if (cols.cRevTill > 0 && vals.revTill !== undefined) dailySheet.getRange(row, cols.cRevTill).setValue(vals.revTill);
 }
 
+// v12.6.5 (C6): Device clocks can be wrong. Cap the stored time at the server clock and allow 2 min of skew,
+// so a phone a little behind isn't wrongly blocked and a phone far ahead can't lock other devices out.
+const SAVE_CLOCK_SKEW_MS_ = 2 * 60 * 1000;
+function isStaleClientSave_(lastTsRaw, clientTs, serverNow) {
+  const lastTs = Math.min(Number(lastTsRaw || 0), serverNow);
+  if (!(lastTs > 0)) return false;
+  if (!isFinite(clientTs) || clientTs <= 0) return true;
+  return clientTs < lastTs - SAVE_CLOCK_SKEW_MS_;
+}
+
 function saveEndOfDay(payload) {
   if (!payload || typeof payload !== 'object') throw new Error('Invalid payload.');
   assertClientAuthorized_(payload);
@@ -3348,8 +3358,7 @@ function saveEndOfDay(payload) {
     }
 
     if (!payload.isUndo && props) {
-      const lastTs = Number(props.getProperty(tsKey) || 0);
-      if (lastTs > 0 && (!isFinite(clientTs) || clientTs <= 0 || clientTs < lastTs)) {
+      if (isStaleClientSave_(props.getProperty(tsKey), clientTs, Date.now())) {
         throw new Error('Conflict: a newer save already exists for ' + formatIsoToShort_(resolvedISO) + ' from another device. Please refresh first.');
       }
     }
@@ -3465,7 +3474,8 @@ function saveEndOfDay(payload) {
     SpreadsheetApp.flush();
     const nextRev = String(Math.max(Date.now(), (Number(currentRev) || 0) + 1));
     if (props) {
-      if (clientTs > 0) props.setProperty(tsKey, String(clientTs));
+      // v12.6.5 (C6): never store a time later than the server's own clock (a fast device clock can't block other devices)
+      if (clientTs > 0) props.setProperty(tsKey, String(Math.min(clientTs, Date.now())));
       props.setProperty(revKey, nextRev);
       if (clientMutId) {
         props.setProperty(mutKey, clientMutId);
