@@ -1,7 +1,7 @@
-**/**
-!gas/appsscript.json
-!gas/Code.gs
-!gas/LifeDataFeed.gs
-!gas/Index.html
-!gas/AppScript.html
-!gas/Styles.html
+*
+!appsscript.json
+!Code.gs
+!LifeDataFeed.gs
+!Index.html
+!AppScript.html
+!Styles.html
