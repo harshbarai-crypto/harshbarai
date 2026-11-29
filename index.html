@@ -34,7 +34,7 @@
     }
     body {
       box-sizing: border-box;
-      padding-top: max(4px, env(safe-area-inset-top));
+      padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
     }
     /* iOS 26/27 PWA top-blur kill switch: fixed solid opaque bar at top:0 (w>=80%, h>=1px) */
     .ios-status-bar {
@@ -42,9 +42,8 @@
       top: 0;
       left: 0;
       width: 100%;
-      height: max(4px, env(safe-area-inset-top));
+      height: max(12px, env(safe-area-inset-top));
       background-color: var(--bg);
-      pointer-events: none;
       z-index: 9999;
     }
     iframe {
