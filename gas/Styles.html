@@ -2485,6 +2485,49 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       will-change: transform;
     }
 
+    /* v12.7.0: Reddit / iOS 26-style clear Liquid Glass dock: see-through glass, no faded band, slimmer pill */
+    .ios-photos-dock-wrap::before,
+    body.dark-mode .ios-photos-dock-wrap::before {
+      display: none !important;
+    }
+    .ios-photos-pill.ios-dock,
+    .ios-sub-pill {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.20) 100%) !important;
+      -webkit-backdrop-filter: blur(10px) saturate(180%) !important;
+      backdrop-filter: blur(10px) saturate(180%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.70) !important;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+    }
+    body.dark-mode .ios-photos-pill.ios-dock,
+    body.dark-mode .ios-sub-pill {
+      background: rgba(18, 20, 26, 0.58) !important;
+      border: 1px solid rgba(255, 255, 255, 0.16) !important;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+    }
+    /* readable labels on see-through glass */
+    .ios-photos-pill .mobile-nav-btn:not(.active):not(.is-scrub-hover),
+    .ios-sub-pill .sub-dock-btn:not(.is-active) {
+      color: rgba(15, 23, 42, 0.86) !important;
+    }
+    body.dark-mode .ios-photos-pill .mobile-nav-btn:not(.active):not(.is-scrub-hover),
+    body.dark-mode .ios-sub-pill .sub-dock-btn:not(.is-active) {
+      color: rgba(255, 255, 255, 0.86) !important;
+    }
+    body.dark-mode .ios-photos-pill .dock-slider,
+    body.dark-mode .sub-dock-slider {
+      background: rgba(255, 255, 255, 0.16) !important;
+      border-color: rgba(255, 255, 255, 0.22) !important;
+    }
+    body.dark-mode .ios-photos-pill .mobile-nav-btn.active {
+      color: #ffffff !important;
+    }
+    .ios-photos-pill.ios-dock {
+      max-width: 316px;
+    }
+    .ios-sub-pill {
+      max-width: 260px;
+    }
+
     /* v12.5.1: Crisp High-Contrast Header Pills + Seamless Status-Bar Gradient Blend */
     .ios-header {
       background: linear-gradient(180deg, rgba(234, 240, 248, 0.98) 0%, rgba(234, 240, 248, 0.72) 64%, rgba(234, 240, 248, 0) 100%) !important;
