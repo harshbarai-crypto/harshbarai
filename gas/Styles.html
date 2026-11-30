@@ -211,6 +211,9 @@ button{background:transparent;cursor:pointer}
 .mb-1{margin-bottom:0.25rem}
 .min-w-0{min-width:0px}
 .min-w-\[138px\]{min-width:138px}
+.min-w-\[54px\]{min-width:54px}
+.align-top{vertical-align:top}
+.break-words{overflow-wrap:break-word}
 .ml-auto{margin-left:auto}
 .mr-1{margin-right:0.25rem}
 .mt-0\.5{margin-top:0.125rem}
@@ -2737,6 +2740,10 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
     #v10StatTipModal .tip-bullet-list {
       padding-left: 1.15rem;
     }
+    #v10StatTipModal .tip-bullet-list.is-single {
+      list-style: none;
+      padding-left: 0;
+    }
     #v10StatTipModal .tip-bullet-list li {
       font-size: 15px !important;
       line-height: 1.45 !important;
@@ -2776,6 +2783,50 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
     .coach-hero-card,
     .coach-sub-card {
       padding: 12px 14px !important;
+    }
+    /* v12.8.0: Live lecture names wrap onto a second line instead of sliding under the time */
+    .lec-desc-chip {
+      display: block;
+      min-width: 0;
+      flex: 1 1 auto;
+      padding: 3px 10px;
+      border-radius: 10px;
+      line-height: 1.35;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    body.dark-mode .lec-desc-chip {
+      color: #cbd5e1 !important;
+    }
+    /* v12.8.0: pop-up messages wrap inside the screen and sit just above the bottom bars (never on top of them) */
+    #toast {
+      white-space: normal !important;
+      width: max-content;
+      max-width: calc(100vw - 32px);
+      line-height: 1.35;
+      text-align: left;
+      border-radius: 18px !important;
+      bottom: calc(max(8px, calc(env(safe-area-inset-bottom, 0px) - 12px)) + 74px) !important;
+    }
+    body:has(.ios-sub-pill:not(.hidden)) #toast {
+      bottom: calc(max(8px, calc(env(safe-area-inset-bottom, 0px) - 12px)) + 124px) !important;
+    }
+    #toast > button {
+      flex-shrink: 0;
+    }
+    @media (min-width: 640px) {
+      #toast, body:has(.ios-sub-pill:not(.hidden)) #toast { bottom: 1.5rem !important; }
+    }
+    /* v12.8.0: dark-mode spots that kept light-mode colours */
+    body.dark-mode .bg-blue-50\/40 {
+      background-color: rgba(59, 130, 246, 0.14) !important;
+    }
+    body.dark-mode .bg-emerald-50\/90 {
+      background-color: rgba(16, 185, 129, 0.16) !important;
+      border-color: rgba(52, 211, 153, 0.45) !important;
+    }
+    body.dark-mode button.bg-sky-400 {
+      color: #0b1526 !important;
     }
     /* dark-mode dock was still on the old 28px frost (an older rule won); match the clear light dock */
     body.dark-mode .ios-photos-pill.ios-dock,

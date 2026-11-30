@@ -246,6 +246,9 @@ button{background:transparent;cursor:pointer}
 .mb-1{margin-bottom:0.25rem}
 .min-w-0{min-width:0px}
 .min-w-\[138px\]{min-width:138px}
+.min-w-\[54px\]{min-width:54px}
+.align-top{vertical-align:top}
+.break-words{overflow-wrap:break-word}
 .ml-auto{margin-left:auto}
 .mr-1{margin-right:0.25rem}
 .mt-0\.5{margin-top:0.125rem}
@@ -2772,6 +2775,10 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
     #v10StatTipModal .tip-bullet-list {
       padding-left: 1.15rem;
     }
+    #v10StatTipModal .tip-bullet-list.is-single {
+      list-style: none;
+      padding-left: 0;
+    }
     #v10StatTipModal .tip-bullet-list li {
       font-size: 15px !important;
       line-height: 1.45 !important;
@@ -2811,6 +2818,50 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
     .coach-hero-card,
     .coach-sub-card {
       padding: 12px 14px !important;
+    }
+    /* v12.8.0: Live lecture names wrap onto a second line instead of sliding under the time */
+    .lec-desc-chip {
+      display: block;
+      min-width: 0;
+      flex: 1 1 auto;
+      padding: 3px 10px;
+      border-radius: 10px;
+      line-height: 1.35;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    body.dark-mode .lec-desc-chip {
+      color: #cbd5e1 !important;
+    }
+    /* v12.8.0: pop-up messages wrap inside the screen and sit just above the bottom bars (never on top of them) */
+    #toast {
+      white-space: normal !important;
+      width: max-content;
+      max-width: calc(100vw - 32px);
+      line-height: 1.35;
+      text-align: left;
+      border-radius: 18px !important;
+      bottom: calc(max(8px, calc(env(safe-area-inset-bottom, 0px) - 12px)) + 74px) !important;
+    }
+    body:has(.ios-sub-pill:not(.hidden)) #toast {
+      bottom: calc(max(8px, calc(env(safe-area-inset-bottom, 0px) - 12px)) + 124px) !important;
+    }
+    #toast > button {
+      flex-shrink: 0;
+    }
+    @media (min-width: 640px) {
+      #toast, body:has(.ios-sub-pill:not(.hidden)) #toast { bottom: 1.5rem !important; }
+    }
+    /* v12.8.0: dark-mode spots that kept light-mode colours */
+    body.dark-mode .bg-blue-50\/40 {
+      background-color: rgba(59, 130, 246, 0.14) !important;
+    }
+    body.dark-mode .bg-emerald-50\/90 {
+      background-color: rgba(16, 185, 129, 0.16) !important;
+      border-color: rgba(52, 211, 153, 0.45) !important;
+    }
+    body.dark-mode button.bg-sky-400 {
+      color: #0b1526 !important;
     }
     /* dark-mode dock was still on the old 28px frost (an older rule won); match the clear light dock */
     body.dark-mode .ios-photos-pill.ios-dock,
@@ -3025,7 +3076,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       <!-- PITCH REPORT BADGE (DISPLAY-ONLY RAW LIFE DATA: SLEEP · 7D AVG · YEST HRV) -->
       <div id="pitchReportBar" onclick="showStatTip('pitchReport')" class="hidden paper-card cursor-pointer rounded-2xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
         <div class="flex items-center gap-1.5 shrink-0">
-          <span class="font-broadcast text-[10px] font-semibold uppercase tracking-widest text-[#1d4ed8]">Pitch Report <span class="normal-case">ⓘ</span></span>
+          <span class="font-broadcast text-[10px] font-semibold uppercase tracking-widest text-[#1d4ed8]">Pitch Report&nbsp;<span class="normal-case">ⓘ</span></span>
           <span id="pitchReportStaleBadge" class="hidden rounded-full bg-amber-100 border border-amber-300 px-1.5 py-0.5 text-[9px] font-semibold text-amber-800">Stale</span>
         </div>
         <div id="pitchReportValues" class="text-[11px] font-semibold text-[#0b1526] tabular-nums truncate text-right min-w-0">—</div>
@@ -3124,7 +3175,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           <div class="p-3.5 space-y-3">
             <div class="flex items-center justify-between gap-3">
               <div class="min-w-0">
-                <div class="text-[10px] font-semibold uppercase tracking-widest text-sky-400">Performance Index <span class="normal-case">ⓘ</span></div>
+                <div class="text-[10px] font-semibold uppercase tracking-widest text-sky-400">Performance Index&nbsp;<span class="normal-case">ⓘ</span></div>
                 <div id="perfTierLabel" class="text-lg font-semibold tracking-wider tracking-wider text-white mt-0.5">—</div>
                 <div id="statsDaysBadge" class="text-[11px] text-slate-300 tabular-nums mt-0.5">0 days logged</div>
               </div>
@@ -3152,7 +3203,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         <div onclick="showStatTip('disciplineIndex')" class="paper-card cursor-pointer p-3.5 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <div class="min-w-0">
-              <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Discipline Index <span class="normal-case">ⓘ</span></div>
+              <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Discipline Index&nbsp;<span class="normal-case">ⓘ</span></div>
               <div id="diWindowSub" class="text-[10px] font-medium text-[#556070] tabular-nums mt-0.5">Rolling 28d study window</div>
             </div>
             <div class="flex items-baseline gap-1 shrink-0">
@@ -3182,7 +3233,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         <!-- Coach's Read -->
         <div class="paper-card p-3.5 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
-            <button type="button" onclick="showStatTip('coachRead')" class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] cursor-pointer text-left">Coach's Read <span class="normal-case">ⓘ</span></button>
+            <button type="button" onclick="showStatTip('coachRead')" class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] cursor-pointer text-left">Coach's Read&nbsp;<span class="normal-case">ⓘ</span></button>
             <span id="coachCountBadge" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] whitespace-nowrap">Live Insights</span>
           </div>
           <div id="coachReadList" class="space-y-2 text-xs text-[#334155] leading-snug"></div>
@@ -3192,7 +3243,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         <!-- Daily Signals (Display-Only Life Data: Sleep · Screen Time · Library Arrival) -->
         <div id="dailySignalsCard" onclick="showStatTip('dailySignals')" class="hidden paper-card cursor-pointer p-3.5 space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Daily Signals <span class="normal-case">ⓘ</span></div>
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Daily Signals&nbsp;<span class="normal-case">ⓘ</span></div>
             <span id="dailySignalsDateBadge" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums">—</span>
           </div>
           <div class="grid grid-cols-2 gap-2 text-center">
@@ -3511,7 +3562,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         <!-- Personal Experiment (Pre vs Post Study Change) -->
         <div id="experimentCard" class="paper-card p-3.5 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
-            <button type="button" onclick="showStatTip('experiment')" class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] cursor-pointer text-left">Personal Experiment <span class="normal-case">ⓘ</span></button>
+            <button type="button" onclick="showStatTip('experiment')" class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] cursor-pointer text-left">Personal Experiment&nbsp;<span class="normal-case">ⓘ</span></button>
             <button id="expToggleFormBtn" type="button" onclick="toggleExperimentForm()" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#1d4ed8] hover:bg-white transition">Start</button>
           </div>
           <div id="expStatusBody" class="text-xs text-[#556070]">No active experiment — test a routine tweak (e.g. earlier bedtime) over a 7–14d window.</div>
@@ -4342,6 +4393,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
     }
 
     function showToast(msg, withUndo) {
+      withUndo = withUndo === true; // only an explicit true shows Undo (a stray string like 'info' must never offer to undo a save)
       const t = document.getElementById('toast');
       if (!t) return;
       if (withUndo) {
@@ -5258,8 +5310,8 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           <text x="2" y="${(yZero + 3).toFixed(1)}" class="apple-chart-axis-txt">0h</text>
           <text x="2" y="${(padT + 8).toFixed(1)}" class="apple-chart-axis-txt">${Math.round(maxY)}h</text>
           <text x="${padL}" y="${H - 5}" class="apple-chart-axis-txt">${escapeHtml_(hist[0].label)}</text>
-          <text x="${(xOf(lastHIdx) - 10).toFixed(1)}" y="${H - 5}" class="apple-chart-axis-txt">Now</text>
-          ${fc.length ? `<text x="${(W - padR - 26).toFixed(1)}" y="${H - 5}" class="apple-chart-axis-txt">${escapeHtml_(fc[fc.length - 1].label)}</text>` : ''}
+          <text x="${xOf(lastHIdx).toFixed(1)}" y="${H - 5}" text-anchor="middle" class="apple-chart-axis-txt">Now</text>
+          ${fc.length ? `<text x="${(W - padR).toFixed(1)}" y="${H - 5}" text-anchor="end" class="apple-chart-axis-txt">${escapeHtml_(fc[fc.length - 1].label)}</text>` : ''}
         </svg>`;
       }
 
@@ -5330,7 +5382,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           <text x="1" y="${(y15 + 3).toFixed(1)}" class="apple-chart-axis-txt">1.5</text>
           <text x="1" y="${(y08 + 3).toFixed(1)}" class="apple-chart-axis-txt">0.8</text>
           <text x="${padL}" y="${H - 5}" class="apple-chart-axis-txt">${escapeHtml_(ser[0].label)}</text>
-          <text x="${(W - padR - 22).toFixed(1)}" y="${H - 5}" class="apple-chart-axis-txt">${escapeHtml_(ser[ser.length - 1].label)}</text>
+          <text x="${(W - padR).toFixed(1)}" y="${H - 5}" text-anchor="end" class="apple-chart-axis-txt">${escapeHtml_(ser[ser.length - 1].label)}</text>
         </svg>`;
       }
     }
@@ -5667,6 +5719,11 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       });
       const t = TIPS[key];
       if (!t) return;
+      openTipModal_(t);
+    }
+
+    // v12.8.0: one shared explainer popup for every ⓘ (stat tips and the Pace Check guardrail)
+    function openTipModal_(t) {
       let m = document.getElementById('v10StatTipModal');
       if (!m) {
         m = document.createElement('div');
@@ -5690,6 +5747,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       if (ul) {
         ul.innerHTML = '';
         const items = Array.isArray(t.bullets) ? t.bullets : (t.body ? [t.body] : []);
+        ul.classList.toggle('is-single', items.length === 1);
         items.forEach(line => {
           const li = document.createElement('li');
           const str = String(line || '');
@@ -5728,6 +5786,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         lbl.textContent = 'Advice: ';
         actEl.appendChild(lbl);
         actEl.appendChild(document.createTextNode(t.act || ''));
+        actEl.style.display = t.act ? '' : 'none';
       }
       m.classList.remove('hidden');
     }
@@ -5756,7 +5815,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         if (!tile.dataset.tipWired && tile.firstElementChild) {
           const ico = document.createElement('span');
           ico.className = 'normal-case';
-          ico.textContent = ' ⓘ';
+          ico.textContent = '\u00a0ⓘ';
           tile.firstElementChild.appendChild(ico);
           tile.dataset.tipWired = '1';
         }
@@ -5807,12 +5866,12 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         const mc = q.monteCarlo || {}, cf = q.counterfactuals || {};
         fs.innerHTML = `
           <div onclick="showStatTip('mc')" class="glass-sub cursor-pointer rounded-xl p-2.5 space-y-0.5">
-            <div class="text-[10px] font-bold uppercase tracking-wide text-[#556070] whitespace-nowrap">Monte Carlo (500) <span class="normal-case">ⓘ</span></div>
+            <div class="text-[10px] font-bold uppercase tracking-wide text-[#556070] whitespace-nowrap">Monte Carlo (500)\u00a0<span class="normal-case">ⓘ</span></div>
             <div class="font-bold text-[#0f172a] tabular-nums">P50: ${mc.p50Label || fmtIsoHuman(mc.p50ISO) || '—'} · ${mc.probByDeadlinePct || 0}% by ${dlShort}</div>
             <div class="text-[10px] text-[#475569]">P80 conservative: ${mc.p80Label || fmtIsoHuman(mc.p80ISO) || '—'}</div>
           </div>
           <div onclick="showStatTip('whatif')" class="glass-sub cursor-pointer rounded-xl p-2.5 space-y-0.5">
-            <div class="text-[10px] font-bold uppercase tracking-wide text-[#556070] whitespace-nowrap">What-If Levers <span class="normal-case">ⓘ</span></div>
+            <div class="text-[10px] font-bold uppercase tracking-wide text-[#556070] whitespace-nowrap">What-If Levers\u00a0<span class="normal-case">ⓘ</span></div>
             <div class="font-bold text-[#0f172a] tabular-nums">85% Weekend tgt → ${cf.fixedWkndDaysEarlier || 0}d earlier</div>
             <div class="text-[10px] text-[#475569]">50% bad-day floor: +${cf.halfDayFloorSavedHrs || 0}h saved</div>
           </div>`;
@@ -5828,16 +5887,16 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       if (spiB && q) {
         spiB.className = 'glass-sub cursor-pointer rounded-full px-2.5 py-0.5 font-broadcast text-[10px] font-semibold uppercase text-[#475569] tabular-nums';
         const v11 = (appState && appState.v1146) || {};
-        spiB.innerHTML = `Lec ${v11.lecSpi != null ? v11.lecSpi : q.spi} · Rev ${v11.revSpi != null ? v11.revSpi : '—'} <span class="normal-case">ⓘ</span>`;
+        spiB.innerHTML = `Lec ${v11.lecSpi != null ? v11.lecSpi : q.spi} · Rev ${v11.revSpi != null ? v11.revSpi : '—'}\u00a0<span class="normal-case">ⓘ</span>`;
         spiB.onclick = function() { showStatTip('spi'); };
       }
       if (qg && q) {
         const mk = q.markov || {}, bw = q.bayesianWknd || {}, ll = q.littlesLaw || {}, xm = q.xmr || {};
         qg.innerHTML = [
-          ['markov', 'MARKOV LONG-RUN HIT ⓘ', `${mk.longRunHitPct}%`, `Bounce-back ${mk.pBouncePct}%`],
-          ['bayes', `WEEKEND 90% RANGE (n=${bw.n}) ⓘ`, `${bw.low90Pct}%–${bw.high90Pct}%`, `${bw.hits}/${bw.n} hit · honest CI`],
-          ['littles', 'REVISION QUEUE WAIT ⓘ', ll.waitDays >= 99 ? '>30d' : `${ll.waitDays}d`, `${ll.revDebtHrs}h ÷ ${ll.avgDailyRevHrs}h/d`],
-          ['xmr', 'DOWNSIDE DAYS ⓘ', `${xm.underHalfCount || 0} under-half days`, `Downside dev ${xm.downsideDev}h`]
+          ['markov', 'MARKOV LONG-RUN HIT\u00a0ⓘ', `${mk.longRunHitPct}%`, `Bounce-back ${mk.pBouncePct}%`],
+          ['bayes', `WEEKEND 90% RANGE (n=${bw.n})\u00a0ⓘ`, `${bw.low90Pct}%–${bw.high90Pct}%`, `${bw.hits}/${bw.n} hit · honest CI`],
+          ['littles', 'REVISION QUEUE WAIT\u00a0ⓘ', ll.waitDays >= 99 ? '>30d' : `${ll.waitDays}d`, `${ll.revDebtHrs}h ÷ ${ll.avgDailyRevHrs}h/d`],
+          ['xmr', 'DOWNSIDE DAYS\u00a0ⓘ', `${xm.underHalfCount || 0} under-half days`, `Downside dev ${xm.downsideDev}h`]
         ].map(([tk, k, v, sub]) => `<div onclick="showStatTip('${tk}')" class="glass-sub cursor-pointer rounded-xl p-2.5"><div class="text-[10px] font-bold tracking-wider text-[#556070]">${k}</div><div class="text-sm font-bold text-[#0f172a] tabular-nums">${v}</div><div class="text-[10px] text-[#475569]">${sub}</div></div>`).join('');
       }
       wireDistQuantTooltips();
@@ -5989,12 +6048,12 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         const dot = r.isShort ? 'bg-red-500' : (r.badge === 'batting' ? 'bg-sky-500' : 'bg-emerald-500');
         return `
         <tr>
-          <td class="py-2 pr-1 font-medium text-[#0f172a] truncate">
+          <td class="py-2 pr-1 font-medium text-[#0f172a] whitespace-nowrap align-top">
             <span class="inline-block h-1.5 w-1.5 rounded-full ${dot} mr-1 align-middle"></span>${r.day}
           </td>
-          <td class="py-2 px-1 truncate ${r.isShort ? 'text-rose-700 font-medium' : 'text-[#556070]'}">${r.dismissal}</td>
-          <td class="py-2 pl-1 text-right font-medium text-[#334155] tabular-nums whitespace-nowrap">${hrsWhole}h</td>
-          <td class="py-2 pl-1 text-right font-semibold text-[#0b1526] tabular-nums whitespace-nowrap">${r.runs} <span class="text-[10px] font-normal text-[#556070]">(${r.balls})</span></td>
+          <td class="py-2 px-1 align-top leading-snug break-words ${r.isShort ? 'text-rose-700 font-medium' : 'text-[#556070]'}">${r.dismissal}</td>
+          <td class="py-2 pl-1 text-right font-medium text-[#334155] tabular-nums whitespace-nowrap align-top">${hrsWhole}h</td>
+          <td class="py-2 pl-1 text-right font-semibold text-[#0b1526] tabular-nums whitespace-nowrap align-top">${r.runs} <span class="text-[10px] font-normal text-[#556070]">(${r.balls})</span></td>
         </tr>`;
       }).join('');
       document.getElementById('fullScorecardFooter').innerHTML = `
@@ -6331,7 +6390,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           return `
           <div class="flex items-center justify-between gap-2 px-3 py-1.5 text-xs">
             <div class="flex items-center gap-2 min-w-0 flex-1">
-              <span class="inline-flex w-[54px] shrink-0 items-center justify-center rounded-full border border-white/85 bg-white/80 py-0.5 font-broadcast text-xs font-semibold text-[#0b1526] whitespace-nowrap">${shortLecCode(l.code)}</span>
+              <span class="inline-flex min-w-[54px] px-1.5 shrink-0 items-center justify-center rounded-full border border-white/85 bg-white/80 py-0.5 font-broadcast text-xs font-semibold text-[#0b1526] whitespace-nowrap">${shortLecCode(l.code)}</span>
               <span class="text-[11px] text-[#475569] line-clamp-2 leading-snug">${l.concepts || l.topic}</span>
             </div>
             <span class="shrink-0 font-semibold text-[#1d4ed8] tabular-nums whitespace-nowrap">${durLabel}</span>
@@ -6389,7 +6448,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         revListEl.innerHTML = revItems.map(it => `
             <div class="flex items-center justify-between gap-2 px-3 py-1.5 text-xs">
               <div class="flex items-center gap-2 min-w-0 flex-1">
-                <span class="inline-flex w-[54px] shrink-0 items-center justify-center rounded-full border border-amber-200/90 bg-white/85 py-0.5 font-broadcast text-xs font-semibold text-amber-800 whitespace-nowrap">${shortLecCode(it.l.code)}</span>
+                <span class="inline-flex min-w-[54px] px-1.5 shrink-0 items-center justify-center rounded-full border border-amber-200/90 bg-white/85 py-0.5 font-broadcast text-xs font-semibold text-amber-800 whitespace-nowrap">${shortLecCode(it.l.code)}</span>
                 <span class="text-[11px] text-[#475569] line-clamp-2 leading-snug">${it.l.concepts || it.l.topic}</span>
               </div>
               <span class="shrink-0 font-semibold text-amber-800 tabular-nums whitespace-nowrap">${it.mins}m</span>
@@ -7240,8 +7299,8 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
             return `
               <div class="flex items-center justify-between gap-2 px-3 py-1.5 text-xs ${rowCls}">
                 <div class="flex items-center gap-2 min-w-0 flex-1">
-                  <span class="inline-flex w-[54px] shrink-0 items-center justify-center rounded-full border border-white/85 bg-white/80 py-0.5 font-broadcast text-xs font-semibold whitespace-nowrap ${isDone ? 'text-emerald-800 line-through' : 'text-[#0b1526]'}">${shortLecCode(l.code)}</span>
-                  <span class="inline-flex items-center rounded-full border border-white/75 bg-white/65 px-2.5 py-0.5 text-[10px] font-medium text-[#475569] truncate">${desc}</span>
+                  <span class="inline-flex min-w-[54px] px-1.5 shrink-0 items-center justify-center rounded-full border border-white/85 bg-white/80 py-0.5 font-broadcast text-xs font-semibold whitespace-nowrap ${isDone ? 'text-emerald-800 line-through' : 'text-[#0b1526]'}">${shortLecCode(l.code)}</span>
+                  <span class="lec-desc-chip border border-white/75 bg-white/65 text-[10px] font-medium text-[#475569]">${desc}</span>
                 </div>
                 <span class="shrink-0 font-semibold text-[#334155] tabular-nums whitespace-nowrap">${fmtHM(segHrs)}</span>
               </div>
@@ -7266,8 +7325,8 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           return picked.map(item => `
             <div class="flex items-center justify-between gap-2 px-3 py-1.5 text-xs bg-amber-50/45">
               <div class="flex items-center gap-2 min-w-0 flex-1">
-                <span class="inline-flex w-[54px] shrink-0 items-center justify-center rounded-full border border-amber-200/90 bg-white/85 py-0.5 font-broadcast text-xs font-semibold text-amber-800 whitespace-nowrap">${shortLecCode(item.l.code)}</span>
-                <span class="inline-flex items-center rounded-full border border-white/75 bg-white/65 px-2.5 py-0.5 text-[10px] font-medium text-[#475569] truncate">${item.l.concepts || item.l.topic || 'Revise'}</span>
+                <span class="inline-flex min-w-[54px] px-1.5 shrink-0 items-center justify-center rounded-full border border-amber-200/90 bg-white/85 py-0.5 font-broadcast text-xs font-semibold text-amber-800 whitespace-nowrap">${shortLecCode(item.l.code)}</span>
+                <span class="lec-desc-chip border border-white/75 bg-white/65 text-[10px] font-medium text-[#475569]">${item.l.concepts || item.l.topic || 'Revise'}</span>
               </div>
               <span class="shrink-0 font-semibold text-amber-800 tabular-nums whitespace-nowrap">${fmtMinsHM(item.mins)}</span>
             </div>
@@ -9308,6 +9367,9 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
 
     window.showGuardrailInfo = function() {
       const info = window.__lastGuardrailInfo || { title: 'Pace Guardrail', body: 'Cap study on time to protect sleep and tomorrow\'s morning block.' };
+      // v12.8.0: open the readable explainer popup. The old fallback was a toast that passed 'info' as its
+      // second argument, which showToast reads as "show Undo", so an info tap offered to undo the last save.
+      if (typeof openTipModal_ === 'function') { openTipModal_({ title: info.title, bullets: [info.body] }); return; }
       const titleEl = document.getElementById('statTipTitle');
       const bodyEl = document.getElementById('statTipBody');
       const modalEl = document.getElementById('statTipModal');
@@ -9317,7 +9379,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         modalEl.classList.remove('hidden');
         return;
       }
-      if (typeof showToast === 'function') showToast(info.title + ': ' + info.body, 'info');
+      if (typeof showToast === 'function') showToast(info.title + ': ' + info.body);
     };
 
 

@@ -16,6 +16,7 @@
     }
 
     function showToast(msg, withUndo) {
+      withUndo = withUndo === true; // only an explicit true shows Undo (a stray string like 'info' must never offer to undo a save)
       const t = document.getElementById('toast');
       if (!t) return;
       if (withUndo) {
@@ -932,8 +933,8 @@
           <text x="2" y="${(yZero + 3).toFixed(1)}" class="apple-chart-axis-txt">0h</text>
           <text x="2" y="${(padT + 8).toFixed(1)}" class="apple-chart-axis-txt">${Math.round(maxY)}h</text>
           <text x="${padL}" y="${H - 5}" class="apple-chart-axis-txt">${escapeHtml_(hist[0].label)}</text>
-          <text x="${(xOf(lastHIdx) - 10).toFixed(1)}" y="${H - 5}" class="apple-chart-axis-txt">Now</text>
-          ${fc.length ? `<text x="${(W - padR - 26).toFixed(1)}" y="${H - 5}" class="apple-chart-axis-txt">${escapeHtml_(fc[fc.length - 1].label)}</text>` : ''}
+          <text x="${xOf(lastHIdx).toFixed(1)}" y="${H - 5}" text-anchor="middle" class="apple-chart-axis-txt">Now</text>
+          ${fc.length ? `<text x="${(W - padR).toFixed(1)}" y="${H - 5}" text-anchor="end" class="apple-chart-axis-txt">${escapeHtml_(fc[fc.length - 1].label)}</text>` : ''}
         </svg>`;
       }
 
@@ -1004,7 +1005,7 @@
           <text x="1" y="${(y15 + 3).toFixed(1)}" class="apple-chart-axis-txt">1.5</text>
           <text x="1" y="${(y08 + 3).toFixed(1)}" class="apple-chart-axis-txt">0.8</text>
           <text x="${padL}" y="${H - 5}" class="apple-chart-axis-txt">${escapeHtml_(ser[0].label)}</text>
-          <text x="${(W - padR - 22).toFixed(1)}" y="${H - 5}" class="apple-chart-axis-txt">${escapeHtml_(ser[ser.length - 1].label)}</text>
+          <text x="${(W - padR).toFixed(1)}" y="${H - 5}" text-anchor="end" class="apple-chart-axis-txt">${escapeHtml_(ser[ser.length - 1].label)}</text>
         </svg>`;
       }
     }
@@ -1341,6 +1342,11 @@
       });
       const t = TIPS[key];
       if (!t) return;
+      openTipModal_(t);
+    }
+
+    // v12.8.0: one shared explainer popup for every ⓘ (stat tips and the Pace Check guardrail)
+    function openTipModal_(t) {
       let m = document.getElementById('v10StatTipModal');
       if (!m) {
         m = document.createElement('div');
@@ -1364,6 +1370,7 @@
       if (ul) {
         ul.innerHTML = '';
         const items = Array.isArray(t.bullets) ? t.bullets : (t.body ? [t.body] : []);
+        ul.classList.toggle('is-single', items.length === 1);
         items.forEach(line => {
           const li = document.createElement('li');
           const str = String(line || '');
@@ -1402,6 +1409,7 @@
         lbl.textContent = 'Advice: ';
         actEl.appendChild(lbl);
         actEl.appendChild(document.createTextNode(t.act || ''));
+        actEl.style.display = t.act ? '' : 'none';
       }
       m.classList.remove('hidden');
     }
@@ -1430,7 +1438,7 @@
         if (!tile.dataset.tipWired && tile.firstElementChild) {
           const ico = document.createElement('span');
           ico.className = 'normal-case';
-          ico.textContent = ' ⓘ';
+          ico.textContent = '\u00a0ⓘ';
           tile.firstElementChild.appendChild(ico);
           tile.dataset.tipWired = '1';
         }
@@ -1481,12 +1489,12 @@
         const mc = q.monteCarlo || {}, cf = q.counterfactuals || {};
         fs.innerHTML = `
           <div onclick="showStatTip('mc')" class="glass-sub cursor-pointer rounded-xl p-2.5 space-y-0.5">
-            <div class="text-[10px] font-bold uppercase tracking-wide text-[#556070] whitespace-nowrap">Monte Carlo (500) <span class="normal-case">ⓘ</span></div>
+            <div class="text-[10px] font-bold uppercase tracking-wide text-[#556070] whitespace-nowrap">Monte Carlo (500)\u00a0<span class="normal-case">ⓘ</span></div>
             <div class="font-bold text-[#0f172a] tabular-nums">P50: ${mc.p50Label || fmtIsoHuman(mc.p50ISO) || '—'} · ${mc.probByDeadlinePct || 0}% by ${dlShort}</div>
             <div class="text-[10px] text-[#475569]">P80 conservative: ${mc.p80Label || fmtIsoHuman(mc.p80ISO) || '—'}</div>
           </div>
           <div onclick="showStatTip('whatif')" class="glass-sub cursor-pointer rounded-xl p-2.5 space-y-0.5">
-            <div class="text-[10px] font-bold uppercase tracking-wide text-[#556070] whitespace-nowrap">What-If Levers <span class="normal-case">ⓘ</span></div>
+            <div class="text-[10px] font-bold uppercase tracking-wide text-[#556070] whitespace-nowrap">What-If Levers\u00a0<span class="normal-case">ⓘ</span></div>
             <div class="font-bold text-[#0f172a] tabular-nums">85% Weekend tgt → ${cf.fixedWkndDaysEarlier || 0}d earlier</div>
             <div class="text-[10px] text-[#475569]">50% bad-day floor: +${cf.halfDayFloorSavedHrs || 0}h saved</div>
           </div>`;
@@ -1502,16 +1510,16 @@
       if (spiB && q) {
         spiB.className = 'glass-sub cursor-pointer rounded-full px-2.5 py-0.5 font-broadcast text-[10px] font-semibold uppercase text-[#475569] tabular-nums';
         const v11 = (appState && appState.v1146) || {};
-        spiB.innerHTML = `Lec ${v11.lecSpi != null ? v11.lecSpi : q.spi} · Rev ${v11.revSpi != null ? v11.revSpi : '—'} <span class="normal-case">ⓘ</span>`;
+        spiB.innerHTML = `Lec ${v11.lecSpi != null ? v11.lecSpi : q.spi} · Rev ${v11.revSpi != null ? v11.revSpi : '—'}\u00a0<span class="normal-case">ⓘ</span>`;
         spiB.onclick = function() { showStatTip('spi'); };
       }
       if (qg && q) {
         const mk = q.markov || {}, bw = q.bayesianWknd || {}, ll = q.littlesLaw || {}, xm = q.xmr || {};
         qg.innerHTML = [
-          ['markov', 'MARKOV LONG-RUN HIT ⓘ', `${mk.longRunHitPct}%`, `Bounce-back ${mk.pBouncePct}%`],
-          ['bayes', `WEEKEND 90% RANGE (n=${bw.n}) ⓘ`, `${bw.low90Pct}%–${bw.high90Pct}%`, `${bw.hits}/${bw.n} hit · honest CI`],
-          ['littles', 'REVISION QUEUE WAIT ⓘ', ll.waitDays >= 99 ? '>30d' : `${ll.waitDays}d`, `${ll.revDebtHrs}h ÷ ${ll.avgDailyRevHrs}h/d`],
-          ['xmr', 'DOWNSIDE DAYS ⓘ', `${xm.underHalfCount || 0} under-half days`, `Downside dev ${xm.downsideDev}h`]
+          ['markov', 'MARKOV LONG-RUN HIT\u00a0ⓘ', `${mk.longRunHitPct}%`, `Bounce-back ${mk.pBouncePct}%`],
+          ['bayes', `WEEKEND 90% RANGE (n=${bw.n})\u00a0ⓘ`, `${bw.low90Pct}%–${bw.high90Pct}%`, `${bw.hits}/${bw.n} hit · honest CI`],
+          ['littles', 'REVISION QUEUE WAIT\u00a0ⓘ', ll.waitDays >= 99 ? '>30d' : `${ll.waitDays}d`, `${ll.revDebtHrs}h ÷ ${ll.avgDailyRevHrs}h/d`],
+          ['xmr', 'DOWNSIDE DAYS\u00a0ⓘ', `${xm.underHalfCount || 0} under-half days`, `Downside dev ${xm.downsideDev}h`]
         ].map(([tk, k, v, sub]) => `<div onclick="showStatTip('${tk}')" class="glass-sub cursor-pointer rounded-xl p-2.5"><div class="text-[10px] font-bold tracking-wider text-[#556070]">${k}</div><div class="text-sm font-bold text-[#0f172a] tabular-nums">${v}</div><div class="text-[10px] text-[#475569]">${sub}</div></div>`).join('');
       }
       wireDistQuantTooltips();
@@ -1663,12 +1671,12 @@
         const dot = r.isShort ? 'bg-red-500' : (r.badge === 'batting' ? 'bg-sky-500' : 'bg-emerald-500');
         return `
         <tr>
-          <td class="py-2 pr-1 font-medium text-[#0f172a] truncate">
+          <td class="py-2 pr-1 font-medium text-[#0f172a] whitespace-nowrap align-top">
             <span class="inline-block h-1.5 w-1.5 rounded-full ${dot} mr-1 align-middle"></span>${r.day}
           </td>
-          <td class="py-2 px-1 truncate ${r.isShort ? 'text-rose-700 font-medium' : 'text-[#556070]'}">${r.dismissal}</td>
-          <td class="py-2 pl-1 text-right font-medium text-[#334155] tabular-nums whitespace-nowrap">${hrsWhole}h</td>
-          <td class="py-2 pl-1 text-right font-semibold text-[#0b1526] tabular-nums whitespace-nowrap">${r.runs} <span class="text-[10px] font-normal text-[#556070]">(${r.balls})</span></td>
+          <td class="py-2 px-1 align-top leading-snug break-words ${r.isShort ? 'text-rose-700 font-medium' : 'text-[#556070]'}">${r.dismissal}</td>
+          <td class="py-2 pl-1 text-right font-medium text-[#334155] tabular-nums whitespace-nowrap align-top">${hrsWhole}h</td>
+          <td class="py-2 pl-1 text-right font-semibold text-[#0b1526] tabular-nums whitespace-nowrap align-top">${r.runs} <span class="text-[10px] font-normal text-[#556070]">(${r.balls})</span></td>
         </tr>`;
       }).join('');
       document.getElementById('fullScorecardFooter').innerHTML = `
@@ -2005,7 +2013,7 @@
           return `
           <div class="flex items-center justify-between gap-2 px-3 py-1.5 text-xs">
             <div class="flex items-center gap-2 min-w-0 flex-1">
-              <span class="inline-flex w-[54px] shrink-0 items-center justify-center rounded-full border border-white/85 bg-white/80 py-0.5 font-broadcast text-xs font-semibold text-[#0b1526] whitespace-nowrap">${shortLecCode(l.code)}</span>
+              <span class="inline-flex min-w-[54px] px-1.5 shrink-0 items-center justify-center rounded-full border border-white/85 bg-white/80 py-0.5 font-broadcast text-xs font-semibold text-[#0b1526] whitespace-nowrap">${shortLecCode(l.code)}</span>
               <span class="text-[11px] text-[#475569] line-clamp-2 leading-snug">${l.concepts || l.topic}</span>
             </div>
             <span class="shrink-0 font-semibold text-[#1d4ed8] tabular-nums whitespace-nowrap">${durLabel}</span>
@@ -2063,7 +2071,7 @@
         revListEl.innerHTML = revItems.map(it => `
             <div class="flex items-center justify-between gap-2 px-3 py-1.5 text-xs">
               <div class="flex items-center gap-2 min-w-0 flex-1">
-                <span class="inline-flex w-[54px] shrink-0 items-center justify-center rounded-full border border-amber-200/90 bg-white/85 py-0.5 font-broadcast text-xs font-semibold text-amber-800 whitespace-nowrap">${shortLecCode(it.l.code)}</span>
+                <span class="inline-flex min-w-[54px] px-1.5 shrink-0 items-center justify-center rounded-full border border-amber-200/90 bg-white/85 py-0.5 font-broadcast text-xs font-semibold text-amber-800 whitespace-nowrap">${shortLecCode(it.l.code)}</span>
                 <span class="text-[11px] text-[#475569] line-clamp-2 leading-snug">${it.l.concepts || it.l.topic}</span>
               </div>
               <span class="shrink-0 font-semibold text-amber-800 tabular-nums whitespace-nowrap">${it.mins}m</span>
@@ -2914,8 +2922,8 @@
             return `
               <div class="flex items-center justify-between gap-2 px-3 py-1.5 text-xs ${rowCls}">
                 <div class="flex items-center gap-2 min-w-0 flex-1">
-                  <span class="inline-flex w-[54px] shrink-0 items-center justify-center rounded-full border border-white/85 bg-white/80 py-0.5 font-broadcast text-xs font-semibold whitespace-nowrap ${isDone ? 'text-emerald-800 line-through' : 'text-[#0b1526]'}">${shortLecCode(l.code)}</span>
-                  <span class="inline-flex items-center rounded-full border border-white/75 bg-white/65 px-2.5 py-0.5 text-[10px] font-medium text-[#475569] truncate">${desc}</span>
+                  <span class="inline-flex min-w-[54px] px-1.5 shrink-0 items-center justify-center rounded-full border border-white/85 bg-white/80 py-0.5 font-broadcast text-xs font-semibold whitespace-nowrap ${isDone ? 'text-emerald-800 line-through' : 'text-[#0b1526]'}">${shortLecCode(l.code)}</span>
+                  <span class="lec-desc-chip border border-white/75 bg-white/65 text-[10px] font-medium text-[#475569]">${desc}</span>
                 </div>
                 <span class="shrink-0 font-semibold text-[#334155] tabular-nums whitespace-nowrap">${fmtHM(segHrs)}</span>
               </div>
@@ -2940,8 +2948,8 @@
           return picked.map(item => `
             <div class="flex items-center justify-between gap-2 px-3 py-1.5 text-xs bg-amber-50/45">
               <div class="flex items-center gap-2 min-w-0 flex-1">
-                <span class="inline-flex w-[54px] shrink-0 items-center justify-center rounded-full border border-amber-200/90 bg-white/85 py-0.5 font-broadcast text-xs font-semibold text-amber-800 whitespace-nowrap">${shortLecCode(item.l.code)}</span>
-                <span class="inline-flex items-center rounded-full border border-white/75 bg-white/65 px-2.5 py-0.5 text-[10px] font-medium text-[#475569] truncate">${item.l.concepts || item.l.topic || 'Revise'}</span>
+                <span class="inline-flex min-w-[54px] px-1.5 shrink-0 items-center justify-center rounded-full border border-amber-200/90 bg-white/85 py-0.5 font-broadcast text-xs font-semibold text-amber-800 whitespace-nowrap">${shortLecCode(item.l.code)}</span>
+                <span class="lec-desc-chip border border-white/75 bg-white/65 text-[10px] font-medium text-[#475569]">${item.l.concepts || item.l.topic || 'Revise'}</span>
               </div>
               <span class="shrink-0 font-semibold text-amber-800 tabular-nums whitespace-nowrap">${fmtMinsHM(item.mins)}</span>
             </div>
@@ -4982,6 +4990,9 @@
 
     window.showGuardrailInfo = function() {
       const info = window.__lastGuardrailInfo || { title: 'Pace Guardrail', body: 'Cap study on time to protect sleep and tomorrow\'s morning block.' };
+      // v12.8.0: open the readable explainer popup. The old fallback was a toast that passed 'info' as its
+      // second argument, which showToast reads as "show Undo", so an info tap offered to undo the last save.
+      if (typeof openTipModal_ === 'function') { openTipModal_({ title: info.title, bullets: [info.body] }); return; }
       const titleEl = document.getElementById('statTipTitle');
       const bodyEl = document.getElementById('statTipBody');
       const modalEl = document.getElementById('statTipModal');
@@ -4991,7 +5002,7 @@
         modalEl.classList.remove('hidden');
         return;
       }
-      if (typeof showToast === 'function') showToast(info.title + ': ' + info.body, 'info');
+      if (typeof showToast === 'function') showToast(info.title + ': ' + info.body);
     };
 
 
