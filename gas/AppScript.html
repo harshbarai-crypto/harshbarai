@@ -1276,14 +1276,14 @@
         perfIndex: {
           title: `Performance Index (${st.perfScore || 0})`,
           bullets: [
-            `Lectures (${pb.lec || 0}/35) & Schedule (${pb.sched || 0}/25)\nDaily watched hours vs target, and how far ahead or behind plan you are overall.`,
+            `Daily (${pb.lec || 0}/35) & Schedule (${pb.sched || 0}/25)\nEach day's lectures + revision vs that day's target, and how far ahead or behind the lecture plan you are.`,
             `Revision (${pb.rev || 0}/20)\nTracks whether your 3:1 revision pace keeps up with watched lectures.`,
             `NMT (${pb.nmt || 0}/20)\nNever Miss Twice: rewards bouncing back with a green day right after any short day.`,
             `Status (${perfStatusText_(st.perfTier)})\n"Late" = how far your likely finish of everything is past ${goalShortLabel_()}. "Behind plan" on Stats is different: hours behind the sheet's day-by-day plan.`
           ],
           act: (function() {
             const ratios = [
-              { r: (pb.lec || 0) / 35, tip: "Hit today's lecture target first to lift Lectures (/35)." },
+              { r: (pb.lec || 0) / 35, tip: "Hit today's full target (lectures + revision) to lift Daily (/35)." },
               { r: (pb.sched || 0) / 25, tip: 'Trim backlog hours with Backlog Clearer to lift Schedule (/25).' },
               { r: (pb.rev || 0) / 20, tip: 'Clear your oldest unrevised lectures to lift Revision (/20).' },
               { r: (pb.nmt || 0) / 20, tip: 'Protect a green day right after any miss to lift Never Miss Twice (/20).' }
@@ -1297,7 +1297,7 @@
           bullets: [
             `Consistency (${(di.ptsC || 0).toFixed(1)}/40)\nRolling ${di.n || 0}-day Gini (${di.gini || 0}). Rewards steady daily study, excluding off, sick, and test days.`,
             `No-Cram (${(di.ptsD || 0).toFixed(1)}/35)\nSurge share is ${Math.round((di.surgeShare || 0) * 100)}%. Penalizes binge days that lead to crashes.`,
-            `Lagging (${(di.ptsL || 0).toFixed(1)}/25)\n${di.daysInBacklog || 0} days spent more than 0.5h behind (longest streak ${di.maxBacklogRun || 0}d).`
+            `Lagging (${(di.ptsL || 0).toFixed(1)}/25)\n${di.daysInBacklog || 0} days spent more than 0.5h behind plan on lectures + revision (longest streak ${di.maxBacklogRun || 0}d).`
           ],
           act: 'Hit daily targets steadily without binge-and-crash swings to raise this score.'
         },
@@ -1305,8 +1305,8 @@
           title: 'Form (Last 6 Days, Today, Tomorrow)',
           bullets: [
             'One dot per day\nThe 6 days before today, today, and tomorrow.',
-            'Green or red\nGreen = 90%+ of lecture target (test days count as green). Red = short.',
-            'Hollow\nNot played yet, or a planned day off.'
+            'Green or red\nGreen = 90%+ of the day\'s target, lectures + revision together (test days count as green). Red = short.',
+            'Hollow\nNot played yet, a planned day off, or a day with no target.'
           ],
           act: 'Never miss twice: follow any red dot immediately with a green one.'
         },
@@ -1386,7 +1386,7 @@
         hitRate: {
           title: `Hit Rate (${st.hitRatePct || 0}%) & Streak`,
           bullets: [
-            `What it counts\nShare of past study days where you cleared at least 90% of your daily lecture target.`,
+            `What it counts\nShare of past study days where you cleared at least 90% of that day's target, lectures + revision together.`,
             `Current streak\n${st.streak || 0}d (best so far: ${st.maxStreak || 0}d).`,
             `Weekday target\n${pc.wdLec}h/day baseline.`
           ],
@@ -1395,7 +1395,7 @@
         trend7d: {
           title: `7-Day Trend (${Number(st.trend7d || 0) >= 0 ? '+' : ''}${Number(st.trend7d || 0).toFixed(1)}h)`,
           bullets: [
-            'What it compares\nYour average daily hours over the last 7 study days vs the 7 study days before them.',
+            'What it compares\nYour average daily hours (lectures + revision) over the last 7 study days vs the 7 study days before them.',
             'Reading it\nPositive = pace is speeding up. Negative = the recent week cooled off.',
             'Why it helps\nAn early drift warning before backlog builds.'
           ],
@@ -1404,7 +1404,7 @@
         bestLow: {
           title: `Best / Low Day (${st.bestDayHrs || 0}h / ${st.minDayHrs || 0}h)`,
           bullets: [
-            `Best vs low\nHighest study day (${st.bestDayHrs || 0}h) vs lowest logged study day (${st.minDayHrs || 0}h).`,
+            `Best vs low\nHighest study day (${st.bestDayHrs || 0}h) vs lowest logged study day (${st.minDayHrs || 0}h), lectures + revision.`,
             'The gap\nShows the distance between your peak ceiling and your rough-day floor.',
             'Why it matters\nNarrowing that gap makes your finish date predictable.'
           ],
@@ -1432,7 +1432,7 @@
         zeroDays: {
           title: `Zero Days (${st.zeroDayRate || 0}% Crash Rate)`,
           bullets: [
-            'What it counts\nShare of scheduled study days (excluding planned trips and rain days) where lectures dropped to 0h.',
+            'What it counts\nShare of scheduled study days (excluding planned trips and rain days) where lectures + revision dropped to 0h.',
             'The cost\nZero days break streaks and create multi-day backlog drag.',
             'Easy fix\nEven 1 short lecture or 1h revision keeps momentum alive.'
           ],
@@ -1441,7 +1441,7 @@
         wkndShare: {
           title: `Weekend Share (${st.weekendSharePct || 0}% of Total)`,
           bullets: [
-            `What it counts\nShare of all watched lecture hours done on Saturdays and Sundays.`,
+            `What it counts\nShare of all lecture + revision hours done on Saturdays and Sundays.`,
             `Weekend targets\nWeekends carry heavy plan targets (${pc.satLec}h Sat / ${pc.sunLec}h Sun).`,
             'Why it matters\nA low weekend share flags where the biggest backlog leaks happen.'
           ],
@@ -1463,7 +1463,7 @@
             'Higher consistency means reliable daily execution instead of binge-and-crash swings.',
             'Feeds directly into your Discipline Index.'
           ],
-          act: `Steady ${pc.wdLec}–${pc.sunLec}h days beat alternating between huge surges and near-zero days.`
+          act: `Steady ${Math.round(((pc.wdLec || 0) + (pc.wdRev || 0)) * 100) / 100}–${Math.round(((pc.satLec || 0) + (pc.satRev || 0)) * 100) / 100}h days (lectures + revision) beat alternating between huge surges and near-zero days.`
         },
         iqr: {
           title: `IQR Middle-50% Spread (${Number(ovSt.iqr || 0).toFixed(1)}h)`,
@@ -1931,7 +1931,7 @@
       const perfTile = (k, v, max, cls) => `<div class="glass-sub mini-tile rounded-xl px-1 pt-2 pb-2.5" data-v="${Number(v) || 0}" data-max="${max}"><div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">${k}</div><div class="font-broadcast text-sm font-semibold ${cls} tabular-nums mt-0.5">${v != null ? v : 0}/${max}</div></div>`;
       const perfStrip = document.getElementById('perfPtsStrip');
       perfStrip.innerHTML =
-        perfTile('Lectures', pb.lec, 35, 'text-[#1d4ed8]') +
+        perfTile('Daily', pb.lec, 35, 'text-[#1d4ed8]') +
         perfTile('Schedule', pb.sched, 25, 'text-emerald-800') +
         perfTile('Revision', pb.rev, 20, 'text-amber-800') +
         perfTile('NMT', pb.nmt, 20, 'text-[#0b1526]');
@@ -2018,21 +2018,24 @@
         : `Left this week: ${wkRem.toFixed(1)}h lec · ${wkRevRem.toFixed(1)}h rev`;
 
       // Last 7 Study Days (Green >= 90% hit)
-      // v12.8.5: stacked bars: lectures (colored by the 90% lecture rule, same as Form dots) + revision on top.
-      // The number on top is the day's total; the dashed line stays the lecture target (pace math is lectures-only).
+      // v12.8.8: same rule as Form dots: lectures + revision vs the day's lectures + revision target (dashed line).
+      // Stacked bars: lectures + revision on top; the total on top turns green/red so revision-only days show their result too.
       const s7 = st.last7Days || [];
-      const maxH = Math.max(6, ...s7.map(x => Math.max((x.hrs || 0) + (x.revHrs || 0), x.target || 0)));
+      const maxH = Math.max(6, ...s7.map(x => Math.max((x.hrs || 0) + (x.revHrs || 0), (x.target || 0) + (x.revTarget || 0))));
       document.getElementById('statSparkline').innerHTML = s7.length ? s7.map(d => {
         const lecH = d.hrs || 0, revH = d.revHrs || 0, totH = Math.round((lecH + revH) * 10) / 10;
         const hPct = Math.max(0, Math.min(100, ((lecH / maxH) * 100)));
         const rPct = Math.max(0, Math.min(100 - hPct, ((revH / maxH) * 100)));
-        const tDef = getPlanConfig().wdLec || 4;
-        const tPct = Math.max(0, Math.min(100, Math.round(((d.target || tDef) / maxH) * 100)));
-        const hit = (d.target || tDef) > 0 ? (lecH / (d.target || tDef)) >= 0.9 : true;
+        const pcS = getPlanConfig();
+        const tDef = (pcS.wdLec || 4) + (pcS.wdRev || 0);
+        const totT = ((d.target || 0) + (d.revTarget || 0)) || tDef;
+        const tPct = Math.max(0, Math.min(100, Math.round((totT / maxH) * 100)));
+        const hit = totT > 0 ? ((lecH + revH) / totT) >= 0.9 : true;
         const barCls = d.isToday ? 'glass-bar-blue' : (hit ? 'glass-bar-green' : 'bg-gradient-to-t from-rose-500/80 to-rose-300/90');
+        const totCls = d.isToday ? 'text-[#334155]' : (hit ? 'text-emerald-800' : 'text-rose-700');
         return `
           <div class="flex flex-col items-center justify-end h-full gap-1">
-            <span class="text-[9px] font-semibold text-[#334155] tabular-nums leading-none">${totH}h</span>
+            <span class="text-[9px] font-semibold ${totCls} tabular-nums leading-none">${totH}h</span>
             <div class="relative w-full flex-1 flex flex-col justify-end">
               ${rPct > 0 ? `<div class="bar-grow w-full seg-rev ${hPct > 0 ? '' : 'rounded-t-lg'} rounded-t-lg" style="height: ${rPct.toFixed(1)}%"></div>` : ''}
               ${hPct > 0 ? `<div class="bar-grow w-full ${rPct > 0 ? '' : 'rounded-t-lg'} ${barCls}" style="height: ${hPct.toFixed(1)}%"></div>` : ''}
@@ -2115,10 +2118,10 @@
         : 'No misses yet';
 
       const csEl = document.getElementById('wlChapSpeed');
-      const cp = Number(st.chapPaceHrs || 0), op = Number(st.overall.avg || 0);
+      const cp = Number(st.chapPaceHrs || 0), op = Number(st.lecAvgHrs != null ? st.lecAvgHrs : (st.overall.avg || 0)); // v12.8.8: lectures vs lectures
       csEl.textContent = cp > 0 ? `${cp.toFixed(1)}h/d` : '—';
       csEl.className = `font-broadcast text-base font-semibold tabular-nums mt-0.5 ${cp >= op - 0.2 ? 'text-emerald-800' : 'text-rose-700'}`;
-      document.getElementById('wlChapSub').textContent = `vs ${op.toFixed(1)}h overall`;
+      document.getElementById('wlChapSub').textContent = `vs ${op.toFixed(1)}h lec avg`;
 
       // Leak by Weekday
       const hmWin = document.getElementById('dowHeatmapWindow');
@@ -2143,7 +2146,7 @@
       document.getElementById('statCombinedEffBadge').textContent = `Combined ${st.combinedEffPct || 0}%`;
       const hlItems = [
         { lbl: 'Library (<3h weekdays)', hrs: hl.lib || 0, cls: 'bg-[#1d63dc]' },
-        { lbl: `Office / Home (3h–${pcLive.wdLec}h)`, hrs: hl.offHome || 0, cls: 'bg-sky-400' },
+        { lbl: `Office / Home (3h–${Math.round(((pcLive.wdLec || 0) + (pcLive.wdRev || 0)) * 100) / 100}h)`, hrs: hl.offHome || 0, cls: 'bg-sky-400' },
         { lbl: 'Weekends', hrs: hl.wknd || 0, cls: 'bg-rose-500' }
       ];
       document.getElementById('hoursLostBars').innerHTML = hl.total > 0.05 ? hlItems.map(it => {
@@ -3025,7 +3028,7 @@
         pill.textContent = 'DONE ✓';
         pill.className = 'hidden';
         mainEl.textContent = dayMode === 'recovery'
-          ? `Recovery target complete ✓ · Sleep by ${sleepPlanLbl_('recoveryMin')}`
+          ? `Recovery done ✓ · still a short day on the scorecard · Sleep by ${sleepPlanLbl_('recoveryMin')}`
           : (banner ? `Target hit ✓ · ${banner.title}` : 'All done for today ✓');
         if (banner && banner.sub && actionRow && subEl) {
           applyBannerTone(banner.tone);

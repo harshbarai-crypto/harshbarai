@@ -1,5 +1,5 @@
 /**
-- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.8.7)
+- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.8.8)
 - Bound to: AFM Daily Plan (1x) Google Sheet
  */
 
@@ -48,7 +48,7 @@ const PHASE_WEIGHTS = {
 };
 
 const CONFIG = {
-  VERSION: '12.8.7',
+  VERSION: '12.8.8',
   SUBJECT_ID: ACTIVE_SUBJECT.id,
   ACTIVE_PHASE: 'R1_LECTURES',
   DEADLINE_ISO: ACTIVE_SUBJECT.goal.deadlineISO,        // lectures finish line (Summary "Hard deadline")
@@ -1555,8 +1555,10 @@ function computeMatch_(facts, todayISO) {
         // v12.8.6: no new fall of wicket once all 10 are down
         if (matchWickets > wkBeforeU) fow.push(matchWickets + '-' + Math.max(0, Math.round((d.cumHrs - liveMatch.startHrs) * 6)) + ' (' + d.dayShort + ', unlogged)');
       } else {
-        const pctDay = d.lecTargetHrs > 0 ? Math.round((d.creditedWatchedHrs / d.lecTargetHrs) * 100) : 100;
-        if (pctDay >= 115) { badge = '6s 1'; dismissal = 'not out (' + pctDay + '%)'; }
+        const totT = dayTotTgtHrs_(d);
+        const pctDay = totT > 0 ? Math.round((dayTotCreditHrs_(d) / totT) * 100) : 100;
+        if (totT <= 0) { badge = 'rest'; dismissal = 'rest (no target)'; }
+        else if (pctDay >= 115) { badge = '6s 1'; dismissal = 'not out (' + pctDay + '%)'; }
         else if (pctDay >= CONFIG.HIT_THRESHOLD_PCT) { badge = pctDay >= 100 ? '4s 1' : 'safe'; dismissal = 'not out (' + pctDay + '%)'; }
         else {
           wicketsDay = pctDay >= 65 ? 1 : 2;
@@ -1579,12 +1581,19 @@ function computeMatch_(facts, todayISO) {
   const weekBalls = weekSlice.map(function(d) {
     if (d.iso > todayISO || (d.iso === todayISO && !d.done) || d.isDayOff) return { label: d.dayShort, status: 'pending' };
     if (d.testHrs > 0) return { label: d.dayShort, status: 'hit' };
-    const pctD = d.lecTargetHrs > 0 ? (d.scoreWatchedHrs / d.lecTargetHrs) * 100 : 100;
+    const pctD = dayTotPct_(d);
+    if (pctD === null) return { label: d.dayShort, status: 'pending' }; // no target = rest day, never a free hit
     return { label: d.dayShort, status: pctD < CONFIG.HIT_THRESHOLD_PCT ? 'short' : 'hit' };
   });
 
   return { liveChapterIdx: liveChapterIdx, liveMatch: liveMatch, wins: wins, matchInnings: matchInnings, fow: fow, matchWickets: matchWickets, matchOversDec: matchOversDec, weekBalls: weekBalls };
 }
+
+// v12.8.8: one rule for judging a day = lectures + revision done vs lectures + revision target
+function dayTotTgtHrs_(d) { return Math.max(0, Number(d.lecTargetHrs) || 0) + Math.max(0, Number(d.revTargetHrs) || 0); }
+function dayTotCreditHrs_(d) { return Math.max(0, Number(d.creditedWatchedHrs) || 0) + Math.max(0, Number(d.revDoneHrs) || 0); }
+function dayTotScoreHrs_(d) { return Math.max(0, Number(d.scoreWatchedHrs) || 0) + Math.max(0, Number(d.revDoneHrs) || 0); }
+function dayTotPct_(d) { const t = dayTotTgtHrs_(d); return t > 0 ? (dayTotScoreHrs_(d) / t) * 100 : null; }
 
 function calcStats_(arr) {
   if (!arr.length) return { n: 0, avg: 0, median: 0, mode: 0, sd: 0, variance: 0, cv: 0, q1: 0, iqr: 0, min: 0, max: 0 };
@@ -1619,6 +1628,7 @@ function computeStats_(facts, matchResult, todayISO, planConfig) {
     Sun: { n: 0, lA: 0, lT: 0, rA: 0, rT: 0 }
   };
   const last7 = [];
+  const lecVals = [];
   let chapHrsSum = 0, chapDaysCnt = 0;
 
   for (let i = 0; i < dailyRows.length; i++) {
@@ -1639,27 +1649,30 @@ function computeStats_(facts, matchResult, todayISO, planConfig) {
       continue;
     }
 
-    const h = Math.max(0, d.creditedWatchedHrs);
-    const sH = Math.max(0, d.scoreWatchedHrs);
+    const h = Math.max(0, d.creditedWatchedHrs);          // lectures (syllabus position, chapter pace)
     const tL = d.lecTargetHrs || 0;
-    const pct = tL > 0 ? Math.min(100, (sH / tL) * 100) : 100;
-    const rawPct = tL > 0 ? (sH / tL) * 100 : 100;
-    const isHit = tL > 0 ? rawPct >= CONFIG.HIT_THRESHOLD_PCT : true;
-    const isUnderHalf = tL > 0 && (d.dataTrust === 'unlogged' || (d.dataTrust === 'estimated' && rawPct < CONFIG.HIT_THRESHOLD_PCT) || rawPct < CONFIG.COLLAPSE_THRESHOLD_PCT);
+    const hT = dayTotCreditHrs_(d);                        // v12.8.8: lectures + revision
+    const sT = dayTotScoreHrs_(d);
+    const tT = dayTotTgtHrs_(d);
+    if (tT <= 0) continue;                                 // rest day: not a hit, not a miss
+    const pct = Math.min(100, (sT / tT) * 100);
+    const rawPct = (sT / tT) * 100;
+    const isHit = rawPct >= CONFIG.HIT_THRESHOLD_PCT;
+    const isUnderHalf = d.dataTrust === 'unlogged' || (d.dataTrust === 'estimated' && rawPct < CONFIG.HIT_THRESHOLD_PCT) || rawPct < CONFIG.COLLAPSE_THRESHOLD_PCT;
 
-    allVals.push(h); targetVals.push(tL);
-    evalList.push({ iso: d.iso, h: h, sH: sH, tL: tL, pct: pct, rawPct: rawPct, isHit: isHit, isUnderHalf: isUnderHalf, rH: rH, dataTrust: d.dataTrust });
+    allVals.push(hT); targetVals.push(tL); lecVals.push(h);
+    evalList.push({ iso: d.iso, h: hT, sH: sT, tL: tT, pct: pct, rawPct: rawPct, isHit: isHit, isUnderHalf: isUnderHalf, rH: rH, dataTrust: d.dataTrust });
     combAct += h + rH; combTgt += tL + tR;
 
     if (dowMap[dKey]) { dowMap[dKey].n++; dowMap[dKey].lA += h; dowMap[dKey].lT += tL; dowMap[dKey].rA += rH; dowMap[dKey].rT += tR; }
-    if (d.dayType === 'sat') { satVals.push(h); satAct += h; satTgt += tL; totSat.push(h + rH); }
-    else if (d.dayType === 'sun') { sunVals.push(h); sunAct += h; sunTgt += tL; totSun.push(h + rH); }
-    else { wdVals.push(h); wdAct += h; wdTgt += tL; totWd.push(h + rH); }
+    if (d.dayType === 'sat') { satVals.push(hT); satAct += hT; satTgt += tT; totSat.push(h + rH); }
+    else if (d.dayType === 'sun') { sunVals.push(hT); sunAct += hT; sunTgt += tT; totSun.push(h + rH); }
+    else { wdVals.push(hT); wdAct += hT; wdTgt += tT; totWd.push(h + rH); }
     totAll.push(h + rH);
 
     if (d.cumHrs > liveMatch.startHrs) { chapHrsSum += h; chapDaysCnt++; }
 
-    if (tL > 0) {
+    {
       evalDays++;
       if (prevWasMiss) { bounceOpps++; if (isHit) bounceHits++; }
       if (isHit) {
@@ -1668,9 +1681,9 @@ function computeStats_(facts, matchResult, todayISO, planConfig) {
       } else {
         curStreak = 0; curMissStreak++; if (curMissStreak > maxMissStreak) maxMissStreak = curMissStreak;
         prevWasMiss = true;
-        const shortH = Math.max(0, tL - h);
+        const shortH = Math.max(0, tT - hT);
         if (d.dayType === 'sat' || d.dayType === 'sun') lossWknd += shortH;
-        else { const libMiss = Math.max(0, Math.min(3.0, tL) - h); lossLib += libMiss; lossOffHome += Math.max(0, shortH - libMiss); }
+        else { const libMiss = Math.max(0, Math.min(3.0, tT) - hT); lossLib += libMiss; lossOffHome += Math.max(0, shortH - libMiss); }
       }
       if (isUnderHalf) underHalfPcts.push(rawPct);
     }
@@ -1731,7 +1744,8 @@ function computeStats_(facts, matchResult, todayISO, planConfig) {
   for (let i = evalList.length - 1; i >= 0; i--) { if (evalList[i].rH > 0.05) break; noRevRunDays++; }
   const bounceBackPct = bounceOpps > 0 ? Math.round((bounceHits / bounceOpps) * 100) : 100;
   const badDayDepthPct = underHalfPcts.length ? Math.round(underHalfPcts.reduce(function(s, v) { return s + v; }, 0) / underHalfPcts.length) : 0;
-  const chapPaceHrs = chapDaysCnt > 0 ? Math.round((chapHrsSum / chapDaysCnt) * 10) / 10 : ovStats.avg;
+  const lecOvStats = calcStats_(lecVals);
+  const chapPaceHrs = chapDaysCnt > 0 ? Math.round((chapHrsSum / chapDaysCnt) * 10) / 10 : lecOvStats.avg;
   const combinedEffPct = combTgt > 0 ? Math.round((combAct / combTgt) * 100) : 0;
 
   // v12.8.6: one goal for every card: main lectures by deadlineISO + 3:1 revision by revDeadlineISO, today included
@@ -1772,7 +1786,7 @@ function computeStats_(facts, matchResult, todayISO, planConfig) {
     recentFormPct: recentFormPct, daysBehind: daysBehind, badDayDepthPct: badDayDepthPct,
     bounceBackPct: bounceBackPct, bounceHits: bounceHits, bounceOpps: bounceOpps,
     oldestUnrevCode: oldestUnrevCode, oldestUnrevDays: oldestUnrevDays, noRevRunDays: noRevRunDays,
-    chapPaceHrs: chapPaceHrs, combinedEffPct: combinedEffPct,
+    chapPaceHrs: chapPaceHrs, lecAvgHrs: Math.round(lecOvStats.avg * 10) / 10, combinedEffPct: combinedEffPct,
     hoursLost: { lib: Math.round(lossLib * 10) / 10, offHome: Math.round(lossOffHome * 10) / 10, wknd: Math.round(lossWknd * 10) / 10, total: Math.round((lossLib + lossOffHome + lossWknd) * 10) / 10 },
     dowHeatmap: dowHeatmap, sharpe: studySharpe,
     eff: { weekday: wdTgt > 0 ? Math.round((wdAct / wdTgt) * 100) : 0, sat: satTgt > 0 ? Math.round((satAct / satTgt) * 100) : 0, sun: sunTgt > 0 ? Math.round((sunAct / sunTgt) * 100) : 0 },
@@ -1883,22 +1897,23 @@ function computeQuantStats_(facts, studyStats, todayISO, planConfig) {
   const todayRevRes = (!todayRowQ || todayClosed) ? 0 : Math.max(0, (todayRowQ.revTargetHrs || 0) - (todayRowQ.revDoneHrs || 0));
   const tcpiPct = goal.planCapHrs > 0 ? Math.round(((lecLeft + revLeft) / goal.planCapHrs) * 100) : ((lecLeft + revLeft) > 0.01 ? 999 : 0);
 
-  const hrsArr = evalRows.map(function(d) { return d.creditedWatchedHrs; });
+  const hrsArr = evalRows.map(function(d) { return dayTotCreditHrs_(d); });
   const meanH = hrsArr.length ? hrsArr.reduce(function(s, v) { return s + v; }, 0) / hrsArr.length : 0;
   let mrSum = 0; for (let i = 1; i < hrsArr.length; i++) mrSum += Math.abs(hrsArr[i] - hrsArr[i - 1]);
   const avgMR = hrsArr.length > 1 ? mrSum / (hrsArr.length - 1) : 0;
   const xmrUcl = Math.round((meanH + 2.66 * avgMR) * 10) / 10;
   const xmrLcl = Math.round(Math.max(0, meanH - 2.66 * avgMR) * 10) / 10;
-  const belowLclCount = evalRows.filter(function(d) { return d.creditedWatchedHrs < xmrLcl; }).length;
-  const underHalfCount = evalRows.filter(function(d) { return (d.lecTargetHrs || 0) > 0 && d.creditedWatchedHrs < d.lecTargetHrs * 0.5; }).length;
+  const belowLclCount = evalRows.filter(function(d) { return dayTotCreditHrs_(d) < xmrLcl; }).length;
+  const underHalfCount = evalRows.filter(function(d) { return dayTotTgtHrs_(d) > 0 && dayTotCreditHrs_(d) < dayTotTgtHrs_(d) * 0.5; }).length;
 
   let ddSq = 0;
-  evalRows.forEach(function(d) { const sf = Math.max(0, (d.lecTargetHrs || 0) - d.creditedWatchedHrs); ddSq += sf * sf; });
+  evalRows.forEach(function(d) { const sf = Math.max(0, dayTotTgtHrs_(d) - dayTotCreditHrs_(d)); ddSq += sf * sf; });
   const downsideDev = evalRows.length ? Math.round(Math.sqrt(ddSq / evalRows.length) * 100) / 100 : 0;
 
   let hh = 0, hm = 0, mh = 0, mm = 0;
-  for (let i = 1; i < evalRows.length; i++) {
-    const pH = evalRows[i - 1].pct >= CONFIG.HIT_THRESHOLD_PCT, cH = evalRows[i].pct >= CONFIG.HIT_THRESHOLD_PCT;
+  const mkRows = evalRows.filter(function(d) { return dayTotPct_(d) !== null; });
+  for (let i = 1; i < mkRows.length; i++) {
+    const pH = dayTotPct_(mkRows[i - 1]) >= CONFIG.HIT_THRESHOLD_PCT, cH = dayTotPct_(mkRows[i]) >= CONFIG.HIT_THRESHOLD_PCT;
     if (pH && cH) hh++; else if (pH && !cH) hm++; else if (!pH && cH) mh++; else mm++;
   }
   const pStayHit = (hh + hm) > 0 ? hh / (hh + hm) : 0.7;
@@ -1920,10 +1935,12 @@ function computeQuantStats_(facts, studyStats, todayISO, planConfig) {
 
   // fixedDay(iso) -> {l, r} or null: lets the what-if pin chosen days to their planned hours
   function runSims_(seed, fixedDay) {
-    const rng = mulberry32_(seed);
+    // v12.8.8: one random stream per run, so a change in one run can't reshuffle every run after it (odds no longer wobble)
+    let rng = null;
     const lecOffs = [], allOffs = [];
     let hitLec = 0, hitAll = 0, hitGoal = 0;
     for (let s = 0; s < N_SIM; s++) {
+      rng = mulberry32_((seed + Math.imul(s + 1, 2654435761)) >>> 0);
       let lr = lecLeft, rr = revLeft, dayOff = startDayOff, lecDone = lr <= 0.01 ? -1 : null, allDone = null;
       while (dayOff < MAX_DAYS) {
         const iso = addDaysISO_(todayISO, dayOff);
@@ -2021,7 +2038,7 @@ function computeQuantStats_(facts, studyStats, todayISO, planConfig) {
   });
 
   let halfDayFloorSavedHrs = 0;
-  evalRows.forEach(function(d) { const floor = (d.lecTargetHrs || 0) * 0.5; if (d.creditedWatchedHrs < floor) halfDayFloorSavedHrs += (floor - d.creditedWatchedHrs); });
+  evalRows.forEach(function(d) { const floor = dayTotTgtHrs_(d) * 0.5; const act = dayTotCreditHrs_(d); if (act < floor) halfDayFloorSavedHrs += (floor - act); });
   // Counterfactual: your real weekday average (lectures + revision), weekends at 85% of plan; finish of everything
   const wdMean = wdPool.length ? (wdPool.reduce(function(s, v) { return s + v.l + v.r; }, 0) / wdPool.length) : (fbWd.l + fbWd.r);
   const fixedSat = ((Number(pc.satLec) || 0) + (Number(pc.satRev) || 0)) * 0.85;
@@ -2042,8 +2059,8 @@ function computeQuantStats_(facts, studyStats, todayISO, planConfig) {
   const fixedWkndDaysEarlier = p50ISO ? Math.max(0, diffDaysISO_(fixedWkndISO, p50ISO)) : 0;
 
   // Weekend hit rate: Beta(1+hits, 1+misses) with exact 5% / 95% quantiles (not mean ± 1.645 sd)
-  const wkndEval = realPastRows.filter(function(d) { return d.dayType !== 'wd'; });
-  const wkndHits = wkndEval.filter(function(d) { return d.pct >= CONFIG.HIT_THRESHOLD_PCT; }).length;
+  const wkndEval = realPastRows.filter(function(d) { return d.dayType !== 'wd' && dayTotPct_(d) !== null; });
+  const wkndHits = wkndEval.filter(function(d) { return dayTotPct_(d) >= CONFIG.HIT_THRESHOLD_PCT; }).length;
   const wkndN = wkndEval.length;
   const alpha = 1 + wkndHits, beta = 1 + (wkndN - wkndHits);
   const bayesMean = alpha / (alpha + beta);
@@ -2493,15 +2510,18 @@ function computeCoach_(facts, studyStats, quant, lifeData, guardrails, v1146) {
   }
 
   // P4. Surge Cap / Boom-Bust — Napoleon / Hannibal
-  if (todayObj && !todayObj.isDayOff && todayObj.lecTargetHrs > 0 && todayObj.watchedHrs >= todayObj.lecTargetHrs + CONFIG.SURGE_CAP_HRS) {
+  // v12.8.8: surge = lectures + revision over the day's lectures + revision target
+  const surgeDoneH = todayObj ? (Number(todayObj.watchedHrs || 0) + Number(todayObj.revDoneHrs || 0)) : 0;
+  const surgeTgtH = todayObj ? dayTotTgtHrs_(todayObj) : 0;
+  if (todayObj && !todayObj.isDayOff && surgeTgtH > 0 && surgeDoneH >= surgeTgtH + CONFIG.SURGE_CAP_HRS) {
     const msg = 'The moment of greatest peril is the moment of victory. Bank the surplus and shut down at ' + capLbl + ' instead of crashing tomorrow.';
     cards.push({
-      id: 'surge_cap', trigger: 'todayWatchedHrs >= target + 2h', priority: 2.2,
+      id: 'surge_cap', trigger: 'today lectures + revision >= target + 2h', priority: 2.2,
       severity: 'HIGH', tag: 'Surge Cap', commander: 'Napoleon', sleepOverride: sleepOverride,
-      number: todayObj.watchedHrs.toFixed(1) + 'h logged today · ' + mtbfDays + 'd crash cycle',
+      number: surgeDoneH.toFixed(1) + 'h logged today · ' + mtbfDays + 'd crash cycle',
       copy: msg, tapeLine: msg,
-      rawMath: '+' + (todayObj.watchedHrs - todayObj.lecTargetHrs).toFixed(1) + 'h over target · EWMA ACWR ' + acwrVal.toFixed(2) + ' · MTBF ' + mtbfDays + 'd.',
-      why: 'Over target by ' + (todayObj.watchedHrs - todayObj.lecTargetHrs).toFixed(1) + 'h (EWMA ACWR ' + acwrVal.toFixed(2) + ').',
+      rawMath: '+' + (surgeDoneH - surgeTgtH).toFixed(1) + 'h over target (lectures + revision) · EWMA ACWR ' + acwrVal.toFixed(2) + ' · MTBF ' + mtbfDays + 'd.',
+      why: 'Over target by ' + (surgeDoneH - surgeTgtH).toFixed(1) + 'h (EWMA ACWR ' + acwrVal.toFixed(2) + ').',
       action: 'Hard Call: Bank the surplus and shut down at ' + capLbl + '.'
     });
   } else if (g.boomBust && g.boomBust.active) {
@@ -2519,7 +2539,7 @@ function computeCoach_(facts, studyStats, quant, lifeData, guardrails, v1146) {
 
   // P5. Late Weekday New 100% (post-Cipla mental fatigue, NOT sleep redline) — Goggins
   const isWeekday = todayObj ? (todayObj.dayShort !== 'Sat' && todayObj.dayShort !== 'Sun') : false;
-  const todayLoggedHrs = todayObj ? (Number(todayObj.watchedHrs || 0) + Number(todayObj.revActualHrs || 0)) : 0;
+  const todayLoggedHrs = todayObj ? (Number(todayObj.watchedHrs || 0) + Number(todayObj.revDoneHrs || 0)) : 0;
   if (isWeekday && todayObj && !todayObj.isDayOff && !sleepOverride && istHour >= 20 && todayLoggedHrs <= 0.1) {
     const msg = 'We\'re either getting better or we\'re getting worse. Full target is gone tonight, so do 45 clean minutes on ' + nextCode + ' and sleep by ' + capLbl + '.';
     cards.push({
@@ -2641,7 +2661,7 @@ function computeDisciplineIndex_(facts, todayISO) {
     if (d.iso > todayISO) return false;
     if (d.iso === todayISO && !d.logged && !d.done) return false;
     if (d.isDayOff || d.testHrs > 0 || d.dataTrust === 'error') return false;
-    if (!d.lecTargetHrs || d.lecTargetHrs <= 0) return false;
+    if (dayTotTgtHrs_(d) <= 0) return false;
     return true;
   });
   const win = eligible.slice(-28);
@@ -2660,8 +2680,8 @@ function computeDisciplineIndex_(facts, todayISO) {
   let sumU = 0;
   for (let i = 0; i < n; i++) {
     const d = win[i];
-    const actual = d.logged ? Math.max(0, Number(d.watchedHrs) || 0) : 0;
-    const rt = d.lecTargetHrs > 0 ? (actual / d.lecTargetHrs) : 0;
+    const actual = d.logged ? Math.max(0, Number(d.watchedHrs) || 0) + Math.max(0, Number(d.revDoneHrs) || 0) : 0;
+    const rt = dayTotTgtHrs_(d) > 0 ? (actual / dayTotTgtHrs_(d)) : 0;
     const ut = Math.min(1, Math.max(0, rt));
     u.push(ut);
     sumU += ut;
@@ -2689,8 +2709,8 @@ function computeDisciplineIndex_(facts, todayISO) {
   let ewmaAct = 0;
   for (let i = 0; i < n; i++) {
     const d = win[i];
-    const actual = d.logged ? Math.max(0, Number(d.watchedHrs) || 0) : 0;
-    const surge = Math.max(0, actual - d.lecTargetHrs);
+    const actual = d.logged ? Math.max(0, Number(d.watchedHrs) || 0) + Math.max(0, Number(d.revDoneHrs) || 0) : 0;
+    const surge = Math.max(0, actual - dayTotTgtHrs_(d));
     if (i === 0) {
       ewmaSurge = surge;
       ewmaAct = actual;
@@ -2703,14 +2723,29 @@ function computeDisciplineIndex_(facts, todayISO) {
   const D = ewmaAct > 1e-9 ? Math.max(0, Math.min(1, 1 - surgeShare)) : 0;
 
   // Lagging (L, wt 25, duration underwater): 1 - 0.5*(days_in_backlog / N) - 0.5*(R_max / N), backlog > 0.5h
+  // v12.8.8: backlog = lectures behind plan + revision behind plan (revision planned to date minus revision done to date)
+  const revBehindByIso = {};
+  (function() {
+    const rows = (facts.dailyRows || []).filter(function(r) { return r.iso <= todayISO; });
+    let perDay = 0, firstRev = -1;
+    rows.forEach(function(r, i) { perDay += Math.max(0, r.revDoneHrs || 0); if (firstRev < 0 && r.revTill) firstRev = i; });
+    const baseline = Math.max(0, (facts.revDoneHrs || 0) - perDay); // revision before the first "Revised till" log
+    let cumT = 0, cumD = 0;
+    rows.forEach(function(r, i) {
+      if (!r.isDayOff) cumT += Math.max(0, r.revTargetHrs || 0);
+      cumD += Math.max(0, r.revDoneHrs || 0) + (i === Math.max(0, firstRev) ? baseline : 0);
+      revBehindByIso[r.iso] = Math.max(0, cumT - cumD);
+    });
+  })();
   let daysInBacklog = 0;
   let curRun = 0;
   let maxRun = 0;
   for (let i = 0; i < n; i++) {
     const d = win[i];
-    const backlogHrs = (d.aheadHrs !== null && d.aheadHrs !== undefined)
+    const lecBehind = (d.aheadHrs !== null && d.aheadHrs !== undefined)
       ? Math.max(0, -d.aheadHrs)
       : Math.max(0, (d.planPos || 0) - (d.cumHrs || 0));
+    const backlogHrs = lecBehind + (revBehindByIso[d.iso] || 0);
     if (backlogHrs > 0.5) {
       daysInBacklog++;
       curRun++;
@@ -2776,10 +2811,10 @@ function computeExperiment_(facts, exp, todayISO) {
   const summarize = function(rows) {
     const n = rows.length;
     if (!n) return { n: 0, meanHrs: 0, sd: 0, hitPct: 0, revDays: 0, meanRevHrs: 0 };
-    const vals = rows.map(function(d) { return d.creditedWatchedHrs; });
+    const vals = rows.map(function(d) { return dayTotCreditHrs_(d); });
     const mean = vals.reduce(function(s, v) { return s + v; }, 0) / n;
     const varSum = n > 1 ? vals.reduce(function(s, v) { return s + Math.pow(v - mean, 2); }, 0) / (n - 1) : 0;
-    const hits = rows.filter(function(d) { return d.pct >= CONFIG.HIT_THRESHOLD_PCT; }).length;
+    const hits = rows.filter(function(d) { return (dayTotPct_(d) || 0) >= CONFIG.HIT_THRESHOLD_PCT; }).length;
     const revDays = rows.filter(function(d) { return (d.revDoneHrs || 0) > 0.01; }).length;
     const meanRevHrs = rows.reduce(function(s, d) { return s + (d.revDoneHrs || 0); }, 0) / n;
     return {
