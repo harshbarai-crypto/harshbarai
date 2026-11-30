@@ -2835,4 +2835,28 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       backdrop-filter: blur(16px) saturate(150%) !important;
     }
 
+    /* v12.8.4: Index cards — score, meaning colors (iOS system colors), progress line in each box */
+    .ring-score { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; line-height: 1; }
+    .index-ring { overflow: visible; transition: filter 0.4s ease; }
+    .tone-red { color: #d70015 !important; }
+    .tone-orange { color: #c93400 !important; }
+    .tone-green { color: #248a3d !important; }
+    .tone-blue { color: #0040dd !important; }
+    .tone-grey { color: #556070 !important; }
+    body.dark-mode .tone-red { color: #ff6961 !important; }
+    body.dark-mode .tone-orange { color: #ffb340 !important; }
+    body.dark-mode .tone-green { color: #30d158 !important; }
+    body.dark-mode .tone-blue { color: #409cff !important; }
+    body.dark-mode .tone-grey { color: #94a3b8 !important; }
+    .mini-tile { position: relative; overflow: hidden; }
+    .mini-bar { position: absolute; left: 10px; right: 10px; bottom: 4px; height: 3px; border-radius: 9999px; background: rgba(100, 116, 139, 0.16); overflow: hidden; pointer-events: none; }
+    .mini-bar > span { display: block; height: 100%; width: 0; border-radius: 9999px; transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+    body.dark-mode .mini-bar { background: rgba(255, 255, 255, 0.12); }
+
+    /* v12.8.4: Apple Health data missing for 2+ days */
+    .health-miss-banner { border-radius: 14px; padding: 8px 12px; font-size: 11px; line-height: 1.4; font-weight: 500; color: #9a3412; background: rgba(255, 149, 0, 0.12); border: 0.5px solid rgba(255, 149, 0, 0.45); }
+    .health-miss-banner strong { display: block; font-weight: 700; font-size: 12px; color: #c2410c; }
+    body.dark-mode .health-miss-banner { color: #fdba74; background: rgba(255, 159, 10, 0.14); border-color: rgba(255, 159, 10, 0.4); }
+    body.dark-mode .health-miss-banner strong { color: #ffb340; }
+
 </style>

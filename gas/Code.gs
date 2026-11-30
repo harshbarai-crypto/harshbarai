@@ -1,5 +1,5 @@
 /**
-- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.8.3)
+- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.8.4)
 - Bound to: AFM Daily Plan (1x) Google Sheet
  */
 
@@ -44,7 +44,7 @@ const PHASE_WEIGHTS = {
 };
 
 const CONFIG = {
-  VERSION: '12.8.3',
+  VERSION: '12.8.4',
   SUBJECT_ID: ACTIVE_SUBJECT.id,
   ACTIVE_PHASE: 'R1_LECTURES',
   DEADLINE_ISO: '2027-01-05',
@@ -2092,20 +2092,32 @@ function computeV1146Analytics_(facts, studyStats, quant, lifeData, todayISO) {
   const tdLife = (lifeData && lifeData.today) ? lifeData.today : null;
   const dailyLife = (lifeData && Array.isArray(lifeData.recent)) ? lifeData.recent : ((lifeData && Array.isArray(lifeData.daily)) ? lifeData.daily : []);
   let sleepDebt7dHrs = null;
-  const sleepNights = dailyLife.filter(function(x) { return x && x.sleepMin != null && isFinite(Number(x.sleepMin)); }).slice(-7);
+  // v12.8.4: only nights from the last 7 calendar days count (old nights no longer pad the debt)
+  const sleepFromISO = todayISO ? addDaysISO_(todayISO, -6) : '';
+  const sleepNights = dailyLife.filter(function(x) { return x && x.sleepMin != null && isFinite(Number(x.sleepMin)) && (!sleepFromISO || !x.date || x.date >= sleepFromISO); }).slice(-7);
   if (sleepNights.length >= 2) {
     const debtMin = sleepNights.reduce(function(s, x) { return s + Math.max(0, 360 - Number(x.sleepMin)); }, 0);
     sleepDebt7dHrs = Math.round((debtMin / 60) * 10) / 10;
   }
   let wakeMin = (tdLife && tdLife.wakeMin != null && isFinite(Number(tdLife.wakeMin))) ? Number(tdLife.wakeMin) : null;
   let wakeLabel = (tdLife && tdLife.wakeLabel) ? String(tdLife.wakeLabel) : '';
+  let wakeIsYesterday = false;
+  let lastWakeISO = wakeMin !== null ? todayISO : '';
+  // v12.8.4: fall back to yesterday's wake only. An older wake (e.g. 3 days ago) is never shown as today's
+  // and never feeds Crash Risk or Coach; the app shows "No wake log since <date>" instead.
+  const wakeYestISO = todayISO ? addDaysISO_(todayISO, -1) : '';
   if (wakeMin === null && dailyLife.length) {
     for (let i = dailyLife.length - 1; i >= 0; i--) {
-      if (dailyLife[i] && dailyLife[i].wakeMin != null && isFinite(Number(dailyLife[i].wakeMin))) {
-        wakeMin = Number(dailyLife[i].wakeMin);
-        wakeLabel = dailyLife[i].wakeLabel || formatGuardrailClock_(wakeMin);
-        break;
+      const it = dailyLife[i];
+      if (!it || it.wakeMin == null || !isFinite(Number(it.wakeMin))) continue;
+      if (todayISO && it.date && it.date > todayISO) continue;
+      lastWakeISO = it.date || '';
+      if (!wakeYestISO || !it.date || it.date >= wakeYestISO) {
+        wakeMin = Number(it.wakeMin);
+        wakeLabel = it.wakeLabel || formatGuardrailClock_(wakeMin);
+        wakeIsYesterday = !!(it.date && todayISO && it.date < todayISO);
       }
+      break;
     }
   }
   const todayObj = facts && facts.todayObj;
@@ -2166,6 +2178,8 @@ function computeV1146Analytics_(facts, studyStats, quant, lifeData, todayISO) {
     isTodaySunday: isTodaySunday,
     wakeMin: wakeMin,
     wakeLabel: wakeLabel,
+    wakeIsYesterday: wakeIsYesterday,
+    lastWakeISO: lastWakeISO,
     wakeAfter730: wakeAfter730 === 1,
     sleepDebt7dHrs: sleepDebt7dHrs,
     sleepNightsLogged: sleepNights.length,
@@ -2252,7 +2266,7 @@ function computeCoach_(facts, studyStats, quant, lifeData, guardrails, v1146) {
     // P1c. Sleep Supply-Line Breaker (7d sleep debt >= 5h or wake > 7:30 AM) — Goggins / Napoleon
     const hasSunTrap = sunN >= 2 && sunMisses >= 2 && sunMedPct < 50;
     const debtPart = v.sleepDebt7dHrs != null ? (v.sleepDebt7dHrs + 'h sleep debt') : 'sleep debt';
-    const wakePart = v.wakeLabel ? ('woke ' + v.wakeLabel) : 'late wake';
+    const wakePart = v.wakeLabel ? ('woke ' + v.wakeLabel + (v.wakeIsYesterday ? ' yesterday' : '')) : 'late wake';
     const numLine = hasSunTrap
       ? (sunHits + '/' + sunN + ' Sundays · ' + wakePart + ' · ' + debtPart)
       : (wakePart.charAt(0).toUpperCase() + wakePart.slice(1) + ' · ' + debtPart);
@@ -3197,6 +3211,8 @@ function sanitizePublicAppState_(state) {
   out.v1146.crashRiskPct = null;
   out.v1146.wakeMin = null;
   out.v1146.wakeLabel = '';
+  out.v1146.wakeIsYesterday = null;
+  out.v1146.lastWakeISO = '';
   out.v1146.wakeAfter730 = null;
   out.v1146.sleepDebt7dHrs = null;
   out.v1146.sleepNightsLogged = null;

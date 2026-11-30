@@ -2870,6 +2870,30 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       backdrop-filter: blur(16px) saturate(150%) !important;
     }
 
+    /* v12.8.4: Index cards — score, meaning colors (iOS system colors), progress line in each box */
+    .ring-score { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; line-height: 1; }
+    .index-ring { overflow: visible; transition: filter 0.4s ease; }
+    .tone-red { color: #d70015 !important; }
+    .tone-orange { color: #c93400 !important; }
+    .tone-green { color: #248a3d !important; }
+    .tone-blue { color: #0040dd !important; }
+    .tone-grey { color: #556070 !important; }
+    body.dark-mode .tone-red { color: #ff6961 !important; }
+    body.dark-mode .tone-orange { color: #ffb340 !important; }
+    body.dark-mode .tone-green { color: #30d158 !important; }
+    body.dark-mode .tone-blue { color: #409cff !important; }
+    body.dark-mode .tone-grey { color: #94a3b8 !important; }
+    .mini-tile { position: relative; overflow: hidden; }
+    .mini-bar { position: absolute; left: 10px; right: 10px; bottom: 4px; height: 3px; border-radius: 9999px; background: rgba(100, 116, 139, 0.16); overflow: hidden; pointer-events: none; }
+    .mini-bar > span { display: block; height: 100%; width: 0; border-radius: 9999px; transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+    body.dark-mode .mini-bar { background: rgba(255, 255, 255, 0.12); }
+
+    /* v12.8.4: Apple Health data missing for 2+ days */
+    .health-miss-banner { border-radius: 14px; padding: 8px 12px; font-size: 11px; line-height: 1.4; font-weight: 500; color: #9a3412; background: rgba(255, 149, 0, 0.12); border: 0.5px solid rgba(255, 149, 0, 0.45); }
+    .health-miss-banner strong { display: block; font-weight: 700; font-size: 12px; color: #c2410c; }
+    body.dark-mode .health-miss-banner { color: #fdba74; background: rgba(255, 159, 10, 0.14); border-color: rgba(255, 159, 10, 0.4); }
+    body.dark-mode .health-miss-banner strong { color: #ffb340; }
+
 </style>
   <style>
     /* v12.6.6: one solid top bar. The header itself covers the status-bar area, so there is no gap or grey stripe. */
@@ -3081,6 +3105,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         </div>
         <div id="pitchReportValues" class="text-[11px] font-semibold text-[#0b1526] tabular-nums truncate text-right min-w-0">—</div>
       </div>
+      <div id="healthMissLive" class="hidden health-miss-banner"></div>
 
       <!-- PLAN & TARGETS FOR TODAY (MERGED WITH PACE CHECK & LIVE TINT) -->
       <div id="liveClockCard" class="paper-card rounded-2xl p-3 space-y-2.5 transition-colors duration-300">
@@ -3179,18 +3204,18 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
               <div id="statsDaysBadge" class="text-[10px] font-medium text-[#556070] tabular-nums mt-0.5">0 days logged</div>
             </div>
             <div class="relative h-16 w-16 shrink-0 flex items-center justify-center">
-              <svg aria-hidden="true" class="h-16 w-16 -rotate-90" viewBox="0 0 64 64">
+              <svg id="perfRingSvg" aria-hidden="true" class="h-16 w-16 -rotate-90 index-ring" viewBox="0 0 64 64">
                 <defs>
                   <linearGradient id="perfRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                     <stop offset="0%" stop-color="#0ea5e9"/>
                     <stop offset="100%" stop-color="#10b981"/>
                   </linearGradient>
                 </defs>
-                <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(100,116,139,0.18)" stroke-width="5.5"/>
-                <circle id="perfRingCircle" cx="32" cy="32" r="26" fill="none" stroke="url(#perfRingGrad)" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="163.36" style="transition: stroke-dashoffset 0.75s cubic-bezier(0.22, 1, 0.36, 1);"/>
+                <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(100,116,139,0.18)" stroke-width="6.5"/>
+                <circle id="perfRingCircle" cx="32" cy="32" r="26" fill="none" stroke="url(#perfRingGrad)" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="163.36" style="transition: stroke-dashoffset 0.75s cubic-bezier(0.22, 1, 0.36, 1);"/>
               </svg>
               <div class="absolute inset-0 flex items-center justify-center leading-none">
-                <span id="perfScoreBig" class="text-xl font-semibold text-[#0b1526] tabular-nums">0</span>
+                <span id="perfScoreBig" class="ring-score text-[#0b1526] tabular-nums">0</span>
               </div>
             </div>
           </div>
@@ -3207,33 +3232,33 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
             </div>
             <!-- v12.8.2: score ring, same build as the Performance Index ring -->
             <div class="relative h-16 w-16 shrink-0 flex items-center justify-center">
-              <svg aria-hidden="true" class="h-16 w-16 -rotate-90" viewBox="0 0 64 64">
+              <svg id="diRingSvg" aria-hidden="true" class="h-16 w-16 -rotate-90 index-ring" viewBox="0 0 64 64">
                 <defs>
                   <linearGradient id="diRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                     <stop offset="0%" stop-color="#2563eb"/>
                     <stop offset="100%" stop-color="#38bdf8"/>
                   </linearGradient>
                 </defs>
-                <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(100,116,139,0.18)" stroke-width="5.5"/>
-                <circle id="diRingCircle" cx="32" cy="32" r="26" fill="none" stroke="url(#diRingGrad)" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="163.36" style="transition: stroke-dashoffset 0.75s cubic-bezier(0.22, 1, 0.36, 1);"/>
+                <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(100,116,139,0.18)" stroke-width="6.5"/>
+                <circle id="diRingCircle" cx="32" cy="32" r="26" fill="none" stroke="url(#diRingGrad)" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="163.36" style="transition: stroke-dashoffset 0.75s cubic-bezier(0.22, 1, 0.36, 1);"/>
               </svg>
               <div class="absolute inset-0 flex items-center justify-center leading-none">
-                <span id="diScoreBig" class="text-xl font-semibold text-[#0b1526] tabular-nums">—</span>
+                <span id="diScoreBig" class="ring-score text-[#0b1526] tabular-nums">—</span>
               </div>
             </div>
           </div>
           <div class="grid grid-cols-3 gap-2 text-center">
-            <div class="glass-sub rounded-xl px-2 py-2">
+            <div class="glass-sub mini-tile rounded-xl px-2 pt-2 pb-2.5">
               <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Consistency</div>
               <div id="diPtsC" class="font-broadcast text-sm font-semibold text-[#1d4ed8] tabular-nums mt-0.5">—</div>
               <div id="diSubC" class="text-[9px] text-[#556070] tabular-nums">of 40</div>
             </div>
-            <div class="glass-sub rounded-xl px-2 py-2">
+            <div class="glass-sub mini-tile rounded-xl px-2 pt-2 pb-2.5">
               <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">No-Cram</div>
               <div id="diPtsD" class="font-broadcast text-sm font-semibold text-emerald-800 tabular-nums mt-0.5">—</div>
               <div id="diSubD" class="text-[9px] text-[#556070] tabular-nums">of 35</div>
             </div>
-            <div class="glass-sub rounded-xl px-2 py-2">
+            <div class="glass-sub mini-tile rounded-xl px-2 pt-2 pb-2.5">
               <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Lagging</div>
               <div id="diPtsL" class="font-broadcast text-sm font-semibold text-amber-800 tabular-nums mt-0.5">—</div>
               <div id="diSubL" class="text-[9px] text-[#556070] tabular-nums">of 25</div>
@@ -3257,6 +3282,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
             <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Daily Signals&nbsp;<span class="normal-case">ⓘ</span></div>
             <span id="dailySignalsDateBadge" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums">—</span>
           </div>
+          <div id="healthMissSig" class="hidden health-miss-banner"></div>
           <div class="grid grid-cols-2 gap-2 text-center">
             <div class="glass-sub rounded-xl px-2 py-2">
               <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Sleep &amp; 7d Debt</div>
@@ -4781,6 +4807,62 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       return splitDots_(s).map(escapeHtml_).join('<br>');
     }
 
+    // v12.8.4: Index cards. Colors carry meaning (iOS system colors): green = good, blue = steady,
+    // orange = at risk, red = off pace / weak spot.
+    const INDEX_TONES_ = {
+      green:  { a: '#34c759', b: '#30d158', glow: 'rgba(52,199,89,0.38)' },
+      blue:   { a: '#007aff', b: '#5ac8fa', glow: 'rgba(0,122,255,0.34)' },
+      orange: { a: '#ff9500', b: '#ffb340', glow: 'rgba(255,149,0,0.38)' },
+      red:    { a: '#ff3b30', b: '#ff6961', glow: 'rgba(255,59,48,0.36)' },
+      grey:   { a: '#94a3b8', b: '#cbd5e1', glow: 'rgba(0,0,0,0)' }
+    };
+
+    function paintIndexRing_(svgId, gradId, tone) {
+      const t = INDEX_TONES_[tone] || INDEX_TONES_.grey;
+      const stops = document.querySelectorAll(`#${gradId} stop`);
+      if (stops[0]) stops[0].setAttribute('stop-color', t.a);
+      if (stops[1]) stops[1].setAttribute('stop-color', t.b);
+      const svg = document.getElementById(svgId);
+      if (svg) svg.style.filter = tone === 'grey' ? 'none' : `drop-shadow(0 0 4px ${t.glow})`;
+    }
+
+    function toneForFrac_(f) {
+      return f < 0.5 ? 'red' : (f < 0.75 ? 'orange' : 'green');
+    }
+
+    function setMiniBar_(tile, value, max) {
+      if (!tile) return;
+      tile.classList.add('mini-tile');
+      let bar = tile.querySelector(':scope > .mini-bar');
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.className = 'mini-bar';
+        bar.setAttribute('aria-hidden', 'true');
+        bar.appendChild(document.createElement('span'));
+        tile.appendChild(bar);
+      }
+      const f = max > 0 ? Math.max(0, Math.min(1, (Number(value) || 0) / max)) : 0;
+      const fill = bar.firstElementChild;
+      fill.style.width = (f * 100).toFixed(1) + '%';
+      fill.style.background = INDEX_TONES_[toneForFrac_(f)].a;
+    }
+
+    // "OFF PACE · 14d LATE" -> "Off Pace · 14d late"; "AT RISK · 2d LATE" -> "At Risk · 2d late"
+    function perfStatusText_(raw) {
+      const parts = splitDots_(String(raw || 'BUILDING'));
+      const titleCase = x => x.replace(/\b[A-Z]{2,}\b/g, w => w.charAt(0) + w.slice(1).toLowerCase());
+      const lowerCase = x => x.replace(/\b[A-Z]{2,}\b/g, w => w.toLowerCase());
+      return parts.map((p, i) => i === 0 ? titleCase(p) : lowerCase(p)).join(' · ');
+    }
+
+    function perfStatusTone_(raw) {
+      const u = String(raw || '').toUpperCase();
+      if (u.indexOf('AHEAD') === 0 || u.indexOf('ON TRACK') === 0) return 'green';
+      if (u.indexOf('AT RISK') === 0) return 'orange';
+      if (u.indexOf('OFF PACE') === 0 || u.indexOf('UNFINISHABLE') === 0) return 'red';
+      return 'grey';
+    }
+
     // v12.8.1: no lonely last word. Glue the last two words of a text with a no-break space, so a wrapped
     // line never leaves one short word alone at the end (what iOS labels do). Only short tails are glued.
     const KEEP_TOGETHER_RE_ = /\b(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) )?\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b|\b\d{1,2}(?::\d{2})? (?:AM|PM)\b/g;
@@ -6148,21 +6230,26 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         hoursLost: { lib: 0, offHome: 0, wknd: 0, total: 0 }, dowHeatmap: []
       };
       const pb = st.ptsBreakdown || { lec: 0, sched: 0, rev: 0, nmt: 0 };
-      // v12.8.3: "OFF PACE · 14d LATE" -> "Off pace · 14d late" (same look as Discipline's "Steady"); wraps only at the dot
-      const perfTierTxt = String(st.perfTier || 'BUILDING').replace(/\b[A-Z]{2,}\b/g, w => w.toLowerCase()).replace(/^./, c => c.toUpperCase());
-      document.getElementById('perfTierLabel').innerHTML = dotSegsHtml_(perfTierTxt);
+      // v12.8.4: status in title case ("At Risk · 2d late"), colored like its ring; wraps only at the dot
+      const perfTone = perfStatusTone_(st.perfTier);
+      const perfTierEl = document.getElementById('perfTierLabel');
+      perfTierEl.innerHTML = dotSegsHtml_(perfStatusText_(st.perfTier));
+      perfTierEl.className = `text-lg font-semibold mt-0.5 tone-${perfTone}`;
+      paintIndexRing_('perfRingSvg', 'perfRingGrad', perfTone);
       const pSc = Math.min(100, Math.max(0, st.perfScore || 0));
       document.getElementById('perfScoreBig').textContent = pSc;
       const rUsed = st.rainDaysUsed || 0;
       document.getElementById('statsDaysBadge').textContent = rUsed > 0 ? `${st.overall.n} days logged · ${rUsed} rain` : `${st.overall.n} days logged`;
       const ringEl = document.getElementById('perfRingCircle');
       if (ringEl) ringEl.style.strokeDashoffset = (163.36 * (1 - pSc / 100)).toFixed(2);
-      const perfTile = (k, v, max, cls) => `<div class="glass-sub rounded-xl px-1 py-2"><div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">${k}</div><div class="font-broadcast text-sm font-semibold ${cls} tabular-nums mt-0.5">${v != null ? v : 0}/${max}</div></div>`;
-      document.getElementById('perfPtsStrip').innerHTML =
+      const perfTile = (k, v, max, cls) => `<div class="glass-sub mini-tile rounded-xl px-1 pt-2 pb-2.5" data-v="${Number(v) || 0}" data-max="${max}"><div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">${k}</div><div class="font-broadcast text-sm font-semibold ${cls} tabular-nums mt-0.5">${v != null ? v : 0}/${max}</div></div>`;
+      const perfStrip = document.getElementById('perfPtsStrip');
+      perfStrip.innerHTML =
         perfTile('Lectures', pb.lec, 35, 'text-[#1d4ed8]') +
         perfTile('Schedule', pb.sched, 25, 'text-emerald-800') +
         perfTile('Revision', pb.rev, 20, 'text-amber-800') +
         perfTile('NMT', pb.nmt, 20, 'text-[#0b1526]');
+      Array.from(perfStrip.children).forEach(t => setMiniBar_(t, Number(t.dataset.v), Number(t.dataset.max)));
 
       // Distribution & Quant drawer
       document.getElementById('statVarBadge').textContent = `σ ${Number(st.overall.sd || 0).toFixed(2)}h`;
@@ -7690,14 +7777,20 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       const ringEl = document.getElementById('diRingCircle');
       if (!di || !di.n) {
         scEl.textContent = '—';
-        if (tierEl) tierEl.textContent = 'Building';
+        if (tierEl) { tierEl.textContent = 'Building'; tierEl.className = 'text-lg font-semibold mt-0.5 tone-grey'; }
         if (ringEl) ringEl.style.strokeDashoffset = '163.36';
+        paintIndexRing_('diRingSvg', 'diRingGrad', 'grey');
         return;
       }
       const diSc = Math.min(100, Math.max(0, Number(di.score) || 0));
+      const diTone = diSc >= 75 ? 'green' : (diSc >= 55 ? 'blue' : 'red');
       scEl.textContent = String(di.score);
-      if (tierEl) tierEl.textContent = diSc >= 75 ? 'Strong' : (diSc >= 55 ? 'Steady' : 'Slipping');
+      if (tierEl) {
+        tierEl.textContent = diSc >= 75 ? 'Strong' : (diSc >= 55 ? 'Steady' : 'Slipping');
+        tierEl.className = `text-lg font-semibold mt-0.5 tone-${diTone}`;
+      }
       if (ringEl) ringEl.style.strokeDashoffset = (163.36 * (1 - diSc / 100)).toFixed(2);
+      paintIndexRing_('diRingSvg', 'diRingGrad', diTone);
       const winEl = document.getElementById('diWindowSub');
       if (winEl) winEl.textContent = `Rolling ${di.n} of ${di.windowMax} study days`;
       const cEl = document.getElementById('diPtsC');
@@ -7706,6 +7799,9 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       if (cEl) cEl.textContent = `${Number(di.ptsC || 0).toFixed(1)}/40`;
       if (dEl) dEl.textContent = `${Number(di.ptsD || 0).toFixed(1)}/35`;
       if (lEl) lEl.textContent = `${Number(di.ptsL || 0).toFixed(1)}/25`;
+      if (cEl) setMiniBar_(cEl.parentElement, di.ptsC, 40);
+      if (dEl) setMiniBar_(dEl.parentElement, di.ptsD, 35);
+      if (lEl) setMiniBar_(lEl.parentElement, di.ptsL, 25);
       const scSub = document.getElementById('diSubC');
       const sdSub = document.getElementById('diSubD');
       const slSub = document.getElementById('diSubL');
@@ -7726,6 +7822,17 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       const prBar = document.getElementById('pitchReportBar');
       const sigCard = document.getElementById('dailySignalsCard');
       const ld = appState && appState.lifeData;
+      // v12.8.4: say clearly when Apple Health data stopped arriving (2+ days)
+      ['healthMissLive', 'healthMissSig'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const show = !!(ld && ld.configured && ld.healthMissing);
+        el.classList.toggle('hidden', !show);
+        if (show) {
+          const since = ld.latestHealthDate ? `since ${fmtIsoDayMon(ld.latestHealthDate)}` : 'yet';
+          el.innerHTML = `<strong>⚠️ No Apple Health data ${escapeHtml_(since)}</strong>Unlock your iPhone and tap ▶ on Watch Sleep, Movement and Heart Measures.`;
+        }
+      });
       if (!ld || !ld.configured || !ld.today) {
         if (prBar) prBar.classList.add('hidden');
         if (sigCard) sigCard.classList.add('hidden');
@@ -7779,8 +7886,12 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           const wkCard = document.getElementById('sigWakeCard');
           if (wkVal) wkVal.textContent = v11s.wakeLabel || '—';
           if (wkSub) {
-            wkSub.textContent = v11s.wakeLabel ? (v11s.wakeAfter730 ? 'Past 7:30 cliff' : 'On-time <=5:30') : 'No wake log';
-            wkSub.className = v11s.wakeAfter730 ? 'text-[9px] font-semibold text-rose-700 tabular-nums' : 'text-[9px] text-emerald-800 tabular-nums';
+            // v12.8.4: yesterday's wake says so; an older one is never shown as today's
+            const wkState = v11s.wakeAfter730 ? 'Past 7:30 cliff' : 'On-time <=5:30';
+            wkSub.textContent = v11s.wakeLabel
+              ? (v11s.wakeIsYesterday ? `Yesterday · ${wkState.charAt(0).toLowerCase()}${wkState.slice(1)}` : wkState)
+              : (v11s.lastWakeISO ? `No wake log since ${fmtIsoDayMon(v11s.lastWakeISO)}` : 'No wake log');
+            wkSub.className = !v11s.wakeLabel ? 'text-[9px] text-[#556070] tabular-nums' : (v11s.wakeAfter730 ? 'text-[9px] font-semibold text-rose-700 tabular-nums' : 'text-[9px] text-emerald-800 tabular-nums');
           }
           if (wkCard) wkCard.classList.toggle('drift-warn-card', Boolean(v11s.wakeAfter730));
           const crVal = document.getElementById('sigCrashVal');

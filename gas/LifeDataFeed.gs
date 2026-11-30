@@ -405,6 +405,19 @@ function parseLifeDataFeedRows_(values, todayISO, tz, dailyRawValues) {
   const latestDate = latestRow.date;
   const ageDays = (todayISO && latestDate) ? feedDiffDaysIso_(todayISO, latestDate) : null;
   const isStale = ageDays === null ? true : ageDays > 2;
+  // v12.8.4: Apple Health data has its own "last seen" date. Screen time arrives every day even when the
+  // Health automations fail (iPhone locked), so the general isStale flag above never caught missing Health data.
+  let latestHealthDate = '';
+  for (let i = parsed.length - 1; i >= 0; i--) {
+    const it = parsed[i];
+    if (todayISO && it.date > todayISO) continue;
+    if (it.sleepMin !== null || it.wakeMin !== null || it.steps !== null || it.restingHrBpm !== null || it.hrvSdnnMs !== null) {
+      latestHealthDate = it.date;
+      break;
+    }
+  }
+  const healthAgeDays = (todayISO && latestHealthDate) ? feedDiffDaysIso_(todayISO, latestHealthDate) : null;
+  const healthMissing = healthAgeDays === null ? true : healthAgeDays >= 2;
 
   const yestISO = todayISO ? feedAddDaysIso_(todayISO, -1) : '';
   const todayExactRow = todayISO ? (byDate[todayISO] || null) : null;
@@ -499,6 +512,9 @@ function parseLifeDataFeedRows_(values, todayISO, tz, dailyRawValues) {
     latestDate: latestDate,
     ageDays: ageDays,
     isStale: isStale,
+    latestHealthDate: latestHealthDate,
+    healthAgeDays: healthAgeDays,
+    healthMissing: healthMissing,
     today: todaySignals,
     yesterdayHrv: yesterdayHrv,
     latestMovement: latestMovement,
