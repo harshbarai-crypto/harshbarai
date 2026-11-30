@@ -1,5 +1,5 @@
 /**
-- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.8.8)
+- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.8.9)
 - Bound to: AFM Daily Plan (1x) Google Sheet
  */
 
@@ -48,7 +48,7 @@ const PHASE_WEIGHTS = {
 };
 
 const CONFIG = {
-  VERSION: '12.8.8',
+  VERSION: '12.8.9',
   SUBJECT_ID: ACTIVE_SUBJECT.id,
   ACTIVE_PHASE: 'R1_LECTURES',
   DEADLINE_ISO: ACTIVE_SUBJECT.goal.deadlineISO,        // lectures finish line (Summary "Hard deadline")
@@ -2098,7 +2098,7 @@ function computeQuantStats_(facts, studyStats, todayISO, planConfig) {
 
 /**
 - v12.2: Verified Master Sheet Early-Warning Analytics, Day-by-Day Backlog Ledger,
-- Mon-Sun Regime Bars, EWMA ACWR Pulse, FDR-Verified Crash Risk %, and 14-Day Regime Forecast.
+- Mon-Sun Regime Bars, EWMA ACWR Pulse, Crash Risk % (counted from your days), and 14-Day Regime Forecast.
  */
 function computeV1146Analytics_(facts, studyStats, quant, lifeData, todayISO) {
   const allRows = (facts && facts.dailyRows) ? facts.dailyRows : [];
@@ -2120,7 +2120,8 @@ function computeV1146Analytics_(facts, studyStats, quant, lifeData, todayISO) {
     const isTodayUnlogged = (r.iso === todayISO) && !r.done && ((Number(r.watchedHrs) || 0) <= 0.01) && ((Number(r.revDoneHrs) || 0) <= 0.01);
     const lecT = isOff ? 0 : (Number(r.lecTargetHrs) || 0);
     const revT = isOff ? 0 : (Number(r.revTargetHrs) || 0);
-    const lecA = Number(r.watchedHrs) || 0;
+    // v12.8.9: same lecture hours as Form (an unlogged gap is shared across its days, not dumped on the log day)
+    const lecA = (r.creditedWatchedHrs != null && isFinite(Number(r.creditedWatchedHrs))) ? Math.max(0, Number(r.creditedWatchedHrs)) : (Number(r.watchedHrs) || 0);
     const revA = Number(r.revDoneHrs) || 0;
     cumLecT += lecT;
     cumLecA += lecA;
@@ -2256,7 +2257,7 @@ function computeV1146Analytics_(facts, studyStats, quant, lifeData, todayISO) {
   const sunHits = sunSubs.filter(function(r) { return (r.totalActual / r.totalTarget) >= 0.9; }).length;
   const wkdayHits = wkdaySubs.filter(function(r) { return (r.totalActual / r.totalTarget) >= 0.9; }).length;
 
-  // 4. FDR-Verified Crash Risk % + 7-Day Sleep Debt + Wake-Up Time
+  // 4. Crash Risk % (counted) + 7-Day Sleep Debt + Wake-Up Time
   const tdLife = (lifeData && lifeData.today) ? lifeData.today : null;
   const dailyLife = (lifeData && Array.isArray(lifeData.recent)) ? lifeData.recent : ((lifeData && Array.isArray(lifeData.daily)) ? lifeData.daily : []);
   let sleepDebt7dHrs = null;
@@ -2292,15 +2293,33 @@ function computeV1146Analytics_(facts, studyStats, quant, lifeData, todayISO) {
   const todayObj = facts && facts.todayObj;
   const isTodaySunday = todayObj ? (todayObj.dayShort === 'Sun') : false;
   const wakeAfter730 = (wakeMin !== null && wakeMin > 450) ? 1 : 0;
-  // Exact FDR-verified L2 Logistic (n=19, LOO-CV AUC=0.73): z = -1.660 + 0.792*isSunday + 1.076*wakeAfter730
-  // v12.8.6: last night under 5h counts like a late wake (+1.076); yesterday's HRV under 20 ms adds +0.5.
-  // These two add-ons are a rule of thumb (not fitted on your data); the popup says so.
-  const lastSleepMin = (tdLife && tdLife.sleepMin != null && isFinite(Number(tdLife.sleepMin))) ? Number(tdLife.sleepMin) : null;
-  const yHrv = (lifeData && lifeData.yesterdayHrv && isFinite(Number(lifeData.yesterdayHrv.value))) ? lifeData.yesterdayHrv : null;
-  const shortSleep = lastSleepMin !== null && lastSleepMin < 300 ? 1 : 0;
-  const lowHrv = yHrv && Number(yHrv.value) < 20 ? 1 : 0;
-  const zCrash = -1.660 + (0.792 * (isTodaySunday ? 1 : 0)) + (1.076 * wakeAfter730) + (1.076 * shortSleep) + (0.5 * lowHrv);
-  const crashRiskPct = Math.round((100 / (1 + Math.exp(-zCrash))));
+  // v12.8.9 (B1): Crash Risk = your own crash rate (day under 50% of lectures + revision target) for today's
+  // situation, counted from past study days: weekday vs weekend, and woke by (wake target + 40 min) or later.
+  // Before today's wake is logged it uses the day type alone. Smoothed as (crashes + 1) / (days + 2).
+  // Fewer than CRASH_MIN_N matching days = "too few days" (no number). No sleep / HRV add-ons: on your data
+  // short nights were your early-wake days (0 crashes in 10), so they pointed the wrong way.
+  const CRASH_MIN_N = 4;
+  const lateAfterMin = sleepPlan_(lifeData).wakeMin + 40;
+  const isWkndIso = function(iso) { const dw = new Date(iso + 'T12:00:00Z').getUTCDay(); return dw === 0 || dw === 6; };
+  const wakeByIso = {};
+  const wakeSrc = (lifeData && Array.isArray(lifeData.history) && lifeData.history.length) ? lifeData.history : dailyLife; // full history (server only)
+  wakeSrc.forEach(function(it) { if (it && it.date && it.wakeMin != null && isFinite(Number(it.wakeMin))) wakeByIso[it.date] = Number(it.wakeMin); });
+  const crashDays = allRows.filter(function(d) {
+    return d.iso < todayISO && !d.isDayOff && !((d.testHrs || 0) > 0) && dayTotTgtHrs_(d) > 0;
+  }).map(function(d) {
+    return { wknd: isWkndIso(d.iso), wake: wakeByIso[d.iso] != null ? wakeByIso[d.iso] : null, crash: (dayTotPct_(d) || 0) < CONFIG.COLLAPSE_THRESHOLD_PCT };
+  });
+  const todayWknd = todayISO ? isWkndIso(todayISO) : false;
+  const todayWakeKnown = wakeMin !== null && !wakeIsYesterday;
+  const todayWakeLate = todayWakeKnown ? wakeMin > lateAfterMin : null;
+  const crashPool = crashDays.filter(function(x) {
+    if (x.wknd !== todayWknd) return false;
+    if (!todayWakeKnown) return true;
+    return x.wake !== null && (x.wake > lateAfterMin) === todayWakeLate;
+  });
+  const crashN = crashPool.length;
+  const crashC = crashPool.filter(function(x) { return x.crash; }).length;
+  const crashRiskPct = crashN >= CRASH_MIN_N ? Math.round(((crashC + 1) / (crashN + 2)) * 100) : null;
 
   // 5. 14-Day Regime-Stratified Backlog Forecast (Status Quo vs Protected Weekends)
   const wkdMedH = medianOf_(wkdaySubs.map(function(r) { return r.totalActual; })) || 5.2;
@@ -2350,7 +2369,16 @@ function computeV1146Analytics_(facts, studyStats, quant, lifeData, todayISO) {
     sunHits: sunHits,
     sunN: sunSubs.length,
     crashRiskPct: crashRiskPct,
-    crashFactors: { shortSleep: shortSleep === 1, lowHrv: lowHrv === 1, sleepMin: lastSleepMin, hrvMs: yHrv ? Number(yHrv.value) : null },
+    crashFactors: {
+      basis: crashN >= CRASH_MIN_N ? (todayWakeKnown ? 'wake' : 'dayType') : 'few',
+      isWeekend: todayWknd, wakeKnown: todayWakeKnown, wakeLate: todayWakeLate,
+      crashes: crashC, n: crashN, minN: CRASH_MIN_N,
+      lateAfterMin: lateAfterMin, lateAfterLabel: formatGuardrailClock_(lateAfterMin),
+      lateC: crashDays.filter(function(x) { return x.wake !== null && x.wake > lateAfterMin && x.crash; }).length,
+      lateN: crashDays.filter(function(x) { return x.wake !== null && x.wake > lateAfterMin; }).length,
+      onC: crashDays.filter(function(x) { return x.wake !== null && x.wake <= lateAfterMin && x.crash; }).length,
+      onN: crashDays.filter(function(x) { return x.wake !== null && x.wake <= lateAfterMin; }).length
+    },
     revTrackedDayCount: revTrackedDays.length,
     firstRevISO: firstRevISO,
     isTodaySunday: isTodaySunday,
@@ -2369,6 +2397,14 @@ function computeV1146Analytics_(facts, studyStats, quant, lifeData, todayISO) {
     fcEndSqBacklog: fc14.length ? fc14[fc14.length - 1].sqBacklog : startBk,
     fcEndPrBacklog: fc14.length ? fc14[fc14.length - 1].prBacklog : startBk
   };
+}
+
+// v12.8.9: one honest Crash Risk phrase for Coach text ('' when there are too few matching days)
+function crashRiskLine_(v) {
+  const f = (v && v.crashFactors) || {};
+  if (!v || typeof v.crashRiskPct !== 'number' || !f.n) return '';
+  const kind = (f.isWeekend ? 'weekend' : 'weekday') + (f.wakeKnown ? (f.wakeLate ? ' late-wake' : ' on-time') : '');
+  return 'Crash Risk ' + v.crashRiskPct + '% (' + f.crashes + ' of ' + f.n + ' ' + kind + ' days crashed)';
 }
 
 function computeCoach_(facts, studyStats, quant, lifeData, guardrails, v1146) {
@@ -2461,8 +2497,8 @@ function computeCoach_(facts, studyStats, quant, lifeData, guardrails, v1146) {
       severity: 'CRITICAL', tag: 'Sleep Supply Line', commander: 'Goggins', sleepOverride: true,
       number: numLine,
       copy: msg, tapeLine: msg,
-      rawMath: 'Crash Risk ' + (v.crashRiskPct || 16) + '% · Waking past 7:30 AM flips your crash rate from 8% to 67% (OR = 24x). Pre-learning sleep loss cuts encoding (-0.62g).',
-      why: 'Crash Risk ' + (v.crashRiskPct || 16) + '% · Waking past 7:30 AM flips crash rate from 8% to 67% (OR = 24x).',
+      rawMath: (crashRiskLine_(v) ? crashRiskLine_(v) + ' · ' : '') + ((v.crashFactors && v.crashFactors.lateN) ? 'Woke after ' + v.crashFactors.lateAfterLabel + ': ' + v.crashFactors.lateC + ' of ' + v.crashFactors.lateN + ' days crashed vs ' + v.crashFactors.onC + ' of ' + v.crashFactors.onN + ' on time. ' : '') + 'Pre-learning sleep loss cuts encoding (-0.62g).',
+      why: (crashRiskLine_(v) || 'Late wakes are your crash days') + '.',
       action: 'Hard Call: Phone down at ' + capLbl + ' tonight so you\'re up at ' + wakeLbl + '.'
     });
   }
@@ -2503,7 +2539,7 @@ function computeCoach_(facts, studyStats, quant, lifeData, guardrails, v1146) {
       tag: 'Sunday Trap', commander: 'Hannibal', sleepOverride: sleepOverride,
       number: sunHits + '/' + sunN + ' Sundays hit (' + sunMedPct + '%)',
       copy: msg, tapeLine: msg,
-      rawMath: 'Sundays median ' + sunMedPct + '% vs weekdays ' + wkdayMedPct + '% · Crash Risk ' + (v.crashRiskPct || 16) + '%.',
+      rawMath: 'Sundays median ' + sunMedPct + '% vs weekdays ' + wkdayMedPct + '%' + (crashRiskLine_(v) ? ' · ' + crashRiskLine_(v) : '') + '.',
       why: 'Sundays median ' + sunMedPct + '% vs weekdays ' + wkdayMedPct + '%.',
       action: 'Hard Call: Lock ' + capLbl + ' tonight and start ' + nextCode + ' first thing Sunday.'
     });
@@ -2580,7 +2616,7 @@ function computeCoach_(facts, studyStats, quant, lifeData, guardrails, v1146) {
       severity: 'WATCH', tag: 'Pace Lock', commander: (daySeed % 2 === 0) ? 'Kobe' : 'Goggins', sleepOverride: sleepOverride,
       number: probPct + '% odds · ' + dlLabel + ' · on pace',
       copy: msg, tapeLine: msg,
-      rawMath: 'P50: ' + p50Label + ' · Lecture SPI ' + (v.lecSpi || q.spi || 0) + ' · Revision SPI ' + (v.revSpi || 0) + ' · Crash Risk ' + (v.crashRiskPct || 16) + '%.',
+      rawMath: 'P50: ' + p50Label + ' · Lecture SPI ' + (v.lecSpi || q.spi || 0) + ' · Revision SPI ' + (v.revSpi || 0) + (crashRiskLine_(v) ? ' · ' + crashRiskLine_(v) : '') + '.',
       why: 'Pace clears ' + dlLabel + ' without heroics (P50: ' + p50Label + ').',
       action: 'Hard Call: Hold ' + capLbl + ' tonight and open ' + nextCode + ' at ' + wakeLbl + '.'
     });
@@ -2612,7 +2648,7 @@ function computeCoach_(facts, studyStats, quant, lifeData, guardrails, v1146) {
 
   // Fallback anchors so card always has 3-4 clean signals
   if (cards.length < 3) {
-    const msg = 'Waking on time held crash risk at ' + (v.crashRiskPct || 16) + '%. Close books at ' + capLbl + ' to keep ' + wakeLbl + ' locked.';
+    const msg = (typeof v.crashRiskPct === 'number' ? 'Crash risk is ' + v.crashRiskPct + '% today. ' : '') + 'Close books at ' + capLbl + ' to keep ' + wakeLbl + ' locked.';
     cards.push({
       id: 'sleep_anchor', trigger: 'sleep_anchor', priority: 5.5,
       severity: 'WATCH', tag: 'Sleep Cutoff', commander: 'Napoleon', sleepOverride: sleepOverride,

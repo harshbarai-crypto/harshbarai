@@ -933,10 +933,10 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
 
     /* #34 Editorial text-wrap polish */
     h1, h2, h3, .paper-card h3, .font-broadcast {
-      text-wrap: balance;
+      text-wrap-style: balance; /* v12.8.9: style only, so whitespace-nowrap still wins */
     }
     .coach-advice-row, .tip-advice-box, .guardrail-strip-amber, .guardrail-strip-rose, .guardrail-strip-indigo {
-      text-wrap: pretty;
+      text-wrap-style: pretty;
     }
 
     /* #8 Tactile tap feedback */
@@ -1906,14 +1906,14 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       line-height: 1.46;
       letter-spacing: -0.008em;
       color: #f8fafc;
-      text-wrap: pretty;
+      text-wrap-style: pretty;
     }
     .coach-sub-copy {
       font-size: 12.2px;
       font-weight: 400;
       line-height: 1.44;
       color: #0f172a;
-      text-wrap: pretty;
+      text-wrap-style: pretty;
     }
     body.dark-mode .coach-sub-copy { color: #f1f5f9 !important; }
 
@@ -2260,7 +2260,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
     .coach-msg,
     .coach-why-text,
     .paper-card p {
-      text-wrap: pretty;
+      text-wrap-style: pretty;
     }
 
     /* H. GPU-Only Floating Pull-to-Refresh Pill (Zero Layout Reflow on Pull) */

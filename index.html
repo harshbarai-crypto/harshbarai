@@ -968,10 +968,10 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
 
     /* #34 Editorial text-wrap polish */
     h1, h2, h3, .paper-card h3, .font-broadcast {
-      text-wrap: balance;
+      text-wrap-style: balance; /* v12.8.9: style only, so whitespace-nowrap still wins */
     }
     .coach-advice-row, .tip-advice-box, .guardrail-strip-amber, .guardrail-strip-rose, .guardrail-strip-indigo {
-      text-wrap: pretty;
+      text-wrap-style: pretty;
     }
 
     /* #8 Tactile tap feedback */
@@ -1941,14 +1941,14 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       line-height: 1.46;
       letter-spacing: -0.008em;
       color: #f8fafc;
-      text-wrap: pretty;
+      text-wrap-style: pretty;
     }
     .coach-sub-copy {
       font-size: 12.2px;
       font-weight: 400;
       line-height: 1.44;
       color: #0f172a;
-      text-wrap: pretty;
+      text-wrap-style: pretty;
     }
     body.dark-mode .coach-sub-copy { color: #f1f5f9 !important; }
 
@@ -2295,7 +2295,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
     .coach-msg,
     .coach-why-text,
     .paper-card p {
-      text-wrap: pretty;
+      text-wrap-style: pretty;
     }
 
     /* H. GPU-Only Floating Pull-to-Refresh Pill (Zero Layout Reflow on Pull) */
@@ -3769,7 +3769,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
             <div id="sigCrashCard" class="glass-sub rounded-xl px-2 py-2">
               <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Crash Risk</div>
               <div id="sigCrashVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
-              <div id="sigCrashSub" class="text-[9px] text-[#556070] tabular-nums">FDR model</div>
+              <div id="sigCrashSub" class="text-[9px] text-[#556070] tabular-nums">—</div>
             </div>
             <div id="sigBedCard" class="glass-sub rounded-xl px-2 py-2">
               <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Bedtime (7d)</div>
@@ -5751,6 +5751,13 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       }
     }
 
+    function crashRiskPopupTxt_(v) {
+      const f = (v && v.crashFactors) || {};
+      if (!f.n && f.basis !== 'few') return 'No study days to count yet.';
+      const kind = (f.isWeekend ? 'weekend' : 'weekday') + (f.wakeKnown ? (f.wakeLate ? ' late-wake' : ' on-time') : '');
+      if (f.basis === 'few') return `Too few days: only ${f.n || 0} past ${kind} day${f.n === 1 ? '' : 's'} to compare with (needs ${f.minN || 4}).`;
+      return `${v.crashRiskPct}% · ${f.crashes} of ${f.n} past ${kind} days crashed.${f.wakeKnown ? '' : ' Updates once today\'s wake is logged.'}`;
+    }
     function lifeBodyBaseTxt_() {
       const b = appState && appState.life && appState.life.body;
       if (!b || b.baseRhr == null) return 'your 6-month baseline (Health Baseline tab)';
@@ -6126,11 +6133,11 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           act: 'Cutting Sunday crashes lifts Sortino faster than adding extra hours on weekdays.'
         },
         dailySignals: {
-          title: `Body & Focus · Crash Risk ${v11t.crashRiskPct || 16}%`,
+          title: `Body & Focus · Crash Risk ${v11t.crashRiskPct != null ? v11t.crashRiskPct + '%' : '—'}`,
           bullets: [
-            `Crash Risk: ${v11t.crashRiskPct || 16}% from your FDR-verified logistic model (LOO-CV AUC 0.73) using Sunday regime + Wake > 7:30 AM.`,
-            `Recovery add-ons: last night under 5h counts like a late wake, and yesterday's HRV under 20 ms adds a little more (rule of thumb, not fitted).${(v11t.crashFactors && (v11t.crashFactors.shortSleep || v11t.crashFactors.lowHrv)) ? ' Active now: ' + [v11t.crashFactors.shortSleep ? 'short sleep' : '', v11t.crashFactors.lowHrv ? 'low HRV' : ''].filter(Boolean).join(' + ') + '.' : ''}`,
-            `Wake-Up Cliff: Waking <=5:30 AM hit 120% median (8% crashes) vs. >7:30 AM at 17% median (67% crashes). Last wake: ${v11t.wakeLabel || 'not logged'}.`,
+            `Crash Risk\n${crashRiskPopupTxt_(v11t)}`,
+            `How it is counted\nA crash = a day under 50% of its lectures + revision target. Your past study days are matched to today: weekday or weekend, and (once today's wake is logged) up by ${(v11t.crashFactors && v11t.crashFactors.lateAfterLabel) || 'your wake target + 40 min'} or later. Risk = (crashes + 1) ÷ (days + 2), so small groups don't show 0% or 100%. Fewer than ${(v11t.crashFactors && v11t.crashFactors.minN) || 4} matching days shows "too few days".`,
+            `Wake-Up Cliff\n${(v11t.crashFactors && v11t.crashFactors.lateN) ? 'Woke after ' + v11t.crashFactors.lateAfterLabel + ': ' + v11t.crashFactors.lateC + ' of ' + v11t.crashFactors.lateN + ' days crashed. On time: ' + v11t.crashFactors.onC + ' of ' + v11t.crashFactors.onN + '.' : 'Not enough wake logs yet.'} Last wake: ${v11t.wakeLabel || 'not logged'}.`,
             `7-Day Sleep Debt: ${v11t.sleepDebt7dHrs != null ? v11t.sleepDebt7dHrs + 'h' : '—'} shortfall vs 6h floor, from ${v11t.sleepNightsLogged || 0} of the last 7 nights (unlogged nights are not counted).`,
             `HRV & RHR\nLatest Apple Watch values with their date. The 6-mo line compares your last-7-day average with ${lifeBodyBaseTxt_()}.`,
             `Social jetlag\nWeekend sleep midpoint minus weekday midpoint over the last 28 days${lifeJetlagTxt_()}. Shown on Fri/Sat when it is above 1.5h.`,
@@ -6301,7 +6308,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
             <div class="text-[10px] font-bold uppercase tracking-wide text-[#556070] whitespace-nowrap">What-If Levers\u00a0<span class="normal-case">ⓘ</span></div>
             <div class="font-bold text-[#0f172a] tabular-nums leading-snug pt-0.5">85% weekends</div>
             <div class="font-bold text-[#0f172a] tabular-nums leading-snug">→ ${cf.fixedWkndDaysEarlier || 0}d earlier</div>
-            <div class="text-[10px] text-[#475569]">50% bad-day floor: +${cf.halfDayFloorSavedHrs || 0}h saved</div>
+            <div class="text-[10px] text-[#475569] whitespace-nowrap">50% floor: +${cf.halfDayFloorSavedHrs || 0}h saved</div>
           </div>`;
       }
       const qg = document.getElementById('v9QuantGrid');
@@ -6325,7 +6332,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           ['bayes', 'WEEKEND 90% RANGE\u00a0ⓘ', `${bw.low90Pct}%–${bw.high90Pct}%`, `${bw.hits}/${bw.n} hit · honest CI`],
           ['littles', 'REVISION QUEUE WAIT\u00a0ⓘ', ll.waitDays >= 99 ? '>30d' : `${ll.waitDays}d`, `${ll.revDebtHrs}h ÷ ${ll.avgDailyRevHrs}h/d`],
           ['xmr', 'DOWNSIDE DAYS\u00a0ⓘ', `${xm.underHalfCount || 0} under-half days`, `Downside dev ${xm.downsideDev}h`]
-        ].map(([tk, k, v, sub]) => `<div onclick="showStatTip('${tk}')" class="glass-sub cursor-pointer rounded-xl p-2.5"><div class="text-[10px] font-bold tracking-wider text-[#556070]">${k}</div><div class="text-sm font-bold text-[#0f172a] tabular-nums">${v}</div><div class="text-[10px] text-[#475569]">${sub}</div></div>`).join('');
+        ].map(([tk, k, v, sub]) => `<div onclick="showStatTip('${tk}')" class="glass-sub cursor-pointer rounded-xl p-2.5"><div class="text-[10px] font-bold tracking-wide text-[#556070] whitespace-nowrap">${k}</div><div class="text-sm font-bold text-[#0f172a] tabular-nums">${v}</div><div class="text-[10px] text-[#475569]">${sub}</div></div>`).join('');
       }
       wireDistQuantTooltips();
     }
@@ -6484,7 +6491,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           <td class="py-2 pr-1 font-medium text-[#0f172a] whitespace-nowrap align-top">
             <span class="inline-block h-1.5 w-1.5 rounded-full ${dot} mr-1 align-middle"></span>${r.day}
           </td>
-          <td class="py-2 px-1 align-top leading-snug break-words ${r.isShort ? 'text-rose-700 font-medium' : 'text-[#556070]'}">${dotLinesHtml_(String(r.dismissal || '').replace(/\((\d+%) · (\d+W)\)/, '($1, $2)'))}</td>
+          <td class="py-2 px-1 align-top leading-snug break-words ${r.isShort ? 'text-rose-700 font-medium' : 'text-[#556070]'}">${dotLinesHtml_(String(r.dismissal || '').replace(/\((\d+%) · (\d+W)\)/, '($1,\u00a0$2)'))}</td>
           <td class="py-2 pl-1 text-right font-medium text-[#334155] tabular-nums whitespace-nowrap align-top">${hrsWhole}h</td>
           <td class="py-2 pl-1 text-right font-semibold text-[#0b1526] tabular-nums whitespace-nowrap align-top">${r.runs} <span class="text-[10px] font-normal text-[#556070]">(${r.balls})</span></td>
         </tr>`;
@@ -8485,12 +8492,12 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           const crSub = document.getElementById('sigCrashSub');
           const crCard = document.getElementById('sigCrashCard');
           if (crVal) {
-            const crP = v11s.crashRiskPct != null ? v11s.crashRiskPct : 16;
-            crVal.textContent = `${crP}%`;
-            crVal.className = crP >= 50 ? 'font-broadcast text-sm font-semibold text-rose-700 tabular-nums mt-0.5' : (crP >= 30 ? 'font-broadcast text-sm font-semibold text-amber-800 tabular-nums mt-0.5' : 'font-broadcast text-sm font-semibold text-emerald-800 tabular-nums mt-0.5');
+            const crP = v11s.crashRiskPct;
+            crVal.textContent = crP != null ? `${crP}%` : '—';
+            crVal.className = crP == null ? 'font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5' : (crP >= 50 ? 'font-broadcast text-sm font-semibold text-rose-700 tabular-nums mt-0.5' : (crP >= 30 ? 'font-broadcast text-sm font-semibold text-amber-800 tabular-nums mt-0.5' : 'font-broadcast text-sm font-semibold text-emerald-800 tabular-nums mt-0.5'));
           }
           const crF = v11s.crashFactors || {};
-          if (crSub) crSub.textContent = (crF.shortSleep && crF.lowHrv) ? 'Short sleep + low HRV' : (crF.shortSleep ? 'Short sleep' : (crF.lowHrv ? 'Low HRV' : (v11s.isTodaySunday ? 'Sunday regime' : 'Weekday regime')));
+          if (crSub) crSub.textContent = crF.basis === 'few' ? 'Too few days' : (crF.n ? `${crF.isWeekend ? 'Weekend' : 'Weekday'}${crF.wakeKnown ? (crF.wakeLate ? ' · late' : ' · on time') : ''} · ${crF.n}d` : 'No data');
           if (crCard) crCard.classList.toggle('drift-warn-card', Boolean((v11s.crashRiskPct || 0) >= 35));
 
           const bedCard = document.getElementById('sigBedCard');
