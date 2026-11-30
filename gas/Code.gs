@@ -1,5 +1,5 @@
 /**
-- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.8.0)
+- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.8.1)
 - Bound to: AFM Daily Plan (1x) Google Sheet
  */
 
@@ -44,7 +44,7 @@ const PHASE_WEIGHTS = {
 };
 
 const CONFIG = {
-  VERSION: '12.8.0',
+  VERSION: '12.8.1',
   SUBJECT_ID: ACTIVE_SUBJECT.id,
   ACTIVE_PHASE: 'R1_LECTURES',
   DEADLINE_ISO: '2027-01-05',
@@ -883,7 +883,14 @@ function parseLectures_(lecVals) {
     const cumStart = cLecCum >= 0 && typeof lecVals[r][cLecCum] === 'number' ? lecVals[r][cLecCum] : runningHrs;
     const rawConcepts = cLecConcepts >= 0 ? String(lecVals[r][cLecConcepts] || '').trim() : '';
     const rawTopic = String(lecVals[r][cLecTopic] || '').trim();
-    const label = (rawConcepts || rawTopic).slice(0, 72);
+    // v12.8.1: cut long names at a whole word with "…" (no "past que" cut mid-word).
+    const fullLabel = rawConcepts || rawTopic;
+    let label = fullLabel;
+    if (fullLabel.length > 72) {
+      const cut = fullLabel.slice(0, 71);
+      const sp = cut.lastIndexOf(' ');
+      label = (sp > 40 ? cut.slice(0, sp) : cut).replace(/[\s,;:·–-]+$/, '') + '…';
+    }
     const item = {
       code: code,
       topic: rawConcepts ? '' : label,

@@ -268,7 +268,7 @@
 
       <!-- SUB-TAB 1: FORM (5-SECOND DAILY SCAN) -->
       <div id="card-panel-form" class="space-y-3">
-        <!-- Performance Index Hero (/100) -->
+        <!-- Performance Index Hero (score out of 100) -->
         <div onclick="showStatTip('perfIndex')" class="fox-bar cursor-pointer overflow-hidden">
           <div class="p-3.5 space-y-3">
             <div class="flex items-center justify-between gap-3">
@@ -304,9 +304,8 @@
               <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Discipline Index&nbsp;<span class="normal-case">ⓘ</span></div>
               <div id="diWindowSub" class="text-[10px] font-medium text-[#556070] tabular-nums mt-0.5">Rolling 28d study window</div>
             </div>
-            <div class="flex items-baseline gap-1 shrink-0">
+            <div class="flex items-baseline shrink-0">
               <span id="diScoreBig" class="font-broadcast text-2xl font-semibold text-[#0b1526] tabular-nums leading-none">—</span>
-              <span class="text-[10px] font-medium text-[#556070]">/ 100</span>
             </div>
           </div>
           <div class="grid grid-cols-3 gap-2 text-center">
@@ -663,7 +662,7 @@
             <button type="button" onclick="showStatTip('experiment')" class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] cursor-pointer text-left">Personal Experiment&nbsp;<span class="normal-case">ⓘ</span></button>
             <button id="expToggleFormBtn" type="button" onclick="toggleExperimentForm()" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#1d4ed8] hover:bg-white transition">Start</button>
           </div>
-          <div id="expStatusBody" class="text-xs text-[#556070]">No active experiment — test a routine tweak (e.g. earlier bedtime) over a 7–14d window.</div>
+          <div id="expStatusBody" class="text-xs text-[#556070]">No active experiment. Try one routine tweak (e.g. earlier bedtime) for 7 to 14 days.</div>
           <div id="expFormWrap" class="hidden space-y-2 pt-2 border-t border-white/60">
             <input id="expNameInput" aria-label="Experiment name" type="text" placeholder="e.g. Bedtime before 11 PM" class="w-full rounded-full border border-white/85 bg-white/80 px-3 py-1.5 text-xs text-[#0f172a]" />
             <div class="grid grid-cols-12 gap-1.5 items-end">

@@ -3170,7 +3170,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
 
       <!-- SUB-TAB 1: FORM (5-SECOND DAILY SCAN) -->
       <div id="card-panel-form" class="space-y-3">
-        <!-- Performance Index Hero (/100) -->
+        <!-- Performance Index Hero (score out of 100) -->
         <div onclick="showStatTip('perfIndex')" class="fox-bar cursor-pointer overflow-hidden">
           <div class="p-3.5 space-y-3">
             <div class="flex items-center justify-between gap-3">
@@ -3206,9 +3206,8 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
               <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Discipline Index&nbsp;<span class="normal-case">ⓘ</span></div>
               <div id="diWindowSub" class="text-[10px] font-medium text-[#556070] tabular-nums mt-0.5">Rolling 28d study window</div>
             </div>
-            <div class="flex items-baseline gap-1 shrink-0">
+            <div class="flex items-baseline shrink-0">
               <span id="diScoreBig" class="font-broadcast text-2xl font-semibold text-[#0b1526] tabular-nums leading-none">—</span>
-              <span class="text-[10px] font-medium text-[#556070]">/ 100</span>
             </div>
           </div>
           <div class="grid grid-cols-3 gap-2 text-center">
@@ -3565,7 +3564,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
             <button type="button" onclick="showStatTip('experiment')" class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] cursor-pointer text-left">Personal Experiment&nbsp;<span class="normal-case">ⓘ</span></button>
             <button id="expToggleFormBtn" type="button" onclick="toggleExperimentForm()" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#1d4ed8] hover:bg-white transition">Start</button>
           </div>
-          <div id="expStatusBody" class="text-xs text-[#556070]">No active experiment — test a routine tweak (e.g. earlier bedtime) over a 7–14d window.</div>
+          <div id="expStatusBody" class="text-xs text-[#556070]">No active experiment. Try one routine tweak (e.g. earlier bedtime) for 7 to 14 days.</div>
           <div id="expFormWrap" class="hidden space-y-2 pt-2 border-t border-white/60">
             <input id="expNameInput" aria-label="Experiment name" type="text" placeholder="e.g. Bedtime before 11 PM" class="w-full rounded-full border border-white/85 bg-white/80 px-3 py-1.5 text-xs text-[#0f172a]" />
             <div class="grid grid-cols-12 gap-1.5 items-end">
@@ -4746,6 +4745,65 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
+    // v12.8.1: "A · B · C" text. Split only on top-level " · " (never inside brackets), so each fact can get its own line.
+    function splitDots_(s) {
+      const str = String(s == null ? '' : s);
+      const out = [];
+      let depth = 0, cur = '';
+      for (let i = 0; i < str.length; i++) {
+        const ch = str[i];
+        if (ch === '(' || ch === '[') depth++;
+        else if ((ch === ')' || ch === ']') && depth > 0) depth--;
+        if (depth === 0 && str.substr(i, 3) === ' · ') { out.push(cur); cur = ''; i += 2; continue; }
+        cur += ch;
+      }
+      out.push(cur);
+      return out.map(x => x.trim()).filter(Boolean);
+    }
+
+    function dotSegsHtml_(s) {
+      return splitDots_(s).map(x => `<span class="whitespace-nowrap">${escapeHtml_(x)}</span>`).join(' · ');
+    }
+
+    function dotLinesHtml_(s) {
+      return splitDots_(s).map(escapeHtml_).join('<br>');
+    }
+
+    // v12.8.1: no lonely last word. Glue the last two words of a text with a no-break space, so a wrapped
+    // line never leaves one short word alone at the end (what iOS labels do). Only short tails are glued.
+    const KEEP_TOGETHER_RE_ = /\b(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) )?\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b|\b\d{1,2}(?::\d{2})? (?:AM|PM)\b/g;
+
+    function glueLastWords_(node) {
+      const t0 = node && node.nodeValue;
+      if (!t0 || t0.indexOf(' ') < 0) return;
+      // Times and dates never split across lines: "10:45 PM", "Thu 7 Jan".
+      let t = t0.replace(KEEP_TOGETHER_RE_, m => m.replace(/ /g, '\u00a0'))
+        .replace(/\b([A-Z][a-z]+)-(?!\u2060)([A-Z][a-z]+)\b/g, '$1-\u2060$2'); // "Chain-Breaker", "Boom-Bust" stay whole
+      const m = t.length >= 12 ? /(\S+) ([^ \t\n]{1,14})[ \t\n]*$/.exec(t) : null;
+      if (m && !/[\u00a0\u2060]/.test(m[2]) && (m[1].length + m[2].length) <= 24 && t.trim().split(/\s+/).length >= 3) {
+        // No break inside the glued pair either ("1-day dips." must not become "1-" / "day dips.").
+        const tail = (m[1] + '\u00a0' + m[2]).replace(/-(?=[^\s\u2060])/g, '-\u2060');
+        t = t.slice(0, m.index) + tail + t.slice(m.index + m[1].length + 1 + m[2].length);
+      }
+      if (t !== t0) node.nodeValue = t;
+    }
+
+    function glueTextIn_(root) {
+      if (!root) return;
+      const skip = 'script,style,textarea,input,select,option,svg,[contenteditable]';
+      if (root.nodeType === 3) {
+        if (root.parentElement && !root.parentElement.closest(skip)) glueLastWords_(root);
+        return;
+      }
+      if (root.nodeType !== 1 || root.closest(skip)) return;
+      const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+        acceptNode: n => (n.parentElement && !n.parentElement.closest(skip)) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT
+      });
+      const nodes = [];
+      while (tw.nextNode()) nodes.push(tw.currentNode);
+      nodes.forEach(glueLastWords_);
+    }
+
     function nextMutationId_() {
       return 'mut_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
     }
@@ -5452,7 +5510,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           act: 'Follow the top 1 or 2 lines each morning before worrying about the rest.'
         },
         perfIndex: {
-          title: `Performance Index (${st.perfScore || 0}/100)`,
+          title: `Performance Index (${st.perfScore || 0})`,
           bullets: [
             `Lectures (${pb.lec || 0}/35) & On Schedule (${pb.sched || 0}/25): daily watched hours vs target and cumulative ahead/behind plan.`,
             `Revision (${pb.rev || 0}/20): tracks whether your 3:1 revision pace is keeping up with watched lectures.`,
@@ -5470,7 +5528,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           })()
         },
         disciplineIndex: {
-          title: `Discipline (${di.score || 0}/100)`,
+          title: `Discipline Index (${di.score || 0})`,
           bullets: [
             `Consistency (${(di.ptsC || 0).toFixed(1)}/40)\nRolling ${di.n || 0}-day Gini (${di.gini || 0}). Rewards steady daily study, excluding off, sick, and test days.`,
             `No-Cram (${(di.ptsD || 0).toFixed(1)}/35)\nSurge share is ${Math.round((di.surgeShare || 0) * 100)}%. Penalizes binge days that lead to crashes.`,
@@ -5506,7 +5564,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           act: 'Protect a 50% floor on low-energy days instead of dropping to zero.'
         },
         spi: {
-          title: `Pace Ratio (SPI ${q.spi || 0}) & Needed Pace (TCPI ${q.tcpiPct || 0}%)`,
+          title: 'Pace Ratio & Needed Pace',
           bullets: [
             `SPI (${q.spi || 0}): out of every 10 planned hours up to yesterday, you delivered ${((q.spi || 0) * 10).toFixed(1)}h (1.00 = dead on track).`,
             `TCPI (${q.tcpiPct || 0}%): hitting ${q.tcpiPct || 0}% of your remaining planned hours finishes the main syllabus by ${dlShort}.`,
@@ -5636,7 +5694,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           bullets: [
             'Measures how steady your daily output is (100% minus Coefficient of Variation).',
             'Higher consistency means reliable daily execution instead of binge-and-crash swings.',
-            'Feeds directly into your Discipline score.'
+            'Feeds directly into your Discipline Index.'
           ],
           act: `Steady ${pc.wdLec}–${pc.sunLec}h days beat alternating between huge surges and near-zero days.`
         },
@@ -5852,12 +5910,12 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         const hTone = toneOf(hero.severity);
         const heroCopy = hero.copy || ((hero.why || '') + ' ' + String(hero.action || '').replace(/^Hard Call:\s*/i, '')).trim();
         const heroRaw = hero.rawMath || hero.why || '';
-        const heroHtml = `<button type="button" aria-expanded="false" class="coach-hero-card is-${hTone}" onclick="toggleCoachCard_(this)"><div class="coach-hero-top"><span class="coach-stat-wrap"><span aria-hidden="true" class="coach-dot coach-dot-${hTone}"></span><span class="coach-hero-stat">${escapeHtml_(hero.number || '')}</span></span>${chevSvg}</div><div class="coach-hero-copy">${escapeHtml_(heroCopy)}</div>${heroRaw ? `<div class="coach-drawer"><div><div class="coach-hero-raw">${escapeHtml_(heroRaw)}</div></div></div>` : ''}</button>`;
+        const heroHtml = `<button type="button" aria-expanded="false" class="coach-hero-card is-${hTone}" onclick="toggleCoachCard_(this)"><div class="coach-hero-top"><span class="coach-stat-wrap"><span aria-hidden="true" class="coach-dot coach-dot-${hTone}"></span><span class="coach-hero-stat">${dotSegsHtml_(hero.number || '')}</span></span>${chevSvg}</div><div class="coach-hero-copy">${escapeHtml_(heroCopy)}</div>${heroRaw ? `<div class="coach-drawer"><div><div class="coach-hero-raw">${dotLinesHtml_(heroRaw)}</div></div></div>` : ''}</button>`;
         const subHtml = rest.length ? `<div class="coach-sub-stack">${rest.map(c => {
           const tTone = toneOf(c.severity);
           const tCopy = c.tapeLine || c.copy || String(c.action || '').replace(/^Hard Call:\s*/i, '');
           const tRaw = c.rawMath || c.why || '';
-          return `<button type="button" aria-expanded="false" class="coach-sub-card is-${tTone}" onclick="toggleCoachCard_(this)"><div class="coach-sub-top"><span class="coach-stat-wrap"><span aria-hidden="true" class="coach-dot coach-dot-${tTone}"></span><span class="coach-sub-stat">${escapeHtml_(c.number || '')}</span></span>${chevSvg}</div><div class="coach-sub-copy">${escapeHtml_(tCopy)}</div>${tRaw ? `<div class="coach-drawer"><div><div class="coach-sub-raw">${escapeHtml_(tRaw)}</div></div></div>` : ''}</button>`;
+          return `<button type="button" aria-expanded="false" class="coach-sub-card is-${tTone}" onclick="toggleCoachCard_(this)"><div class="coach-sub-top"><span class="coach-stat-wrap"><span aria-hidden="true" class="coach-dot coach-dot-${tTone}"></span><span class="coach-sub-stat">${dotSegsHtml_(c.number || '')}</span></span>${chevSvg}</div><div class="coach-sub-copy">${escapeHtml_(tCopy)}</div>${tRaw ? `<div class="coach-drawer"><div><div class="coach-sub-raw">${dotLinesHtml_(tRaw)}</div></div></div>` : ''}</button>`;
         }).join('')}</div>` : '';
         cl.innerHTML = heroHtml + subHtml;
       }
@@ -5867,12 +5925,14 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         fs.innerHTML = `
           <div onclick="showStatTip('mc')" class="glass-sub cursor-pointer rounded-xl p-2.5 space-y-0.5">
             <div class="text-[10px] font-bold uppercase tracking-wide text-[#556070] whitespace-nowrap">Monte Carlo (500)\u00a0<span class="normal-case">ⓘ</span></div>
-            <div class="font-bold text-[#0f172a] tabular-nums">P50: ${mc.p50Label || fmtIsoHuman(mc.p50ISO) || '—'} · ${mc.probByDeadlinePct || 0}% by ${dlShort}</div>
+            <div class="font-bold text-[#0f172a] tabular-nums leading-snug pt-0.5">P50: ${mc.p50Label || fmtIsoHuman(mc.p50ISO) || '—'}</div>
+            <div class="font-bold text-[#0f172a] tabular-nums leading-snug">${mc.probByDeadlinePct || 0}% by ${dlShort}</div>
             <div class="text-[10px] text-[#475569]">P80 conservative: ${mc.p80Label || fmtIsoHuman(mc.p80ISO) || '—'}</div>
           </div>
           <div onclick="showStatTip('whatif')" class="glass-sub cursor-pointer rounded-xl p-2.5 space-y-0.5">
             <div class="text-[10px] font-bold uppercase tracking-wide text-[#556070] whitespace-nowrap">What-If Levers\u00a0<span class="normal-case">ⓘ</span></div>
-            <div class="font-bold text-[#0f172a] tabular-nums">85% Weekend tgt → ${cf.fixedWkndDaysEarlier || 0}d earlier</div>
+            <div class="font-bold text-[#0f172a] tabular-nums leading-snug pt-0.5">85% weekends</div>
+            <div class="font-bold text-[#0f172a] tabular-nums leading-snug">→ ${cf.fixedWkndDaysEarlier || 0}d earlier</div>
             <div class="text-[10px] text-[#475569]">50% bad-day floor: +${cf.halfDayFloorSavedHrs || 0}h saved</div>
           </div>`;
       }
@@ -5894,7 +5954,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         const mk = q.markov || {}, bw = q.bayesianWknd || {}, ll = q.littlesLaw || {}, xm = q.xmr || {};
         qg.innerHTML = [
           ['markov', 'MARKOV LONG-RUN HIT\u00a0ⓘ', `${mk.longRunHitPct}%`, `Bounce-back ${mk.pBouncePct}%`],
-          ['bayes', `WEEKEND 90% RANGE (n=${bw.n})\u00a0ⓘ`, `${bw.low90Pct}%–${bw.high90Pct}%`, `${bw.hits}/${bw.n} hit · honest CI`],
+          ['bayes', 'WEEKEND 90% RANGE\u00a0ⓘ', `${bw.low90Pct}%–${bw.high90Pct}%`, `${bw.hits}/${bw.n} hit · honest CI`],
           ['littles', 'REVISION QUEUE WAIT\u00a0ⓘ', ll.waitDays >= 99 ? '>30d' : `${ll.waitDays}d`, `${ll.revDebtHrs}h ÷ ${ll.avgDailyRevHrs}h/d`],
           ['xmr', 'DOWNSIDE DAYS\u00a0ⓘ', `${xm.underHalfCount || 0} under-half days`, `Downside dev ${xm.downsideDev}h`]
         ].map(([tk, k, v, sub]) => `<div onclick="showStatTip('${tk}')" class="glass-sub cursor-pointer rounded-xl p-2.5"><div class="text-[10px] font-bold tracking-wider text-[#556070]">${k}</div><div class="text-sm font-bold text-[#0f172a] tabular-nums">${v}</div><div class="text-[10px] text-[#475569]">${sub}</div></div>`).join('');
@@ -6051,7 +6111,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           <td class="py-2 pr-1 font-medium text-[#0f172a] whitespace-nowrap align-top">
             <span class="inline-block h-1.5 w-1.5 rounded-full ${dot} mr-1 align-middle"></span>${r.day}
           </td>
-          <td class="py-2 px-1 align-top leading-snug break-words ${r.isShort ? 'text-rose-700 font-medium' : 'text-[#556070]'}">${r.dismissal}</td>
+          <td class="py-2 px-1 align-top leading-snug break-words ${r.isShort ? 'text-rose-700 font-medium' : 'text-[#556070]'}">${dotLinesHtml_(String(r.dismissal || '').replace(/\((\d+%) · (\d+W)\)/, '($1, $2)'))}</td>
           <td class="py-2 pl-1 text-right font-medium text-[#334155] tabular-nums whitespace-nowrap align-top">${hrsWhole}h</td>
           <td class="py-2 pl-1 text-right font-semibold text-[#0b1526] tabular-nums whitespace-nowrap align-top">${r.runs} <span class="text-[10px] font-normal text-[#556070]">(${r.balls})</span></td>
         </tr>`;
@@ -6061,7 +6121,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           <span class="font-medium text-[#334155]">Extras (Rev backlog)</span>
           <span class="font-semibold text-amber-800 tabular-nums">(${Math.round(ov.revDebtMins / 60)}h)</span>
         </div>
-        <div class="text-[11px] text-[#556070]"><strong class="text-[#334155]">FoW:</strong> ${lm.fow.join(' · ') || 'None'}</div>`;
+        <div class="flex flex-wrap items-baseline text-[11px] text-[#556070]" style="column-gap:10px;row-gap:2px"><strong class="text-[#334155]">FoW:</strong>${(lm.fow && lm.fow.length) ? lm.fow.map(f => `<span class="whitespace-nowrap">${escapeHtml_(f)}</span>`).join('') : '<span>None</span>'}</div>`;
 
       // Performance Score (/100) + Form & Stats Sub-Tabs
       const st = appState.studyStats || {
@@ -7662,11 +7722,11 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           const hrvTxt = (hrv && hrv.value !== null)
             ? (hrv.isFallbackDate && hrv.date ? `${hrv.value}ms (${fmtIsoDayMon(hrv.date)})` : `${hrv.value}ms`)
             : '—';
-          const parts = [
-            `Sleep ${fmtLifeMins(td.sleepMin)}`,
-            `7d ${fmtLifeMins(td.sleep7dAvgMin)}`,
-            `HRV ${hrvTxt}`
-          ];
+          // v12.8.1: leave out missing values instead of showing "Sleep — ·".
+          const parts = [];
+          if (td.sleepMin !== null) parts.push(`Sleep ${fmtLifeMins(td.sleepMin)}`);
+          if (td.sleep7dAvgMin !== null) parts.push(`${td.sleepMin !== null ? '7d' : 'Sleep 7d'} ${fmtLifeMins(td.sleep7dAvgMin)}`);
+          if (hrv && hrv.value !== null) parts.push(`HRV ${hrvTxt}`);
           const vEl = document.getElementById('pitchReportValues');
           if (vEl) vEl.textContent = parts.join(' · ');
         } else {
@@ -7689,9 +7749,10 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           if (slVal) slVal.textContent = fmtLifeMins(td.sleepMin);
           const v11s = (appState && appState.v1146) || {};
           if (slSub) {
-            const avgTxt = td.sleep7dAvgMin !== null ? `7d ${fmtLifeMins(td.sleep7dAvgMin)}` : '7d —';
-            const debtTxt = v11s.sleepDebt7dHrs != null ? ` · Debt ${v11s.sleepDebt7dHrs}h` : '';
-            slSub.textContent = avgTxt + debtTxt;
+            const parts = [];
+            if (td.sleep7dAvgMin !== null) parts.push(`7d ${fmtLifeMins(td.sleep7dAvgMin)}`);
+            if (v11s.sleepDebt7dHrs != null) parts.push(`Debt ${v11s.sleepDebt7dHrs}h`);
+            slSub.textContent = parts.length ? parts.join(' · ') : 'No sleep log';
           }
           const wkVal = document.getElementById('sigWakeVal');
           const wkSub = document.getElementById('sigWakeSub');
@@ -7781,7 +7842,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       const exp = appState && appState.experiment;
       if (!exp) {
         if (btn) btn.textContent = 'Start';
-        body.innerHTML = 'No active experiment — test a routine tweak (e.g. earlier bedtime) over a 7–14d window.';
+        body.innerHTML = 'No active experiment. Try one routine tweak (e.g. earlier bedtime) for 7 to 14 days.';
         return;
       }
       if (btn) btn.textContent = 'Edit';
@@ -9392,6 +9453,30 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       const pill = document.getElementById('perfFpsPill');
       if (pill) pill.classList.toggle('is-compact', __perfPillCompact);
     }
+    (function initNoLonelyWords_() {
+      if (typeof MutationObserver !== 'function' || !document.body) return;
+      const opts = { childList: true, subtree: true, characterData: true };
+      const pending = new Set();
+      let raf = 0;
+      const obs = new MutationObserver(muts => {
+        for (const m of muts) {
+          if (m.type === 'characterData') pending.add(m.target);
+          else m.addedNodes.forEach(n => pending.add(n));
+        }
+        if (!raf) raf = requestAnimationFrame(flush);
+      });
+      function flush() {
+        raf = 0;
+        const list = Array.from(pending);
+        pending.clear();
+        obs.disconnect();
+        try { list.forEach(n => { if (n.isConnected) glueTextIn_(n); }); } catch (e) {}
+        obs.observe(document.body, opts);
+      }
+      try { glueTextIn_(document.body); } catch (e) {}
+      obs.observe(document.body, opts);
+    })();
+
     (function initPerfFpsMonitor() {
       const pill = document.getElementById('perfFpsPill');
       const txtEl = document.getElementById('perfFpsText');
