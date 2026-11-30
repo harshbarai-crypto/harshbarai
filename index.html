@@ -2897,6 +2897,90 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
     /* v12.8.5: revision part of the Last 7 Study Days bars */
     .seg-rev { background: linear-gradient(180deg, rgba(255, 179, 64, 0.95), rgba(255, 149, 0, 0.85)); }
 
+    /* ===== v12.8.7: Life tab (Time Audit · Body & Focus · What Moves Your AFM · Last 7 Days) + worm chart ===== */
+    .ta-bar { display: flex; width: 100%; height: 12px; border-radius: 9999px; overflow: hidden; background: rgba(100, 116, 139, 0.16); }
+    body.dark-mode .ta-bar { background: rgba(148, 163, 184, 0.18); }
+    .ta-seg { height: 100%; flex: 0 0 auto; }
+    .ta-seg + .ta-seg { box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.75); }
+    body.dark-mode .ta-seg + .ta-seg { box-shadow: inset 1px 0 0 rgba(15, 23, 42, 0.8); }
+    .ta-study { background: #1d63dc; }
+    .ta-office { background: #64748b; }
+    .ta-commute { background: #d97706; }
+    .ta-free { background: #fb7185; }
+    .ta-left { background: rgba(100, 116, 139, 0.22); }
+    body.dark-mode .ta-study { background: #3b82f6; }
+    body.dark-mode .ta-office { background: #94a3b8; }
+    body.dark-mode .ta-commute { background: #f59e0b; }
+    body.dark-mode .ta-free { background: #fb7185; }
+    body.dark-mode .ta-left { background: rgba(148, 163, 184, 0.3); }
+    .ta-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+    .ta-key { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .ta-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+    .ta-late { display: inline-block; margin-top: 2px; padding: 0 6px; border-radius: 9999px; font-weight: 600; color: #92400e; background: rgba(251, 191, 36, 0.22); white-space: nowrap; }
+    body.dark-mode .ta-late { color: #fcd34d; background: rgba(251, 191, 36, 0.16); }
+    .ta-timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+    .ta-tl-row { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 8px; font-size: 12px; color: #0b1526; }
+    .ta-tl-row.is-miss { color: #8a94a6; }
+    body.dark-mode .ta-tl-row { color: #f1f5f9; }
+    body.dark-mode .ta-tl-row.is-miss { color: #7c8799; }
+    .ta-tl-dot { width: 8px; height: 8px; border-radius: 9999px; background: #1d63dc; }
+    .ta-tl-row.is-miss .ta-tl-dot { background: transparent; border: 1.5px solid #94a3b8; }
+    .ta-tl-name { font-weight: 600; white-space: nowrap; }
+    .ta-tl-time { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+    .ta-tl-note { font-size: 11px; color: #475569; margin-left: 4px; }
+    body.dark-mode .ta-tl-note { color: #cbd5e1; }
+    .tip-html-block { margin: 2px 0 6px; padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.55); border: 1px solid rgba(255, 255, 255, 0.85); }
+    body.dark-mode .tip-html-block { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.12); }
+    .jetlag-pill { color: #92400e; background: rgba(251, 191, 36, 0.22); }
+    body.dark-mode .jetlag-pill { color: #fcd34d; background: rgba(251, 191, 36, 0.16); }
+    .lever-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 600; color: #0b1526; }
+    body.dark-mode .lever-name { color: #f1f5f9; }
+    .lever-delta { flex-shrink: 0; white-space: nowrap; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .lever-delta.is-pos { color: #047857; }
+    .lever-delta.is-neg { color: #be123c; }
+    body.dark-mode .lever-delta.is-pos { color: #34d399; }
+    body.dark-mode .lever-delta.is-neg { color: #fb7185; }
+    .lever-collect { flex-shrink: 0; white-space: nowrap; font-size: 10px; font-weight: 600; color: #556070; font-variant-numeric: tabular-nums; }
+    body.dark-mode .lever-collect { color: #cbd5e1; }
+    .lever-line { font-size: 10px; line-height: 1.35; color: #475569; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    body.dark-mode .lever-line { color: #cbd5e1; }
+    .lever-prelim { display: inline-block; padding: 0 5px; border-radius: 9999px; font-size: 9px; font-weight: 600; color: #64748b; border: 1px solid rgba(100, 116, 139, 0.35); vertical-align: 1px; }
+    body.dark-mode .lever-prelim { color: #94a3b8; border-color: rgba(148, 163, 184, 0.35); }
+    .lever-today { display: inline-block; padding: 1px 7px; border-radius: 9999px; font-size: 9px; font-weight: 600; color: #1d4ed8; background: rgba(29, 99, 220, 0.1); white-space: nowrap; }
+    body.dark-mode .lever-today { color: #93c5fd; background: rgba(59, 130, 246, 0.16); }
+    .life7-table { border-collapse: collapse; font-size: 11px; color: #0b1526; }
+    body.dark-mode .life7-table { color: #f1f5f9; }
+    .life7-table th, .life7-table td { padding: 4px 2px; white-space: nowrap; }
+    .life7-table th { text-align: left; }
+    .life7-table th.life7-day, .life7-table td.life7-day { width: 22%; }
+    .life7-table tbody tr + tr td { border-top: 1px solid rgba(148, 163, 184, 0.22); }
+    .life7-table tr.is-today td { font-weight: 700; }
+    .life7-day { color: #334155; font-weight: 600; }
+    body.dark-mode .life7-day { color: #e2e8f0; }
+    .life7-cell { display: inline-block; padding: 1px 4px; margin-left: -4px; border-radius: 6px; }
+    .tint-red { color: #be123c; background: rgba(244, 63, 94, 0.12); font-weight: 600; }
+    .tint-amber { color: #92400e; background: rgba(251, 191, 36, 0.2); font-weight: 600; }
+    .tint-green { color: #047857; background: rgba(16, 185, 129, 0.14); font-weight: 600; }
+    .tint-muted { color: #8a94a6; }
+    body.dark-mode .tint-red { color: #fda4af; background: rgba(244, 63, 94, 0.18); }
+    body.dark-mode .tint-amber { color: #fcd34d; background: rgba(251, 191, 36, 0.16); }
+    body.dark-mode .tint-green { color: #6ee7b7; background: rgba(16, 185, 129, 0.16); }
+    body.dark-mode .tint-muted { color: #7c8799; }
+    .worm-plan { stroke: #60a5fa; }
+    .worm-req { stroke: #1d4ed8; }
+    body.dark-mode .worm-plan { stroke: #3b82f6; }
+    body.dark-mode .worm-req { stroke: #bfdbfe; }
+    .worm-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+    .worm-key { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .worm-swatch { display: inline-block; width: 14px; height: 0; border-top: 2.5px solid; border-radius: 2px; }
+    .worm-sw-actual { border-color: #dc2626; }
+    .worm-sw-plan { border-color: #60a5fa; }
+    .worm-sw-req { border-color: #1d4ed8; border-top-style: dashed; border-top-width: 2px; }
+    body.dark-mode .worm-sw-plan { border-color: #3b82f6; }
+    body.dark-mode .worm-sw-req { border-color: #bfdbfe; }
+    body.dark-mode .worm-legend { color: #cbd5e1; }
+    body.dark-mode .ta-legend { color: #cbd5e1; }
+
 </style>
   <style>
     /* v12.6.6: one solid top bar. The header itself covers the status-bar area, so there is no gap or grey stripe. */
@@ -3279,47 +3363,6 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           <div id="v9ForecastStrip" class="mt-3 pt-3 border-t border-white/60 grid grid-cols-2 gap-2.5 text-[11px]"></div>
         </div>
 
-        <!-- Daily Signals (Display-Only Life Data: Sleep · Screen Time · Library Arrival) -->
-        <div id="dailySignalsCard" onclick="showStatTip('dailySignals')" class="hidden paper-card cursor-pointer p-3.5 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Daily Signals&nbsp;<span class="normal-case">ⓘ</span></div>
-            <span id="dailySignalsDateBadge" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums">—</span>
-          </div>
-          <div id="healthMissSig" class="hidden health-miss-banner"></div>
-          <div class="grid grid-cols-2 gap-2 text-center">
-            <div class="glass-sub rounded-xl px-2 py-2">
-              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Sleep &amp; 7d Debt</div>
-              <div id="sigSleepVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
-              <div id="sigSleepSub" class="text-[9px] text-[#556070] tabular-nums">7d avg —</div>
-            </div>
-            <div id="sigWakeCard" class="glass-sub rounded-xl px-2 py-2">
-              <div id="sigWakeLbl" class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Wake (≤4:20 AM)</div>
-              <div id="sigWakeVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
-              <div id="sigWakeSub" class="text-[9px] text-[#556070] tabular-nums">Cliff guardrail</div>
-            </div>
-            <div id="sigCrashCard" class="glass-sub rounded-xl px-2 py-2">
-              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Crash Risk</div>
-              <div id="sigCrashVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
-              <div id="sigCrashSub" class="text-[9px] text-[#556070] tabular-nums">FDR model</div>
-            </div>
-            <div id="sigBedCard" class="glass-sub rounded-xl px-2 py-2">
-              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Bedtime (7d)</div>
-              <div id="sigBedVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
-              <div id="sigBedSub" class="text-[9px] text-[#556070] tabular-nums">Swing —</div>
-            </div>
-            <div class="glass-sub rounded-xl px-2 py-2">
-              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Screen Time</div>
-              <div id="sigScreenVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
-              <div id="sigScreenSub" class="text-[9px] text-[#556070]">Prev day</div>
-            </div>
-            <div class="glass-sub rounded-xl px-2 py-2">
-              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Library</div>
-              <div id="sigLibVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
-              <div id="sigLibSub" class="text-[9px] text-[#556070] tabular-nums">Arrival</div>
-            </div>
-          </div>
-        </div>
-
         <!-- This Week (Mon-Sun) Dual Progress Bars + Last 7 Study Days -->
         <div class="paper-card p-3.5 space-y-3">
           <div class="glass-sub rounded-2xl px-3 py-2.5 space-y-2">
@@ -3421,6 +3464,22 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
               <div id="scFinishP25Sub" class="text-[10px] text-slate-200 tabular-nums">P25 stress</div>
             </div>
           </div>
+        </div>
+
+        <!-- v12.8.7: Scoring Comparison (cricket worm): cumulative lectures + revision, actual vs plan vs required pace -->
+        <div id="wormCard" class="paper-card p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" onclick="showStatTip('worm')" class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] cursor-pointer text-left whitespace-nowrap">Scoring Comparison&nbsp;<span class="normal-case">ⓘ</span></button>
+            <span id="wormBadge" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums whitespace-nowrap">—</span>
+          </div>
+          <div id="wormHeadline" class="text-xs font-semibold text-[#0b1526] leading-snug">—</div>
+          <div id="wormSvgWrap" class="pt-1"></div>
+          <div class="worm-legend text-[10px] text-[#475569]">
+            <span class="worm-key"><span class="worm-swatch worm-sw-actual"></span>You</span>
+            <span class="worm-key"><span class="worm-swatch worm-sw-plan"></span>Plan so far</span>
+            <span class="worm-key"><span class="worm-swatch worm-sw-req"></span>Required</span>
+          </div>
+          <div id="wormScrub" class="apple-chart-scrub text-[10px] font-medium text-[#475569] tabular-nums">Tap any day to inspect</div>
         </div>
 
         <!-- v12.2: Apple Health / Screen Time Interactive SVG Charts -->
@@ -3659,109 +3718,103 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         </div>
       </div>
       <!-- SUB-TAB 3: GUIDE (PERSONAL PLAYBOOK, LIVE GUARDRAILS & HEALTH RESEARCH) -->
-      <div id="card-panel-guide" class="hidden space-y-2.5">
-
-        <div class="fox-bar overflow-hidden">
-          <div class="p-3.5 space-y-1">
-            <div class="flex items-center justify-between gap-2">
-              <div class="text-[10px] font-semibold uppercase tracking-widest text-sky-400">Playbook</div>
-              <span class="rounded-full bg-white/10 border border-white/15 px-2 py-0.5 text-[10px] font-semibold text-slate-200 tabular-nums">224 days</span>
-            </div>
-            <div class="text-base font-semibold text-white leading-snug">Why each rule is here</div>
-            <p class="text-[11px] text-slate-300 leading-relaxed">Based on your Apr–Nov 2026 logs across IDT, DT, SPOM B, SPOM A, and AFM.</p>
-          </div>
-        </div>
-
-        <div class="paper-card p-3.5 space-y-2">
+      <!-- SUB-TAB 3: LIFE (v12.8.7 · owner only: Time Audit · Body & Focus · What Moves Your AFM · Last 7 Days) -->
+      <div id="card-panel-life" class="hidden space-y-3">
+        <!-- 1. Today's Time Audit (tap = every location ping in order) -->
+        <div id="timeAuditCard" onclick="openTimeAuditSheet()" class="paper-card cursor-pointer p-3.5 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
-            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Guardrails</div>
-            <span id="guideGuardrailsSummary" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums">All Clear</span>
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Today's Time Audit&nbsp;<span class="normal-case">ⓘ</span></div>
+            <span id="taWindowBadge" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums whitespace-nowrap">—</span>
           </div>
-          <p class="text-[11px] text-[#475569] leading-relaxed">Order on Live: Recovery, Chain-Breaker, Boom-Bust, Monday Guard, Revision Lock, then Pace Cap.</p>
-          <div id="guideGuardrailsList" class="space-y-2"></div>
+          <div id="taBar" class="ta-bar" role="img" aria-label="Waking day split"></div>
+          <div id="taLegend" class="ta-legend text-[10px] text-[#475569] tabular-nums"></div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div id="taMornCard" class="glass-sub rounded-xl px-1.5 py-2">
+              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070] whitespace-nowrap">Morning</div>
+              <div id="taMornVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5 whitespace-nowrap">—</div>
+              <div id="taMornSub" class="text-[9px] text-[#556070] tabular-nums whitespace-nowrap">—</div>
+            </div>
+            <div id="taRunCard" class="glass-sub rounded-xl px-1.5 py-2">
+              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070] whitespace-nowrap">Runway</div>
+              <div id="taRunVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5 whitespace-nowrap">—</div>
+              <div id="taRunSub" class="text-[9px] text-[#556070] tabular-nums whitespace-nowrap">—</div>
+            </div>
+            <div id="taTaxCard" class="glass-sub rounded-xl px-1.5 py-2">
+              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070] whitespace-nowrap">Commute</div>
+              <div id="taTaxVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5 whitespace-nowrap">—</div>
+              <div id="taTaxSub" class="text-[9px] text-[#556070] tabular-nums whitespace-nowrap">—</div>
+            </div>
+          </div>
+          <div id="taTapHint" class="text-[10px] text-[#556070]">Tap for every location ping in order</div>
         </div>
 
-        <div class="paper-card p-3.5 space-y-2">
+        <!-- 2. Body & Focus (v12.8.7: was Daily Signals on Form; Library tile -> HRV & RHR, Screen -> iPhone Total) -->
+        <div id="dailySignalsCard" onclick="showStatTip('dailySignals')" class="hidden paper-card cursor-pointer p-3.5 space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Past Subjects (Apr–Nov 2026)</div>
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Body &amp; Focus&nbsp;<span class="normal-case">ⓘ</span></div>
+            <span id="dailySignalsDateBadge" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums">—</span>
           </div>
-          <div class="space-y-2">
-            <div class="glass-sub rounded-xl p-2.5 space-y-1">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-broadcast text-xs font-semibold text-[#0b1526]">IDT</span>
-                <span class="guide-pill guide-pill-blue">Bedtime Swing</span>
-              </div>
-              <p class="text-[11px] text-[#334155] leading-relaxed">Weeks 2 and 3 stayed strong with bedtime within ±20m. Once week 4 swung past ±68m, daily output slipped. That is why the 11:15 PM cap and 7-day bedtime swing exist.</p>
+          <div id="healthMissSig" class="hidden health-miss-banner"></div>
+          <div class="grid grid-cols-2 gap-2 text-center">
+            <div class="glass-sub rounded-xl px-2 py-2">
+              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Sleep &amp; 7d Debt</div>
+              <div id="sigSleepVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
+              <div id="sigSleepSub" class="text-[9px] text-[#556070] tabular-nums">7d avg —</div>
             </div>
-
-            <div class="glass-sub rounded-xl p-2.5 space-y-1">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-broadcast text-xs font-semibold text-[#0b1526]">DT</span>
-                <span class="guide-pill guide-pill-rose">Home Blocks</span>
-              </div>
-              <p class="text-[11px] text-[#334155] leading-relaxed">Commute days hit 80% revision consistency versus 46% on unstructured home days, and week 13 bingeing led to a crash. Home Mode splits the day into 3 blocks and caps surges above 1.4×.</p>
+            <div id="sigWakeCard" class="glass-sub rounded-xl px-2 py-2">
+              <div id="sigWakeLbl" class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Wake (≤4:20 AM)</div>
+              <div id="sigWakeVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
+              <div id="sigWakeSub" class="text-[9px] text-[#556070] tabular-nums">Cliff guardrail</div>
             </div>
-
-            <div class="glass-sub rounded-xl p-2.5 space-y-1">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-broadcast text-xs font-semibold text-[#0b1526]">SPOM Set B</span>
-                <span class="guide-pill guide-pill-amber">Revision First</span>
-              </div>
-              <p class="text-[11px] text-[#334155] leading-relaxed">Under lecture pressure, 0% of 12.57h went to revision, forcing a last-minute cram. Revision Lock moves revision to the top once 4+ lectures or 6+ teaching days go unrevised.</p>
+            <div id="sigCrashCard" class="glass-sub rounded-xl px-2 py-2">
+              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Crash Risk</div>
+              <div id="sigCrashVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
+              <div id="sigCrashSub" class="text-[9px] text-[#556070] tabular-nums">FDR model</div>
             </div>
-
-            <div class="glass-sub rounded-xl p-2.5 space-y-1">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-broadcast text-xs font-semibold text-[#0b1526]">SPOM Set A</span>
-                <span class="guide-pill guide-pill-emerald">Chain-Breaker</span>
-              </div>
-              <p class="text-[11px] text-[#334155] leading-relaxed">Cipla quarter-close pushed week 2 past 12:40 AM, but resetting bedtime by night 2 restored output fast. Chain-Breaker sets a 10:45 PM cap after any late night.</p>
+            <div id="sigBedCard" class="glass-sub rounded-xl px-2 py-2">
+              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Bedtime (7d)</div>
+              <div id="sigBedVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
+              <div id="sigBedSub" class="text-[9px] text-[#556070] tabular-nums">Swing —</div>
+              <div id="sigJetlagPill" class="hidden mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-semibold tabular-nums whitespace-nowrap jetlag-pill">—</div>
             </div>
-
-            <div class="glass-sub rounded-xl p-2.5 space-y-1">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-broadcast text-xs font-semibold text-[#0b1526]">AFM</span>
-                <span class="guide-pill guide-pill-blue">1× + 3:1 Rev</span>
-              </div>
-              <p class="text-[11px] text-[#334155] leading-relaxed">15 Nov moved revision from 9_2 to 12_2, while 20–22 Nov stalled at 17_1. Lectures stay at 1× with a 3:1 revision ratio and separate backlog tracking.</p>
+            <div class="glass-sub rounded-xl px-2 py-2">
+              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">iPhone Total</div>
+              <div id="sigScreenVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
+              <div id="sigScreenSub" class="text-[9px] text-[#556070]">Prev day</div>
+            </div>
+            <div id="sigHrvCard" class="glass-sub rounded-xl px-2 py-2">
+              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">HRV &amp; RHR</div>
+              <div id="sigHrvVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5 whitespace-nowrap">—</div>
+              <div id="sigHrvSub" class="text-[9px] text-[#556070] tabular-nums whitespace-nowrap">—</div>
+              <div id="sigHrvBase" class="text-[9px] text-[#556070] tabular-nums whitespace-nowrap">—</div>
             </div>
           </div>
         </div>
 
-        <div class="paper-card p-3.5 space-y-2">
-          <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Health Signals</div>
-          <div class="space-y-2">
-            <div class="glass-sub rounded-xl p-2.5 space-y-1.5">
-              <div class="font-broadcast text-[11px] font-semibold uppercase tracking-wider text-emerald-800">Kept</div>
-              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">7-day sleep and bedtime:</span> sleeping past midnight on weekdays led to under 5h sleep 84.8% of the time and 2.5× higher late arrivals. Two or more short nights pushed late odds from 21.1% to 66.7%.</p>
-              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">Overnight HRV:</span> a single-day dip usually bounces back overnight (0.25d half-life), so Recovery waits for 2 straight days of HRV under 20 ms and RHR above 82 bpm.</p>
-              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">Commute load:</span> 8,000 daily steps improved your baseline (RHR 86 to 74 bpm, HRV 20.5 to 26.4 ms), while 47 min/day of train noise above 80 dBA explains commute fatigue.</p>
-              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">Sunday sleep-in:</span> waking past 8:02 AM shifts your clock 3+ hours and makes Monday your toughest day (4.79h sleep, 21.9 ms HRV).</p>
-            </div>
 
-            <div class="glass-sub rounded-xl p-2.5 space-y-1.5">
-              <div class="font-broadcast text-[11px] font-semibold uppercase tracking-wider text-rose-700">Dropped</div>
-              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">Standalone RHR:</span> tracks daytime walking steps (ρ = +0.451, +9 bpm on 7k+ step days) rather than morning readiness, so it only pairs with HRV for Recovery.</p>
-              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">0–100 readiness score:</span> every composite formula lost to simple day-type baselines, so Pitch Report shows raw Sleep, 7d Avg, and HRV.</p>
-              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">Noisy or duplicate metrics:</span> Daylight, Gait, Respiratory Rate, RMSSD, Bullwhip, HHI, and Output Gap were cut.</p>
-            </div>
+        <!-- 3. What Moves Your AFM (your own history: medians, n, prelim until n >= 40) -->
+        <div id="leversCard" class="paper-card p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" onclick="showStatTip('lifeLevers')" class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] cursor-pointer text-left whitespace-nowrap">What Moves Your AFM&nbsp;<span class="normal-case">ⓘ</span></button>
+            <span id="leversBadge" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums whitespace-nowrap">—</span>
           </div>
+          <div id="leversList" class="space-y-2"></div>
         </div>
 
-        <div class="paper-card p-3.5 space-y-2">
-          <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Pitch Report &amp; Experiments</div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <div class="glass-sub rounded-xl p-2.5 space-y-1">
-              <div class="font-broadcast text-xs font-semibold text-[#0b1526]">Pitch Report</div>
-              <p class="text-[11px] text-[#334155] leading-relaxed">Raw morning check (Sleep, 7d Avg, Yesterday's HRV) at the top of Live.</p>
-            </div>
-            <div class="glass-sub rounded-xl p-2.5 space-y-1">
-              <div class="font-broadcast text-xs font-semibold text-[#0b1526]">Personal Experiment</div>
-              <p class="text-[11px] text-[#334155] leading-relaxed">Compares before and after rows on your sheet whenever you test a new habit like bedtime before 11 PM.</p>
-            </div>
+        <!-- 4. Last 7 Days: Life vs Study (only outlier cells are tinted) -->
+        <div id="lifeLast7Card" onclick="showStatTip('lifeLast7')" class="paper-card cursor-pointer p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Last 7 Days: Life vs Study&nbsp;<span class="normal-case">ⓘ</span></div>
           </div>
+          <table class="life7-table w-full table-fixed text-left tabular-nums">
+            <thead>
+              <tr class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">
+                <th class="life7-day">Day</th><th>Wake</th><th>Sleep</th><th>Phone</th><th>Travel</th><th>AFM</th>
+              </tr>
+            </thead>
+            <tbody id="life7Body"></tbody>
+          </table>
         </div>
-
       </div>
     </section>
 
@@ -4225,6 +4278,112 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         </div>
         <div id="trophyGrid" class="space-y-2.5"></div>
       </div>
+
+      <!-- v12.8.7: Guide moved here from Card (Card is now Form | Stats | Life) -->
+      <div id="plan-panel-guide" class="hidden space-y-2.5">
+
+        <div class="fox-bar overflow-hidden">
+          <div class="p-3.5 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-[10px] font-semibold uppercase tracking-widest text-sky-400">Playbook</div>
+              <span class="rounded-full bg-white/10 border border-white/15 px-2 py-0.5 text-[10px] font-semibold text-slate-200 tabular-nums">224 days</span>
+            </div>
+            <div class="text-base font-semibold text-white leading-snug">Why each rule is here</div>
+            <p class="text-[11px] text-slate-300 leading-relaxed">Based on your Apr–Nov 2026 logs across IDT, DT, SPOM B, SPOM A, and AFM.</p>
+          </div>
+        </div>
+
+        <div class="paper-card p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Guardrails</div>
+            <span id="guideGuardrailsSummary" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums">All Clear</span>
+          </div>
+          <p class="text-[11px] text-[#475569] leading-relaxed">Order on Live: Recovery, Chain-Breaker, Boom-Bust, Monday Guard, Revision Lock, then Pace Cap.</p>
+          <div id="guideGuardrailsList" class="space-y-2"></div>
+        </div>
+
+        <div class="paper-card p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Past Subjects (Apr–Nov 2026)</div>
+          </div>
+          <div class="space-y-2">
+            <div class="glass-sub rounded-xl p-2.5 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-broadcast text-xs font-semibold text-[#0b1526]">IDT</span>
+                <span class="guide-pill guide-pill-blue">Bedtime Swing</span>
+              </div>
+              <p class="text-[11px] text-[#334155] leading-relaxed">Weeks 2 and 3 stayed strong with bedtime within ±20m. Once week 4 swung past ±68m, daily output slipped. That is why the 11:15 PM cap and 7-day bedtime swing exist.</p>
+            </div>
+
+            <div class="glass-sub rounded-xl p-2.5 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-broadcast text-xs font-semibold text-[#0b1526]">DT</span>
+                <span class="guide-pill guide-pill-rose">Home Blocks</span>
+              </div>
+              <p class="text-[11px] text-[#334155] leading-relaxed">Commute days hit 80% revision consistency versus 46% on unstructured home days, and week 13 bingeing led to a crash. Home Mode splits the day into 3 blocks and caps surges above 1.4×.</p>
+            </div>
+
+            <div class="glass-sub rounded-xl p-2.5 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-broadcast text-xs font-semibold text-[#0b1526]">SPOM Set B</span>
+                <span class="guide-pill guide-pill-amber">Revision First</span>
+              </div>
+              <p class="text-[11px] text-[#334155] leading-relaxed">Under lecture pressure, 0% of 12.57h went to revision, forcing a last-minute cram. Revision Lock moves revision to the top once 4+ lectures or 6+ teaching days go unrevised.</p>
+            </div>
+
+            <div class="glass-sub rounded-xl p-2.5 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-broadcast text-xs font-semibold text-[#0b1526]">SPOM Set A</span>
+                <span class="guide-pill guide-pill-emerald">Chain-Breaker</span>
+              </div>
+              <p class="text-[11px] text-[#334155] leading-relaxed">Cipla quarter-close pushed week 2 past 12:40 AM, but resetting bedtime by night 2 restored output fast. Chain-Breaker sets a 10:45 PM cap after any late night.</p>
+            </div>
+
+            <div class="glass-sub rounded-xl p-2.5 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-broadcast text-xs font-semibold text-[#0b1526]">AFM</span>
+                <span class="guide-pill guide-pill-blue">1× + 3:1 Rev</span>
+              </div>
+              <p class="text-[11px] text-[#334155] leading-relaxed">15 Nov moved revision from 9_2 to 12_2, while 20–22 Nov stalled at 17_1. Lectures stay at 1× with a 3:1 revision ratio and separate backlog tracking.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="paper-card p-3.5 space-y-2">
+          <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Health Signals</div>
+          <div class="space-y-2">
+            <div class="glass-sub rounded-xl p-2.5 space-y-1.5">
+              <div class="font-broadcast text-[11px] font-semibold uppercase tracking-wider text-emerald-800">Kept</div>
+              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">7-day sleep and bedtime:</span> sleeping past midnight on weekdays led to under 5h sleep 84.8% of the time and 2.5× higher late arrivals. Two or more short nights pushed late odds from 21.1% to 66.7%.</p>
+              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">Overnight HRV:</span> a single-day dip usually bounces back overnight (0.25d half-life), so Recovery waits for 2 straight days of HRV under 20 ms and RHR above 82 bpm.</p>
+              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">Commute load:</span> 8,000 daily steps improved your baseline (RHR 86 to 74 bpm, HRV 20.5 to 26.4 ms), while 47 min/day of train noise above 80 dBA explains commute fatigue.</p>
+              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">Sunday sleep-in:</span> waking past 8:02 AM shifts your clock 3+ hours and makes Monday your toughest day (4.79h sleep, 21.9 ms HRV).</p>
+            </div>
+
+            <div class="glass-sub rounded-xl p-2.5 space-y-1.5">
+              <div class="font-broadcast text-[11px] font-semibold uppercase tracking-wider text-rose-700">Dropped</div>
+              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">Standalone RHR:</span> tracks daytime walking steps (ρ = +0.451, +9 bpm on 7k+ step days) rather than morning readiness, so it only pairs with HRV for Recovery.</p>
+              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">0–100 readiness score:</span> every composite formula lost to simple day-type baselines, so Pitch Report shows raw Sleep, 7d Avg, and HRV.</p>
+              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">Noisy or duplicate metrics:</span> Daylight, Gait, Respiratory Rate, RMSSD, Bullwhip, HHI, and Output Gap were cut.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="paper-card p-3.5 space-y-2">
+          <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Pitch Report &amp; Experiments</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div class="glass-sub rounded-xl p-2.5 space-y-1">
+              <div class="font-broadcast text-xs font-semibold text-[#0b1526]">Pitch Report</div>
+              <p class="text-[11px] text-[#334155] leading-relaxed">Raw morning check (Sleep, 7d Avg, Yesterday's HRV) at the top of Live.</p>
+            </div>
+            <div class="glass-sub rounded-xl p-2.5 space-y-1">
+              <div class="font-broadcast text-xs font-semibold text-[#0b1526]">Personal Experiment</div>
+              <p class="text-[11px] text-[#334155] leading-relaxed">Compares before and after rows on your sheet whenever you test a new habit like bedtime before 11 PM.</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
     </section>
 
   </main>
@@ -4234,22 +4393,23 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
 
   <!-- UNIFIED FUSED GLASS BOTTOM DOCK (v12.2: Card/Plan sub-tabs fused seamlessly above mobile nav; standalone on sm+) -->
   <footer id="unifiedBottomDock" class="ios-photos-dock-wrap sm:hidden fixed bottom-2.5 sm:bottom-3 inset-x-4 sm:mx-auto sm:max-w-xl z-40 flex flex-col items-center gap-2 pointer-events-none">
-    <!-- CARD FORM | STATS | GUIDE ACCESSORY PILL (floats above when expanded; sits inline beside bottom-left circle on scroll) -->
+    <!-- CARD FORM | STATS | LIFE ACCESSORY PILL (Life hidden in friend view) (floats above when expanded; sits inline beside bottom-left circle on scroll) -->
     <div id="cardSubTabDock" class="ios-sub-pill hidden pointer-events-auto w-full max-w-[272px] p-1 rounded-full">
-      <div class="sub-dock-track grid grid-cols-3">
+      <div id="cardSubTrack" class="sub-dock-track grid grid-cols-3">
         <div id="cardSubSlider" class="sub-dock-slider" style="width:33.3333%;transform:translateX(0%)"><span class="sub-dock-slider-inner"></span></div>
         <button type="button" data-cardtab="form" onclick="switchCardTab('form')" class="card-sub-btn sub-dock-btn is-active rounded-full py-1.5 font-semibold">Form</button>
         <button type="button" data-cardtab="stats" onclick="switchCardTab('stats')" class="card-sub-btn sub-dock-btn rounded-full py-1.5 font-semibold">Stats</button>
-        <button type="button" data-cardtab="guide" onclick="switchCardTab('guide')" class="card-sub-btn sub-dock-btn rounded-full py-1.5 font-semibold">Guide</button>
+        <button type="button" id="cardLifeTabBtn" data-cardtab="life" onclick="switchCardTab('life')" class="card-sub-btn sub-dock-btn rounded-full py-1.5 font-semibold">Life</button>
       </div>
     </div>
 
-    <!-- PLAN PLANNER & SPRINT | CUPS ACCESSORY PILL -->
+    <!-- PLAN PLANNER | CUPS | GUIDE ACCESSORY PILL -->
     <div id="planSubTabDock" class="ios-sub-pill hidden pointer-events-auto w-full max-w-[272px] p-1 rounded-full">
-      <div class="sub-dock-track grid grid-cols-2">
-        <div id="planSubSlider" class="sub-dock-slider" style="width:50%;transform:translateX(0%)"><span class="sub-dock-slider-inner"></span></div>
+      <div class="sub-dock-track grid grid-cols-3">
+        <div id="planSubSlider" class="sub-dock-slider" style="width:33.3333%;transform:translateX(0%)"><span class="sub-dock-slider-inner"></span></div>
         <button type="button" data-plantab="planner" onclick="switchPlanTab('planner')" class="plan-sub-btn sub-dock-btn is-active rounded-full py-1.5 font-semibold">Planner</button>
         <button type="button" data-plantab="cups" onclick="switchPlanTab('cups')" class="plan-sub-btn sub-dock-btn rounded-full py-1.5 font-semibold">Cups</button>
+        <button type="button" data-plantab="guide" onclick="switchPlanTab('guide')" class="plan-sub-btn sub-dock-btn rounded-full py-1.5 font-semibold">Guide</button>
       </div>
     </div>
 
@@ -4557,6 +4717,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
     let activeScreenName_ = 'live';
     let activeCardIdx_ = 0;
     let activePlanIdx_ = 0;
+    let activeCardTab_ = 'form';
 
     // v12.6.9: one shared dock-scroll state, reset on every screen switch, so Card/Live/Log/Plan all collapse the same way
     const dockScroll_ = { lastY: null, acc: 0 };
@@ -4718,45 +4879,52 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
     }
 
     function switchCardTab(tab) {
+      // v12.8.7: Form | Stats | Life (Guide moved to Plan). Friend view has no Life tab.
+      const cOrder = isFriendView_() ? ['form', 'stats'] : ['form', 'stats', 'life'];
+      if (!cOrder.includes(tab)) tab = 'form';
       const fEl = document.getElementById('card-panel-form');
       const sEl = document.getElementById('card-panel-stats');
-      const gEl = document.getElementById('card-panel-guide');
+      const lEl = document.getElementById('card-panel-life');
       if (fEl) fEl.classList.toggle('hidden', tab !== 'form');
       if (sEl) sEl.classList.toggle('hidden', tab !== 'stats');
-      if (gEl) gEl.classList.toggle('hidden', tab !== 'guide');
-      const cOrder = ['form', 'stats', 'guide'];
+      if (lEl) lEl.classList.toggle('hidden', tab !== 'life');
       const cIdx = Math.max(0, cOrder.indexOf(tab));
       const cSl = document.getElementById('cardSubSlider');
       if (cSl) cSl.style.transform = `translateX(${cIdx * 100}%)`;
       const cPrev = activeCardIdx_;
       activeCardIdx_ = cIdx;
-      const cPanel = [fEl, sEl, gEl][cIdx];
+      activeCardTab_ = tab;
+      const cPanel = [fEl, sEl, lEl][cIdx];
       if (cPanel && cIdx !== cPrev) restartEnterAnim_(cPanel, cIdx > cPrev ? 'tab-enter-r' : 'tab-enter-l');
       document.querySelectorAll('.card-sub-btn').forEach(btn => {
         btn.classList.toggle('is-active', btn.dataset.cardtab === tab);
       });
-      if (tab === 'guide') requestAnimationFrame(() => renderGuideTab());
+      if (tab === 'life') requestAnimationFrame(() => renderLifeTab());
       const __sc = document.getElementById('appScroll');
       if (__sc) requestAnimationFrame(() => { __sc.scrollTop = 0; });
     }
 
     function switchPlanTab(tab) {
+      const pOrder = ['planner', 'cups', 'guide'];
+      if (!pOrder.includes(tab)) tab = 'planner';
       const plEl = document.getElementById('st-panel-planner');
       const cuEl = document.getElementById('plan-panel-cups');
-      plEl.classList.toggle('hidden', tab !== 'planner');
-      cuEl.classList.toggle('hidden', tab !== 'cups');
-      const pOrder = ['planner', 'cups'];
+      const guEl = document.getElementById('plan-panel-guide');
+      if (plEl) plEl.classList.toggle('hidden', tab !== 'planner');
+      if (cuEl) cuEl.classList.toggle('hidden', tab !== 'cups');
+      if (guEl) guEl.classList.toggle('hidden', tab !== 'guide');
       const pIdx = Math.max(0, pOrder.indexOf(tab));
       const pSl = document.getElementById('planSubSlider');
       if (pSl) pSl.style.transform = `translateX(${pIdx * 100}%)`;
       const pPrev = activePlanIdx_;
       activePlanIdx_ = pIdx;
-      const pPanel = [plEl, cuEl][pIdx];
+      const pPanel = [plEl, cuEl, guEl][pIdx];
       if (pPanel && pIdx !== pPrev) restartEnterAnim_(pPanel, pIdx > pPrev ? 'tab-enter-r' : 'tab-enter-l');
       document.querySelectorAll('.plan-sub-btn').forEach(btn => {
         btn.classList.toggle('is-active', btn.dataset.plantab === tab);
       });
       if (tab === 'planner') requestAnimationFrame(() => { updateScheduleSimulator(); updateNrrCalculator(); });
+      if (tab === 'guide') requestAnimationFrame(() => renderGuideTab());
     }
 
     const CACHE_KEY = 'afm_wc27_cache_v7';
@@ -5583,6 +5751,24 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       }
     }
 
+    function lifeBodyBaseTxt_() {
+      const b = appState && appState.life && appState.life.body;
+      if (!b || b.baseRhr == null) return 'your 6-month baseline (Health Baseline tab)';
+      return `your 6-month baseline (${fmtIsoDayMon(b.baseFrom)}–${fmtIsoDayMon(b.baseTo)}: RHR ${b.baseRhr} bpm, HRV ${b.baseHrv} ms)`;
+    }
+    function lifeJetlagTxt_() {
+      const b = appState && appState.life && appState.life.body;
+      if (!b || b.jetlagHrs == null) return '';
+      return ` (now +${b.jetlagHrs.toFixed(1)}h from ${b.jetlagFreeN} weekend + ${b.jetlagWorkN} weekday nights${b.jetlagBaseHrs != null ? `; 6-month baseline +${b.jetlagBaseHrs.toFixed(1)}h` : ''})`;
+    }
+    function lifeLeverAct_() {
+      const lv = (appState && appState.life && appState.life.levers) || [];
+      const live = lv.filter(x => x.status === 'active' && x.deltaHrs != null).sort((a, b) => Math.abs(b.deltaHrs) - Math.abs(a.deltaHrs));
+      if (!live.length) return 'Keep logging: levers unlock as days build up.';
+      const top = live[0];
+      return `Biggest lever so far: ${top.label} (${top.deltaHrs >= 0 ? '+' : '−'}${Math.abs(top.deltaHrs).toFixed(1)}h/day, ${top.prelim ? 'prelim' : 'n ' + top.n}). Protect the ${top.deltaHrs >= 0 ? top.aLabel : top.bLabel} side first.`;
+    }
+
     function showStatTip(key) {
       const q = (appState && appState.quantStats) || {};
       const st = (appState && appState.studyStats) || {};
@@ -5631,6 +5817,36 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
             'Screen Time & Library Arrival: catches late-night phone drag and morning commute delays (2.5× higher late odds after <5h sleep).'
           ],
           act: 'Protect bedtime before ' + sleepPlanLbl_('paceCapMin') + ' first; screen time and library arrival naturally fall in line.'
+        },
+        lifeLevers: {
+          title: 'What Moves Your AFM',
+          bullets: [
+            'How it works\nYour finished study days (no day-offs, no test days) joined with Life Data, compared by median lectures + revision hours per day.',
+            `Crash\nA day under ${50}% of that day's target (lectures + revision).`,
+            'prelim\nShown until 40 study days. Small samples can flip, so treat early gaps as hints.',
+            'Home vs Office\nUses 4,000+ steps as an office-day stand-in until 5 days have real office pings, then switches to the pings.',
+            'Collecting\nLibrary ROI and Screen-Time Tax unlock once each side has 5 days.'
+          ],
+          act: lifeLeverAct_()
+        },
+        lifeLast7: {
+          title: 'Last 7 Days: Life vs Study',
+          bullets: [
+            'Columns\nWake time · Sleep last night · iPhone total for that day · Travel from location pings · AFM = lectures + revision logged.',
+            'Tints\nRed wake after 5:00 AM · red sleep under 5h · amber travel over 1.5h · AFM green at target, red under half. Everything else stays plain.',
+            'Phone\nEach day\'s iPhone total lands on the next morning\'s row, so today shows — until tomorrow.'
+          ],
+          act: 'Look for rows where a red wake and a red AFM line up: that is the pattern to break first.'
+        },
+        worm: {
+          title: 'Scoring Comparison (Cricket Worm)',
+          bullets: [
+            'How to read\nRed = your running total. Blue = the sheet plan as it stood each day. Dashed = the pace the goal needs from your last logged day.',
+            `What counts\nMain lectures (${((appState && appState.overall && appState.overall.mainSyllabusHrs) || 246.07)}h, no Theory + AI Qs) + revision at 3:1 = ${((appState && appState.studyStats && appState.studyStats.worm && appState.studyStats.worm.target) || '—')}h target.`,
+            `Two finish lines\nThe dashed line bends at ${fmtIsoDayMon(getDeadlineISO())} (lectures done) and ends at ${fmtIsoDayMon(getRevDeadlineISO())} (revision done).`,
+            'Gap vs Ahead/Behind\nThe plan point for today includes today\'s full target (lectures + revision), so this gap can be bigger than Ahead/Behind on Live, which compares lectures with yesterday\'s plan.'
+          ],
+          act: gl.needPerDay != null ? `Hold ${gl.needPerDay}h/day of lectures + revision to ride the dashed line to the target.` : 'Ride the dashed line to the target.'
         },
         experiment: {
           title: 'Personal Experiment (Before vs After Test)',
@@ -5910,12 +6126,15 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           act: 'Cutting Sunday crashes lifts Sortino faster than adding extra hours on weekdays.'
         },
         dailySignals: {
-          title: `Daily Signals & Crash Risk (${v11t.crashRiskPct || 16}%)`,
+          title: `Body & Focus · Crash Risk ${v11t.crashRiskPct || 16}%`,
           bullets: [
             `Crash Risk: ${v11t.crashRiskPct || 16}% from your FDR-verified logistic model (LOO-CV AUC 0.73) using Sunday regime + Wake > 7:30 AM.`,
             `Recovery add-ons: last night under 5h counts like a late wake, and yesterday's HRV under 20 ms adds a little more (rule of thumb, not fitted).${(v11t.crashFactors && (v11t.crashFactors.shortSleep || v11t.crashFactors.lowHrv)) ? ' Active now: ' + [v11t.crashFactors.shortSleep ? 'short sleep' : '', v11t.crashFactors.lowHrv ? 'low HRV' : ''].filter(Boolean).join(' + ') + '.' : ''}`,
             `Wake-Up Cliff: Waking <=5:30 AM hit 120% median (8% crashes) vs. >7:30 AM at 17% median (67% crashes). Last wake: ${v11t.wakeLabel || 'not logged'}.`,
-            `7-Day Sleep Debt: ${v11t.sleepDebt7dHrs != null ? v11t.sleepDebt7dHrs + 'h' : '—'} shortfall vs 6h floor, from ${v11t.sleepNightsLogged || 0} of the last 7 nights (unlogged nights are not counted).`
+            `7-Day Sleep Debt: ${v11t.sleepDebt7dHrs != null ? v11t.sleepDebt7dHrs + 'h' : '—'} shortfall vs 6h floor, from ${v11t.sleepNightsLogged || 0} of the last 7 nights (unlogged nights are not counted).`,
+            `HRV & RHR\nLatest Apple Watch values with their date. The 6-mo line compares your last-7-day average with ${lifeBodyBaseTxt_()}.`,
+            `Social jetlag\nWeekend sleep midpoint minus weekday midpoint over the last 28 days${lifeJetlagTxt_()}. Shown on Fri/Sat when it is above 1.5h.`,
+            'iPhone Total\nTotal iPhone screen time for the dated day, shown as a plain number.'
           ],
           act: 'Cap bedtime at ' + sleepPlanLbl_('paceCapMin') + ' to protect the ' + sleepPlanLbl_('wakeMin') + ' wake-up and stop Sunday blackouts.'
         }
@@ -5940,12 +6159,16 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
               <h3 id="v10TipTitle" class="text-sm font-bold text-[#0b1526] leading-snug"></h3>
             </div>
           </div>
+          <div id="v10TipHtml" class="tip-html-block"></div>
           <ul id="v10TipBullets" class="tip-bullet-list space-y-1.5"></ul>
           <div id="v10TipAct" class="tip-advice-box"></div>
         </div>`;
         document.body.appendChild(m);
       }
       document.getElementById('v10TipTitle').textContent = t.title;
+      // v12.8.7: optional pre-built block (Time Audit timeline). Callers escape every value they put in it.
+      const htmlEl = document.getElementById('v10TipHtml');
+      if (htmlEl) { htmlEl.innerHTML = t.html || ''; htmlEl.style.display = t.html ? '' : 'none'; }
       const ul = document.getElementById('v10TipBullets');
       if (ul) {
         ul.innerHTML = '';
@@ -6538,6 +6761,9 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       renderV9QuantAndCoach();
       renderDisciplineIndex();
       renderLifeDataSignals();
+      applyFriendTabs_();
+      renderLifeTab();
+      renderWormChart();
       renderExperimentCard();
       renderGuideTab();
 
@@ -7897,6 +8123,280 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       return r === 0 ? `${h}h` : `${h}h ${String(r).padStart(2, '0')}m`;
     }
 
+    // ===== v12.8.7: Life tab + Scoring Comparison worm =====
+    function lifeSetTxt_(id, txt) { const el = document.getElementById(id); if (el) el.textContent = txt; }
+    function isFriendView_() { return !!(appState && appState.readOnly === true); }
+
+    function applyFriendTabs_() {
+      const friend = isFriendView_();
+      const btn = document.getElementById('cardLifeTabBtn');
+      const track = document.getElementById('cardSubTrack');
+      const sl = document.getElementById('cardSubSlider');
+      if (btn) btn.classList.toggle('hidden', friend);
+      if (track) { track.classList.toggle('grid-cols-3', !friend); track.classList.toggle('grid-cols-2', friend); }
+      if (sl) sl.style.width = friend ? '50%' : '33.3333%';
+      const lEl = document.getElementById('card-panel-life');
+      if (friend && lEl) lEl.classList.add('hidden');
+      if (friend && activeCardTab_ === 'life') switchCardTab('form');
+    }
+
+    function lifeHm_(hhmm) {
+      const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || ''));
+      return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+    }
+    function lifeShortClock_(mins) {
+      if (mins === null || mins === undefined || !isFinite(mins)) return '—';
+      return fmtClockTime(mins).replace(/ (AM|PM)$/, '');
+    }
+    function lifeSigned_(mins) {
+      return (mins >= 0 ? '+' : '−') + fmtLifeMins(Math.abs(mins));
+    }
+
+    function renderLifeTab() {
+      const panel = document.getElementById('card-panel-life');
+      if (!panel || isFriendView_()) return;
+      renderTimeAudit_();
+      renderLevers_();
+      renderLife7_();
+    }
+
+    function timeAuditParts_() {
+      const L = appState && appState.life;
+      const ta = L && L.timeAudit;
+      if (!ta) return null;
+      const now = getIstNowMins().mins;
+      const plannedWake = sleepPlanMin_('wakeMin');
+      const wake = (typeof ta.wakeMin === 'number') ? ta.wakeMin : plannedWake;
+      const cap = ta.capMin || sleepPlanMin_('paceCapMin');
+      const isToday = ta.date === getIstStudyDayISO();
+      // after midnight (still the same study day) or a past day: the waking window is over
+      const end = (!isToday || now < wake) ? cap : Math.min(Math.max(now, wake), cap);
+      const p = ta.pings || {};
+      const offArr = lifeHm_(p.offArr), offDep = lifeHm_(p.offDep);
+      let office = ta.officeMin || 0;
+      if (!office && offArr !== null && offDep === null && end > offArr) office = end - offArr; // still at office
+      const study = Math.max(0, ta.studyMin || 0);
+      const commute = Math.max(0, ta.travelMin || 0);
+      const windowMin = Math.max(1, cap - wake);
+      const elapsed = Math.max(0, end - wake);
+      const free = Math.max(0, elapsed - study - office - commute);
+      const left = Math.max(0, cap - end);
+      const pingCount = ['homeDep', 'libArr', 'libDep', 'offArr', 'offDep', 'homeArr'].filter(k => p[k]).length;
+      return { ta, now, wake, wakeLogged: typeof ta.wakeMin === 'number', cap, end, isToday, study, office, commute, free, left, windowMin, elapsed, pingCount, p };
+    }
+
+    function renderTimeAudit_() {
+      const card = document.getElementById('timeAuditCard');
+      const P = timeAuditParts_();
+      if (!card) return;
+      card.classList.toggle('hidden', !P);
+      if (!P) return;
+      const ta = P.ta;
+      lifeSetTxt_('taWindowBadge', `${P.wakeLogged ? '' : 'Plan '}${fmtClockTime(P.wake)} → ${fmtClockTime(P.cap)}`);
+      // stacked bar: Study | Office | Commute | Free/Leak, then the untouched rest of the day
+      const segs = [
+        { k: 'study', lbl: 'Study', v: P.study },
+        { k: 'office', lbl: 'Office', v: P.office },
+        { k: 'commute', lbl: 'Commute', v: P.commute },
+        { k: 'free', lbl: 'Free/Leak', v: P.free }
+      ];
+      const used = segs.reduce((a, x) => a + x.v, 0);
+      const scale = used > P.windowMin ? P.windowMin / used : 1; // overlaps (e.g. study at office) never overflow the bar
+      const bar = document.getElementById('taBar');
+      if (bar) {
+        bar.innerHTML = segs.filter(x => x.v > 0).map(x => `<span class="ta-seg ta-${x.k}" style="width:${(100 * x.v * scale / P.windowMin).toFixed(2)}%"></span>`).join('');
+      }
+      const leg = document.getElementById('taLegend');
+      if (leg) {
+        leg.innerHTML = segs.map(x => `<span class="ta-key"><span class="ta-dot ta-${x.k}"></span>${x.lbl} ${fmtLifeMins(x.v)}</span>`).join('')
+          + `<span class="ta-key"><span class="ta-dot ta-left"></span>Left ${fmtLifeMins(P.left)}</span>`;
+      }
+      // Morning conversion: logged AFM vs the Wake -> Home Leave window
+      const hd = lifeHm_(P.p.homeDep);
+      const mVal = document.getElementById('taMornVal'), mSub = document.getElementById('taMornSub');
+      if (hd !== null && P.wakeLogged && hd > P.wake) {
+        const win = hd - P.wake;
+        const conv = Math.min(P.study, win);
+        const pct = Math.round(100 * conv / win);
+        if (mVal) { mVal.textContent = `${pct}%`; mVal.className = `font-broadcast text-sm font-semibold tabular-nums mt-0.5 whitespace-nowrap ${pct >= 60 ? 'text-emerald-800' : (pct >= 30 ? 'text-amber-800' : 'text-rose-700')}`; }
+        if (mSub) mSub.textContent = `${fmtLifeMins(conv)} / ${fmtLifeMins(win)}`;
+      } else {
+        if (mVal) { mVal.textContent = '—'; mVal.className = 'font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5 whitespace-nowrap'; }
+        if (mSub) mSub.textContent = !P.wakeLogged ? 'No wake log' : 'No home exit';
+      }
+      // Tonight's runway: clock time left before the cap vs today's remaining target
+      const ha = lifeHm_(P.p.homeArr);
+      const runStart = P.isToday ? Math.max(P.end, ha !== null ? ha : P.end) : P.cap;
+      const runway = Math.max(0, P.cap - runStart);
+      const need = Math.max(0, ta.leftMin || 0);
+      const diff = runway - need;
+      const rVal = document.getElementById('taRunVal'), rSub = document.getElementById('taRunSub');
+      if (rVal) {
+        rVal.textContent = ta.isPlannedOff ? 'Day off' : (diff >= 0 ? `Fits ${lifeSigned_(diff)}` : `Short ${lifeSigned_(diff)}`);
+        rVal.className = `font-broadcast text-sm font-semibold tabular-nums mt-0.5 whitespace-nowrap ${ta.isPlannedOff ? 'text-[#0b1526]' : (diff >= 0 ? 'text-emerald-800' : 'text-rose-700')}`;
+      }
+      if (rSub) rSub.textContent = need > 0 ? `${fmtLifeMins(runway)} left · need ${fmtLifeMins(need)}` : `Target done · ${fmtLifeMins(runway)} left`;
+      // Commute / Office / Library tax
+      const tVal = document.getElementById('taTaxVal'), tSub = document.getElementById('taTaxSub');
+      if (tVal) tVal.textContent = ta.travelMin != null ? fmtLifeMins(ta.travelMin) : '—';
+      if (tSub) {
+        const bits = [];
+        if (P.office) bits.push(`Office ${fmtLifeMins(P.office)}`);
+        if (ta.libMin != null) bits.push(ta.libPlanMin ? `Lib ${Math.round(100 * ta.libMin / ta.libPlanMin)}%` : `Lib ${fmtLifeMins(ta.libMin)}`);
+        let html = escapeHtml_(bits.length ? bits.join(' · ') : (P.pingCount ? 'No office pings' : 'No pings'));
+        if (ta.lateByMin > 0) html += `<br><span class="ta-late">Late +${fmtLifeMins(ta.lateByMin)}</span>`;
+        tSub.innerHTML = html;
+      }
+      const hint = document.getElementById('taTapHint');
+      if (hint) hint.textContent = P.pingCount ? `${P.pingCount} location ping${P.pingCount === 1 ? '' : 's'} today · tap for the timeline` : 'No location pings today';
+    }
+
+    function openTimeAuditSheet() {
+      const P = timeAuditParts_();
+      if (!P) return;
+      const ta = P.ta;
+      const names = { homeDep: 'Home leave', libArr: 'Library arrive', libDep: 'Library leave', offArr: 'Office arrive', offDep: 'Office leave', homeArr: 'Home arrive' };
+      const keys = Object.keys(names);
+      const have = keys.filter(k => P.p[k]).sort((a, b) => lifeHm_(P.p[a]) - lifeHm_(P.p[b]));
+      const miss = keys.filter(k => !P.p[k]);
+      let libNote = '';
+      if (P.p.libArr) {
+        libNote = ta.libDeltaMin == null ? 'no plan in Settings' : (ta.libDeltaMin <= 0 ? (ta.libDeltaMin === 0 ? 'on time' : `${Math.abs(ta.libDeltaMin)}m early`) : `+${ta.libDeltaMin}m late`);
+      }
+      const row = (k, ok) => {
+        const t = ok ? fmtClockTime(lifeHm_(P.p[k])) : 'not pinged';
+        const extra = (k === 'libArr' && libNote) ? ` <span class="ta-tl-note">${escapeHtml_(libNote)}</span>` : ((k === 'offDep' && ta.lateByMin > 0) ? ` <span class="ta-late">late +${fmtLifeMins(ta.lateByMin)}</span>` : '');
+        return `<li class="ta-tl-row${ok ? '' : ' is-miss'}"><span class="ta-tl-dot"></span><span class="ta-tl-name">${names[k]}</span><span class="ta-tl-time">${escapeHtml_(t)}${extra}</span></li>`;
+      };
+      const html = `<ul class="ta-timeline">${have.map(k => row(k, true)).join('')}${miss.map(k => row(k, false)).join('')}</ul>`;
+      openTipModal_({
+        title: `Today's Time Audit · ${fmtIsoHuman(ta.date)}`,
+        html: html,
+        bullets: [
+          `Waking day\n${P.wakeLogged ? 'Your wake' : 'Planned wake'} ${fmtClockTime(P.wake)} to the ${fmtClockTime(P.cap)} books-closed cap = ${fmtLifeMins(P.windowMin)}.`,
+          `Split so far\nStudy ${fmtLifeMins(P.study)} (logged lectures + revision) · Office ${fmtLifeMins(P.office)} · Commute ${fmtLifeMins(P.commute)} · Free/Leak ${fmtLifeMins(P.free)} (time not covered by the other three).`,
+          'Morning\nLogged AFM as a share of the Wake → Home leave window. The sheet stores daily totals, not times, so this assumes the study happened before you left.',
+          `Runway\nClock time left before ${fmtClockTime(P.cap)} (from now, or from Home arrive if later) minus what is left of today's target.`
+        ],
+        act: (ta.leftMin || 0) > 0 ? `Need ${fmtLifeMins(ta.leftMin)} more today — start the next block before ${fmtClockTime(Math.max(P.wake, P.cap - ta.leftMin))}.` : 'Target done — close the books by ' + fmtClockTime(P.cap) + ' to protect the ' + sleepPlanLbl_('wakeMin') + ' wake-up.'
+      });
+    }
+
+    function renderLevers_() {
+      const list = document.getElementById('leversList');
+      const L = appState && appState.life;
+      if (!list) return;
+      const levers = (L && Array.isArray(L.levers)) ? L.levers : [];
+      lifeSetTxt_('leversBadge', L && L.studyDayN != null ? `${L.studyDayN} study days` : '—');
+      if (!levers.length) { list.innerHTML = '<div class="text-[11px] text-[#556070]">No Life Data yet.</div>'; return; }
+      list.innerHTML = levers.map(x => {
+        const live = x.status === 'active' && x.deltaHrs != null;
+        const sideLbl = x.todaySide === 'a' ? x.aLabel : (x.todaySide === 'b' ? x.bLabel : '');
+        const today = sideLbl ? `<span class="lever-today">Today: ${escapeHtml_(sideLbl)}</span>` : '';
+        const prelim = x.prelim ? '<span class="lever-prelim">prelim</span>' : '';
+        if (!live) {
+          const got = Math.min(x.collectN || 0, x.collectOf || 5);
+          return `<div class="glass-sub rounded-xl px-3 py-2 space-y-1">
+            <div class="flex items-center justify-between gap-2"><span class="lever-name">${escapeHtml_(x.label)}</span><span class="lever-collect">Collecting ${got}/${x.collectOf || 5}</span></div>
+            <div class="glass-track h-1.5 w-full overflow-hidden rounded-full"><div class="glass-bar-blue h-full rounded-full" style="width:${Math.round(100 * got / (x.collectOf || 5))}%"></div></div>
+            <div class="lever-line">Unlocks at ${x.collectOf || 5} days on each side</div>
+          </div>`;
+        }
+        const pos = x.deltaHrs >= 0;
+        const method = x.key === 'home' ? (x.method === 'pings' ? ' · office pings' : ' · steps proxy') : '';
+        return `<div class="glass-sub rounded-xl px-3 py-2 space-y-0.5">
+          <div class="flex items-center justify-between gap-2"><span class="lever-name">${escapeHtml_(x.label)}</span><span class="lever-delta ${pos ? 'is-pos' : 'is-neg'}">${pos ? '+' : '−'}${Math.abs(x.deltaHrs).toFixed(1)}h/d</span></div>
+          <div class="lever-line">${escapeHtml_(x.aLabel)} ${x.aMedHrs}h · ${escapeHtml_(x.bLabel)} ${x.bMedHrs}h (median)</div>
+          <div class="lever-line">Crash ${x.aCrashPct}% vs ${x.bCrashPct}% · n ${x.aN} vs ${x.bN}${method} ${prelim}</div>
+          ${today ? `<div class="pt-0.5">${today}</div>` : ''}
+        </div>`;
+      }).join('');
+    }
+
+    function renderLife7_() {
+      const body = document.getElementById('life7Body');
+      const L = appState && appState.life;
+      if (!body) return;
+      const rows = (L && Array.isArray(L.last7)) ? L.last7 : [];
+      const DOW = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+      const hrs = m => (m === null || m === undefined) ? '—' : (Number(m) / 60).toFixed(1) + 'h';
+      body.innerHTML = rows.map(r => {
+        const wakeCls = (r.wakeMin != null && r.wakeMin > 300) ? 'tint-red' : '';
+        const sleepCls = (r.sleepMin != null && r.sleepMin < 300) ? 'tint-red' : '';
+        const travelCls = (r.travelMin != null && r.travelMin > 90) ? 'tint-amber' : '';
+        let afmTxt = r.afmHrs == null ? '—' : r.afmHrs.toFixed(1) + 'h';
+        let afmCls = '';
+        if (r.isOff) { afmTxt = 'Off'; afmCls = 'tint-muted'; }
+        else if (r.afmHrs != null && r.tgtHrs > 0 && !(r.isToday && r.afmHrs < r.tgtHrs)) {
+          if (r.afmHrs >= r.tgtHrs) afmCls = 'tint-green';
+          else if (r.afmHrs < r.tgtHrs * 0.5) afmCls = 'tint-red';
+        }
+        const day = `${DOW[r.dow]} ${Number(r.iso.slice(8))}`;
+        return `<tr class="${r.isToday ? 'is-today' : ''}">
+          <td class="life7-day">${day}</td>
+          <td><span class="life7-cell ${wakeCls}">${r.wakeMin != null ? lifeShortClock_(r.wakeMin) : '—'}</span></td>
+          <td><span class="life7-cell ${sleepCls}">${hrs(r.sleepMin)}</span></td>
+          <td><span class="life7-cell">${hrs(r.phoneMin)}</span></td>
+          <td><span class="life7-cell ${travelCls}">${hrs(r.travelMin)}</span></td>
+          <td><span class="life7-cell ${afmCls}">${afmTxt}</span></td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderWormChart() {
+      const card = document.getElementById('wormCard');
+      const wrap = document.getElementById('wormSvgWrap');
+      const w = appState && appState.studyStats && appState.studyStats.worm;
+      if (!card || !wrap) return;
+      card.classList.toggle('hidden', !(w && w.days > 1 && w.plan && w.plan.length));
+      if (!w || !(w.days > 1) || !w.plan || !w.plan.length) return;
+      const gl = (appState.studyStats && appState.studyStats.goal) || {};
+      const isoAt = i => { const d = new Date(w.startISO + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + i); return d.toISOString().slice(0, 10); };
+      const W = 320, H = 150, padL = 30, padR = 10, padT = 12, padB = 22;
+      const maxY = Math.ceil((w.target * 1.06) / 50) * 50;
+      const xOf = i => padL + (i / Math.max(1, w.days - 1)) * (W - padL - padR);
+      const yOf = v => padT + (1 - v / maxY) * (H - padT - padB);
+      const pts = arr => arr.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ');
+      const reqPts = (w.required || []).map(r => `${xOf(r.i).toFixed(1)},${yOf(r.v).toFixed(1)}`).join(' ');
+      const aN = w.actual.length, pN = w.plan.length;
+      const actNow = aN ? w.actual[aN - 1] : 0;
+      const planAtAct = aN ? w.plan[Math.min(aN, pN) - 1] : 0;
+      const gap = Math.round((actNow - planAtAct) * 10) / 10;
+      lifeSetTxt_('wormBadge', `${Math.round(actNow)} / ${Math.round(w.target)}h`);
+      const needTxt = gl.needPerDay != null ? `Needs ${gl.needPerDay}h/day from here.` : '';
+      lifeSetTxt_('wormHeadline', `You ${actNow}h vs plan ${planAtAct}h (${gap >= 0 ? '+' : '−'}${Math.abs(gap)}h). ${needTxt}`.trim());
+      const yT = yOf(w.target);
+      const lecX = w.lecDeadlineIdx >= 0 ? xOf(w.lecDeadlineIdx) : null;
+      const nowX = aN ? xOf(aN - 1) : null;
+      const dots = w.actual.map((v, i) => {
+        const iso = isoAt(i);
+        const msg = `${fmtIsoHuman(iso)}: You ${v}h · Plan ${w.plan[i] != null ? w.plan[i] + 'h' : '—'}`;
+        return `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(v).toFixed(1)}" r="5" fill="transparent" class="cursor-pointer" data-msg="${escapeHtml_(msg)}" onclick="scrubV1146Chart('wormScrub',this.dataset.msg)"/>`;
+      }).join('') + (w.required || []).slice(1).map(r => {
+        const msg = `${fmtIsoHuman(isoAt(r.i))}: Required ${r.v}h`;
+        return `<circle cx="${xOf(r.i).toFixed(1)}" cy="${yOf(r.v).toFixed(1)}" r="5" fill="transparent" class="cursor-pointer" data-msg="${escapeHtml_(msg)}" onclick="scrubV1146Chart('wormScrub',this.dataset.msg)"/>`;
+      }).join('');
+      wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="apple-chart-svg" role="img" aria-label="Cumulative hours: you vs plan vs required">
+        <line x1="${padL}" y1="${yOf(0).toFixed(1)}" x2="${W - padR}" y2="${yOf(0).toFixed(1)}" class="apple-chart-hairline"/>
+        <line x1="${padL}" y1="${yOf(maxY / 2).toFixed(1)}" x2="${W - padR}" y2="${yOf(maxY / 2).toFixed(1)}" class="apple-chart-hairline"/>
+        <line x1="${padL}" y1="${yT.toFixed(1)}" x2="${W - padR}" y2="${yT.toFixed(1)}" stroke="#059669" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.8"/>
+        ${lecX !== null ? `<line x1="${lecX.toFixed(1)}" y1="${padT}" x2="${lecX.toFixed(1)}" y2="${H - padB}" class="apple-chart-hairline" stroke-dasharray="2 3"/>` : ''}
+        ${nowX !== null ? `<line x1="${nowX.toFixed(1)}" y1="${padT}" x2="${nowX.toFixed(1)}" y2="${H - padB}" class="apple-chart-hairline" stroke-dasharray="2 3"/>` : ''}
+        <polyline points="${pts(w.plan)}" fill="none" class="worm-plan" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        ${reqPts ? `<polyline points="${reqPts}" fill="none" class="worm-req" stroke-width="1.8" stroke-dasharray="4 3" stroke-linecap="round"/>` : ''}
+        <polyline points="${pts(w.actual)}" fill="none" stroke="#dc2626" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        ${aN ? `<circle cx="${xOf(aN - 1).toFixed(1)}" cy="${yOf(actNow).toFixed(1)}" r="3" fill="#dc2626"/>` : ''}
+        ${dots}
+        <text x="2" y="${(yOf(0) + 3).toFixed(1)}" class="apple-chart-axis-txt">0</text>
+        <text x="2" y="${(yOf(maxY / 2) + 3).toFixed(1)}" class="apple-chart-axis-txt">${maxY / 2}</text>
+        <text x="${(W - padR).toFixed(1)}" y="${(yT - 4).toFixed(1)}" text-anchor="end" class="apple-chart-axis-txt">Target ${Math.round(w.target)}h</text>
+        ${lecX !== null ? `<text x="${(lecX - 3).toFixed(1)}" y="${(H - padB - 4).toFixed(1)}" text-anchor="end" class="apple-chart-axis-txt">${escapeHtml_(fmtIsoDayMon(w.lecDeadlineISO))}</text>` : ''}
+        <text x="${padL}" y="${H - 5}" class="apple-chart-axis-txt">${escapeHtml_(fmtIsoDayMon(w.startISO))}</text>
+        ${nowX !== null ? `<text x="${nowX.toFixed(1)}" y="${H - 5}" text-anchor="middle" class="apple-chart-axis-txt">Now</text>` : ''}
+        <text x="${(W - padR).toFixed(1)}" y="${H - 5}" text-anchor="end" class="apple-chart-axis-txt">${escapeHtml_(fmtIsoDayMon(w.endISO))}</text>
+      </svg>`;
+    }
+
     function renderLifeDataSignals() {
       const prBar = document.getElementById('pitchReportBar');
       const sigCard = document.getElementById('dailySignalsCard');
@@ -7945,7 +8445,8 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           : (ld.bedtime7d || null);
         const hasBed = b7 && b7.n > 0;
         const v12sig = (appState && appState.v1146) || {};
-        const hasSig = td.sleepMin !== null || td.screenTimeMin !== null || !!td.libraryArrivalTime || hasBed || v12sig.crashRiskPct != null || !!v12sig.wakeLabel || v12sig.sleepDebt7dHrs != null;
+        const lbd = (appState && appState.life && appState.life.body) || {};
+        const hasSig = td.sleepMin !== null || td.screenTimeMin !== null || !!td.libraryArrivalTime || hasBed || v12sig.crashRiskPct != null || !!v12sig.wakeLabel || v12sig.sleepDebt7dHrs != null || !!lbd.hrv || !!lbd.rhr;
         if (hasSig) {
           sigCard.classList.remove('hidden');
           const dEl = document.getElementById('dailySignalsDateBadge');
@@ -7957,7 +8458,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           if (slSub) {
             const parts = [];
             if (td.sleep7dAvgMin !== null) parts.push(`7d ${fmtLifeMins(td.sleep7dAvgMin)}`);
-            if (v11s.sleepDebt7dHrs != null) parts.push(`Debt ${v11s.sleepDebt7dHrs}h (${v11s.sleepNightsLogged || 0}/7 nights)`);
+            if (v11s.sleepDebt7dHrs != null) parts.push(`Debt ${v11s.sleepDebt7dHrs}h (${v11s.sleepNightsLogged || 0}/7)`); // v12.8.7: "nights" dropped so it fits one line at 375px
             slSub.textContent = parts.length ? parts.join(' · ') : 'No sleep log';
           }
           const wkVal = document.getElementById('sigWakeVal');
@@ -8015,20 +8516,35 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           const scSub = document.getElementById('sigScreenSub');
           if (scVal) scVal.textContent = fmtLifeMins(td.screenTimeMin);
           if (scSub) scSub.textContent = td.screenTimeDate ? fmtIsoDayMon(td.screenTimeDate) : 'Prev day';
-          const lbVal = document.getElementById('sigLibVal');
-          const lbSub = document.getElementById('sigLibSub');
-          if (lbVal) lbVal.textContent = td.libraryArrivalTime || '—';
-          if (lbSub) {
-            // v12.8.6: an arrival from an earlier day says which day it was
-            const lbOld = td.libraryArrivalTime && td.libraryArrivalDate && appState && td.libraryArrivalDate !== appState.todayISO;
-            const lbDay = lbOld ? fmtIsoDayMon(td.libraryArrivalDate) : '';
-            if (td.libraryArrivalDeltaMin !== null) {
-              const d = td.libraryArrivalDeltaMin;
-              const st0 = d === 0 ? 'On time' : (d > 0 ? `+${d}m late` : `${Math.abs(d)}m early`);
-              lbSub.textContent = lbOld ? `${lbDay} · ${st0.charAt(0).toLowerCase()}${st0.slice(1)}` : st0;
-            } else {
-              lbSub.textContent = lbOld ? lbDay : 'Arrival';
+          // v12.8.7: tile 6 = HRV & RHR (dated) + 6-month baseline line; location moved to Today's Time Audit
+          const bd = (appState && appState.life && appState.life.body) || null;
+          const hvVal = document.getElementById('sigHrvVal');
+          const hvSub = document.getElementById('sigHrvSub');
+          const hvBase = document.getElementById('sigHrvBase');
+          const hvCard = document.getElementById('sigHrvCard');
+          if (hvVal) {
+            const hv = bd && bd.hrv, rh = bd && bd.rhr;
+            hvVal.textContent = (hv || rh) ? `${hv ? hv.value + ' ms' : '—'} · ${rh ? rh.value + ' bpm' : '—'}` : '—';
+            const hDate = (hv && hv.date) || (rh && rh.date) || '';
+            const isOld = hDate && appState && hDate !== appState.todayISO;
+            const low = hv && hv.value < 20;
+            if (hvSub) {
+              hvSub.textContent = hDate ? `${isOld ? fmtIsoDayMon(hDate) : 'Today'}${low ? ' · low HRV' : ''}` : 'No heart data';
+              hvSub.className = low ? 'text-[9px] font-semibold text-amber-800 tabular-nums whitespace-nowrap' : 'text-[9px] text-[#556070] tabular-nums whitespace-nowrap';
             }
+            if (hvBase) {
+              const parts = [];
+              if (bd && bd.rhrDelta != null) parts.push(`RHR ${bd.rhrDelta > 0 ? '+' : (bd.rhrDelta < 0 ? '−' : '±')}${Math.abs(bd.rhrDelta)}`);
+              if (bd && bd.hrvPct != null) parts.push(`HRV ${bd.hrvPct > 0 ? '+' : (bd.hrvPct < 0 ? '−' : '±')}${Math.abs(bd.hrvPct)}%`);
+              hvBase.textContent = parts.length ? `6-mo: ${parts.join(' · ')}` : '6-mo baseline —';
+            }
+            if (hvCard) hvCard.classList.toggle('drift-warn-card', Boolean(low));
+          }
+          const jp = document.getElementById('sigJetlagPill');
+          if (jp) {
+            const show = !!(bd && bd.showJetlag && bd.jetlagHrs != null);
+            jp.classList.toggle('hidden', !show);
+            if (show) jp.textContent = `Social jetlag +${bd.jetlagHrs.toFixed(1)}h${bd.jetlagBaseHrs != null ? ` (base +${bd.jetlagBaseHrs.toFixed(1)}h)` : ''}`;
           }
         } else {
           sigCard.classList.add('hidden');

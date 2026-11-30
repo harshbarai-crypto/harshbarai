@@ -350,47 +350,6 @@
           <div id="v9ForecastStrip" class="mt-3 pt-3 border-t border-white/60 grid grid-cols-2 gap-2.5 text-[11px]"></div>
         </div>
 
-        <!-- Daily Signals (Display-Only Life Data: Sleep · Screen Time · Library Arrival) -->
-        <div id="dailySignalsCard" onclick="showStatTip('dailySignals')" class="hidden paper-card cursor-pointer p-3.5 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Daily Signals&nbsp;<span class="normal-case">ⓘ</span></div>
-            <span id="dailySignalsDateBadge" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums">—</span>
-          </div>
-          <div id="healthMissSig" class="hidden health-miss-banner"></div>
-          <div class="grid grid-cols-2 gap-2 text-center">
-            <div class="glass-sub rounded-xl px-2 py-2">
-              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Sleep &amp; 7d Debt</div>
-              <div id="sigSleepVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
-              <div id="sigSleepSub" class="text-[9px] text-[#556070] tabular-nums">7d avg —</div>
-            </div>
-            <div id="sigWakeCard" class="glass-sub rounded-xl px-2 py-2">
-              <div id="sigWakeLbl" class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Wake (≤4:20 AM)</div>
-              <div id="sigWakeVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
-              <div id="sigWakeSub" class="text-[9px] text-[#556070] tabular-nums">Cliff guardrail</div>
-            </div>
-            <div id="sigCrashCard" class="glass-sub rounded-xl px-2 py-2">
-              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Crash Risk</div>
-              <div id="sigCrashVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
-              <div id="sigCrashSub" class="text-[9px] text-[#556070] tabular-nums">FDR model</div>
-            </div>
-            <div id="sigBedCard" class="glass-sub rounded-xl px-2 py-2">
-              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Bedtime (7d)</div>
-              <div id="sigBedVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
-              <div id="sigBedSub" class="text-[9px] text-[#556070] tabular-nums">Swing —</div>
-            </div>
-            <div class="glass-sub rounded-xl px-2 py-2">
-              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Screen Time</div>
-              <div id="sigScreenVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
-              <div id="sigScreenSub" class="text-[9px] text-[#556070]">Prev day</div>
-            </div>
-            <div class="glass-sub rounded-xl px-2 py-2">
-              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Library</div>
-              <div id="sigLibVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
-              <div id="sigLibSub" class="text-[9px] text-[#556070] tabular-nums">Arrival</div>
-            </div>
-          </div>
-        </div>
-
         <!-- This Week (Mon-Sun) Dual Progress Bars + Last 7 Study Days -->
         <div class="paper-card p-3.5 space-y-3">
           <div class="glass-sub rounded-2xl px-3 py-2.5 space-y-2">
@@ -492,6 +451,22 @@
               <div id="scFinishP25Sub" class="text-[10px] text-slate-200 tabular-nums">P25 stress</div>
             </div>
           </div>
+        </div>
+
+        <!-- v12.8.7: Scoring Comparison (cricket worm): cumulative lectures + revision, actual vs plan vs required pace -->
+        <div id="wormCard" class="paper-card p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" onclick="showStatTip('worm')" class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] cursor-pointer text-left whitespace-nowrap">Scoring Comparison&nbsp;<span class="normal-case">ⓘ</span></button>
+            <span id="wormBadge" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums whitespace-nowrap">—</span>
+          </div>
+          <div id="wormHeadline" class="text-xs font-semibold text-[#0b1526] leading-snug">—</div>
+          <div id="wormSvgWrap" class="pt-1"></div>
+          <div class="worm-legend text-[10px] text-[#475569]">
+            <span class="worm-key"><span class="worm-swatch worm-sw-actual"></span>You</span>
+            <span class="worm-key"><span class="worm-swatch worm-sw-plan"></span>Plan so far</span>
+            <span class="worm-key"><span class="worm-swatch worm-sw-req"></span>Required</span>
+          </div>
+          <div id="wormScrub" class="apple-chart-scrub text-[10px] font-medium text-[#475569] tabular-nums">Tap any day to inspect</div>
         </div>
 
         <!-- v12.2: Apple Health / Screen Time Interactive SVG Charts -->
@@ -730,109 +705,103 @@
         </div>
       </div>
       <!-- SUB-TAB 3: GUIDE (PERSONAL PLAYBOOK, LIVE GUARDRAILS & HEALTH RESEARCH) -->
-      <div id="card-panel-guide" class="hidden space-y-2.5">
-
-        <div class="fox-bar overflow-hidden">
-          <div class="p-3.5 space-y-1">
-            <div class="flex items-center justify-between gap-2">
-              <div class="text-[10px] font-semibold uppercase tracking-widest text-sky-400">Playbook</div>
-              <span class="rounded-full bg-white/10 border border-white/15 px-2 py-0.5 text-[10px] font-semibold text-slate-200 tabular-nums">224 days</span>
-            </div>
-            <div class="text-base font-semibold text-white leading-snug">Why each rule is here</div>
-            <p class="text-[11px] text-slate-300 leading-relaxed">Based on your Apr–Nov 2026 logs across IDT, DT, SPOM B, SPOM A, and AFM.</p>
-          </div>
-        </div>
-
-        <div class="paper-card p-3.5 space-y-2">
+      <!-- SUB-TAB 3: LIFE (v12.8.7 · owner only: Time Audit · Body & Focus · What Moves Your AFM · Last 7 Days) -->
+      <div id="card-panel-life" class="hidden space-y-3">
+        <!-- 1. Today's Time Audit (tap = every location ping in order) -->
+        <div id="timeAuditCard" onclick="openTimeAuditSheet()" class="paper-card cursor-pointer p-3.5 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
-            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Guardrails</div>
-            <span id="guideGuardrailsSummary" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums">All Clear</span>
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Today's Time Audit&nbsp;<span class="normal-case">ⓘ</span></div>
+            <span id="taWindowBadge" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums whitespace-nowrap">—</span>
           </div>
-          <p class="text-[11px] text-[#475569] leading-relaxed">Order on Live: Recovery, Chain-Breaker, Boom-Bust, Monday Guard, Revision Lock, then Pace Cap.</p>
-          <div id="guideGuardrailsList" class="space-y-2"></div>
+          <div id="taBar" class="ta-bar" role="img" aria-label="Waking day split"></div>
+          <div id="taLegend" class="ta-legend text-[10px] text-[#475569] tabular-nums"></div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div id="taMornCard" class="glass-sub rounded-xl px-1.5 py-2">
+              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070] whitespace-nowrap">Morning</div>
+              <div id="taMornVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5 whitespace-nowrap">—</div>
+              <div id="taMornSub" class="text-[9px] text-[#556070] tabular-nums whitespace-nowrap">—</div>
+            </div>
+            <div id="taRunCard" class="glass-sub rounded-xl px-1.5 py-2">
+              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070] whitespace-nowrap">Runway</div>
+              <div id="taRunVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5 whitespace-nowrap">—</div>
+              <div id="taRunSub" class="text-[9px] text-[#556070] tabular-nums whitespace-nowrap">—</div>
+            </div>
+            <div id="taTaxCard" class="glass-sub rounded-xl px-1.5 py-2">
+              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070] whitespace-nowrap">Commute</div>
+              <div id="taTaxVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5 whitespace-nowrap">—</div>
+              <div id="taTaxSub" class="text-[9px] text-[#556070] tabular-nums whitespace-nowrap">—</div>
+            </div>
+          </div>
+          <div id="taTapHint" class="text-[10px] text-[#556070]">Tap for every location ping in order</div>
         </div>
 
-        <div class="paper-card p-3.5 space-y-2">
+        <!-- 2. Body & Focus (v12.8.7: was Daily Signals on Form; Library tile -> HRV & RHR, Screen -> iPhone Total) -->
+        <div id="dailySignalsCard" onclick="showStatTip('dailySignals')" class="hidden paper-card cursor-pointer p-3.5 space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Past Subjects (Apr–Nov 2026)</div>
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Body &amp; Focus&nbsp;<span class="normal-case">ⓘ</span></div>
+            <span id="dailySignalsDateBadge" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums">—</span>
           </div>
-          <div class="space-y-2">
-            <div class="glass-sub rounded-xl p-2.5 space-y-1">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-broadcast text-xs font-semibold text-[#0b1526]">IDT</span>
-                <span class="guide-pill guide-pill-blue">Bedtime Swing</span>
-              </div>
-              <p class="text-[11px] text-[#334155] leading-relaxed">Weeks 2 and 3 stayed strong with bedtime within ±20m. Once week 4 swung past ±68m, daily output slipped. That is why the 11:15 PM cap and 7-day bedtime swing exist.</p>
+          <div id="healthMissSig" class="hidden health-miss-banner"></div>
+          <div class="grid grid-cols-2 gap-2 text-center">
+            <div class="glass-sub rounded-xl px-2 py-2">
+              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Sleep &amp; 7d Debt</div>
+              <div id="sigSleepVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
+              <div id="sigSleepSub" class="text-[9px] text-[#556070] tabular-nums">7d avg —</div>
             </div>
-
-            <div class="glass-sub rounded-xl p-2.5 space-y-1">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-broadcast text-xs font-semibold text-[#0b1526]">DT</span>
-                <span class="guide-pill guide-pill-rose">Home Blocks</span>
-              </div>
-              <p class="text-[11px] text-[#334155] leading-relaxed">Commute days hit 80% revision consistency versus 46% on unstructured home days, and week 13 bingeing led to a crash. Home Mode splits the day into 3 blocks and caps surges above 1.4×.</p>
+            <div id="sigWakeCard" class="glass-sub rounded-xl px-2 py-2">
+              <div id="sigWakeLbl" class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Wake (≤4:20 AM)</div>
+              <div id="sigWakeVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
+              <div id="sigWakeSub" class="text-[9px] text-[#556070] tabular-nums">Cliff guardrail</div>
             </div>
-
-            <div class="glass-sub rounded-xl p-2.5 space-y-1">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-broadcast text-xs font-semibold text-[#0b1526]">SPOM Set B</span>
-                <span class="guide-pill guide-pill-amber">Revision First</span>
-              </div>
-              <p class="text-[11px] text-[#334155] leading-relaxed">Under lecture pressure, 0% of 12.57h went to revision, forcing a last-minute cram. Revision Lock moves revision to the top once 4+ lectures or 6+ teaching days go unrevised.</p>
+            <div id="sigCrashCard" class="glass-sub rounded-xl px-2 py-2">
+              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Crash Risk</div>
+              <div id="sigCrashVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
+              <div id="sigCrashSub" class="text-[9px] text-[#556070] tabular-nums">FDR model</div>
             </div>
-
-            <div class="glass-sub rounded-xl p-2.5 space-y-1">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-broadcast text-xs font-semibold text-[#0b1526]">SPOM Set A</span>
-                <span class="guide-pill guide-pill-emerald">Chain-Breaker</span>
-              </div>
-              <p class="text-[11px] text-[#334155] leading-relaxed">Cipla quarter-close pushed week 2 past 12:40 AM, but resetting bedtime by night 2 restored output fast. Chain-Breaker sets a 10:45 PM cap after any late night.</p>
+            <div id="sigBedCard" class="glass-sub rounded-xl px-2 py-2">
+              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Bedtime (7d)</div>
+              <div id="sigBedVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
+              <div id="sigBedSub" class="text-[9px] text-[#556070] tabular-nums">Swing —</div>
+              <div id="sigJetlagPill" class="hidden mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-semibold tabular-nums whitespace-nowrap jetlag-pill">—</div>
             </div>
-
-            <div class="glass-sub rounded-xl p-2.5 space-y-1">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-broadcast text-xs font-semibold text-[#0b1526]">AFM</span>
-                <span class="guide-pill guide-pill-blue">1× + 3:1 Rev</span>
-              </div>
-              <p class="text-[11px] text-[#334155] leading-relaxed">15 Nov moved revision from 9_2 to 12_2, while 20–22 Nov stalled at 17_1. Lectures stay at 1× with a 3:1 revision ratio and separate backlog tracking.</p>
+            <div class="glass-sub rounded-xl px-2 py-2">
+              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">iPhone Total</div>
+              <div id="sigScreenVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
+              <div id="sigScreenSub" class="text-[9px] text-[#556070]">Prev day</div>
+            </div>
+            <div id="sigHrvCard" class="glass-sub rounded-xl px-2 py-2">
+              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">HRV &amp; RHR</div>
+              <div id="sigHrvVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5 whitespace-nowrap">—</div>
+              <div id="sigHrvSub" class="text-[9px] text-[#556070] tabular-nums whitespace-nowrap">—</div>
+              <div id="sigHrvBase" class="text-[9px] text-[#556070] tabular-nums whitespace-nowrap">—</div>
             </div>
           </div>
         </div>
 
-        <div class="paper-card p-3.5 space-y-2">
-          <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Health Signals</div>
-          <div class="space-y-2">
-            <div class="glass-sub rounded-xl p-2.5 space-y-1.5">
-              <div class="font-broadcast text-[11px] font-semibold uppercase tracking-wider text-emerald-800">Kept</div>
-              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">7-day sleep and bedtime:</span> sleeping past midnight on weekdays led to under 5h sleep 84.8% of the time and 2.5× higher late arrivals. Two or more short nights pushed late odds from 21.1% to 66.7%.</p>
-              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">Overnight HRV:</span> a single-day dip usually bounces back overnight (0.25d half-life), so Recovery waits for 2 straight days of HRV under 20 ms and RHR above 82 bpm.</p>
-              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">Commute load:</span> 8,000 daily steps improved your baseline (RHR 86 to 74 bpm, HRV 20.5 to 26.4 ms), while 47 min/day of train noise above 80 dBA explains commute fatigue.</p>
-              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">Sunday sleep-in:</span> waking past 8:02 AM shifts your clock 3+ hours and makes Monday your toughest day (4.79h sleep, 21.9 ms HRV).</p>
-            </div>
 
-            <div class="glass-sub rounded-xl p-2.5 space-y-1.5">
-              <div class="font-broadcast text-[11px] font-semibold uppercase tracking-wider text-rose-700">Dropped</div>
-              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">Standalone RHR:</span> tracks daytime walking steps (ρ = +0.451, +9 bpm on 7k+ step days) rather than morning readiness, so it only pairs with HRV for Recovery.</p>
-              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">0–100 readiness score:</span> every composite formula lost to simple day-type baselines, so Pitch Report shows raw Sleep, 7d Avg, and HRV.</p>
-              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">Noisy or duplicate metrics:</span> Daylight, Gait, Respiratory Rate, RMSSD, Bullwhip, HHI, and Output Gap were cut.</p>
-            </div>
+        <!-- 3. What Moves Your AFM (your own history: medians, n, prelim until n >= 40) -->
+        <div id="leversCard" class="paper-card p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" onclick="showStatTip('lifeLevers')" class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] cursor-pointer text-left whitespace-nowrap">What Moves Your AFM&nbsp;<span class="normal-case">ⓘ</span></button>
+            <span id="leversBadge" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums whitespace-nowrap">—</span>
           </div>
+          <div id="leversList" class="space-y-2"></div>
         </div>
 
-        <div class="paper-card p-3.5 space-y-2">
-          <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Pitch Report &amp; Experiments</div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <div class="glass-sub rounded-xl p-2.5 space-y-1">
-              <div class="font-broadcast text-xs font-semibold text-[#0b1526]">Pitch Report</div>
-              <p class="text-[11px] text-[#334155] leading-relaxed">Raw morning check (Sleep, 7d Avg, Yesterday's HRV) at the top of Live.</p>
-            </div>
-            <div class="glass-sub rounded-xl p-2.5 space-y-1">
-              <div class="font-broadcast text-xs font-semibold text-[#0b1526]">Personal Experiment</div>
-              <p class="text-[11px] text-[#334155] leading-relaxed">Compares before and after rows on your sheet whenever you test a new habit like bedtime before 11 PM.</p>
-            </div>
+        <!-- 4. Last 7 Days: Life vs Study (only outlier cells are tinted) -->
+        <div id="lifeLast7Card" onclick="showStatTip('lifeLast7')" class="paper-card cursor-pointer p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Last 7 Days: Life vs Study&nbsp;<span class="normal-case">ⓘ</span></div>
           </div>
+          <table class="life7-table w-full table-fixed text-left tabular-nums">
+            <thead>
+              <tr class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">
+                <th class="life7-day">Day</th><th>Wake</th><th>Sleep</th><th>Phone</th><th>Travel</th><th>AFM</th>
+              </tr>
+            </thead>
+            <tbody id="life7Body"></tbody>
+          </table>
         </div>
-
       </div>
     </section>
 
@@ -1296,6 +1265,112 @@
         </div>
         <div id="trophyGrid" class="space-y-2.5"></div>
       </div>
+
+      <!-- v12.8.7: Guide moved here from Card (Card is now Form | Stats | Life) -->
+      <div id="plan-panel-guide" class="hidden space-y-2.5">
+
+        <div class="fox-bar overflow-hidden">
+          <div class="p-3.5 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-[10px] font-semibold uppercase tracking-widest text-sky-400">Playbook</div>
+              <span class="rounded-full bg-white/10 border border-white/15 px-2 py-0.5 text-[10px] font-semibold text-slate-200 tabular-nums">224 days</span>
+            </div>
+            <div class="text-base font-semibold text-white leading-snug">Why each rule is here</div>
+            <p class="text-[11px] text-slate-300 leading-relaxed">Based on your Apr–Nov 2026 logs across IDT, DT, SPOM B, SPOM A, and AFM.</p>
+          </div>
+        </div>
+
+        <div class="paper-card p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Guardrails</div>
+            <span id="guideGuardrailsSummary" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums">All Clear</span>
+          </div>
+          <p class="text-[11px] text-[#475569] leading-relaxed">Order on Live: Recovery, Chain-Breaker, Boom-Bust, Monday Guard, Revision Lock, then Pace Cap.</p>
+          <div id="guideGuardrailsList" class="space-y-2"></div>
+        </div>
+
+        <div class="paper-card p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Past Subjects (Apr–Nov 2026)</div>
+          </div>
+          <div class="space-y-2">
+            <div class="glass-sub rounded-xl p-2.5 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-broadcast text-xs font-semibold text-[#0b1526]">IDT</span>
+                <span class="guide-pill guide-pill-blue">Bedtime Swing</span>
+              </div>
+              <p class="text-[11px] text-[#334155] leading-relaxed">Weeks 2 and 3 stayed strong with bedtime within ±20m. Once week 4 swung past ±68m, daily output slipped. That is why the 11:15 PM cap and 7-day bedtime swing exist.</p>
+            </div>
+
+            <div class="glass-sub rounded-xl p-2.5 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-broadcast text-xs font-semibold text-[#0b1526]">DT</span>
+                <span class="guide-pill guide-pill-rose">Home Blocks</span>
+              </div>
+              <p class="text-[11px] text-[#334155] leading-relaxed">Commute days hit 80% revision consistency versus 46% on unstructured home days, and week 13 bingeing led to a crash. Home Mode splits the day into 3 blocks and caps surges above 1.4×.</p>
+            </div>
+
+            <div class="glass-sub rounded-xl p-2.5 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-broadcast text-xs font-semibold text-[#0b1526]">SPOM Set B</span>
+                <span class="guide-pill guide-pill-amber">Revision First</span>
+              </div>
+              <p class="text-[11px] text-[#334155] leading-relaxed">Under lecture pressure, 0% of 12.57h went to revision, forcing a last-minute cram. Revision Lock moves revision to the top once 4+ lectures or 6+ teaching days go unrevised.</p>
+            </div>
+
+            <div class="glass-sub rounded-xl p-2.5 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-broadcast text-xs font-semibold text-[#0b1526]">SPOM Set A</span>
+                <span class="guide-pill guide-pill-emerald">Chain-Breaker</span>
+              </div>
+              <p class="text-[11px] text-[#334155] leading-relaxed">Cipla quarter-close pushed week 2 past 12:40 AM, but resetting bedtime by night 2 restored output fast. Chain-Breaker sets a 10:45 PM cap after any late night.</p>
+            </div>
+
+            <div class="glass-sub rounded-xl p-2.5 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-broadcast text-xs font-semibold text-[#0b1526]">AFM</span>
+                <span class="guide-pill guide-pill-blue">1× + 3:1 Rev</span>
+              </div>
+              <p class="text-[11px] text-[#334155] leading-relaxed">15 Nov moved revision from 9_2 to 12_2, while 20–22 Nov stalled at 17_1. Lectures stay at 1× with a 3:1 revision ratio and separate backlog tracking.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="paper-card p-3.5 space-y-2">
+          <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Health Signals</div>
+          <div class="space-y-2">
+            <div class="glass-sub rounded-xl p-2.5 space-y-1.5">
+              <div class="font-broadcast text-[11px] font-semibold uppercase tracking-wider text-emerald-800">Kept</div>
+              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">7-day sleep and bedtime:</span> sleeping past midnight on weekdays led to under 5h sleep 84.8% of the time and 2.5× higher late arrivals. Two or more short nights pushed late odds from 21.1% to 66.7%.</p>
+              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">Overnight HRV:</span> a single-day dip usually bounces back overnight (0.25d half-life), so Recovery waits for 2 straight days of HRV under 20 ms and RHR above 82 bpm.</p>
+              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">Commute load:</span> 8,000 daily steps improved your baseline (RHR 86 to 74 bpm, HRV 20.5 to 26.4 ms), while 47 min/day of train noise above 80 dBA explains commute fatigue.</p>
+              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">Sunday sleep-in:</span> waking past 8:02 AM shifts your clock 3+ hours and makes Monday your toughest day (4.79h sleep, 21.9 ms HRV).</p>
+            </div>
+
+            <div class="glass-sub rounded-xl p-2.5 space-y-1.5">
+              <div class="font-broadcast text-[11px] font-semibold uppercase tracking-wider text-rose-700">Dropped</div>
+              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">Standalone RHR:</span> tracks daytime walking steps (ρ = +0.451, +9 bpm on 7k+ step days) rather than morning readiness, so it only pairs with HRV for Recovery.</p>
+              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">0–100 readiness score:</span> every composite formula lost to simple day-type baselines, so Pitch Report shows raw Sleep, 7d Avg, and HRV.</p>
+              <p class="text-[11px] text-[#334155] leading-relaxed"><span class="font-semibold text-[#0b1526]">Noisy or duplicate metrics:</span> Daylight, Gait, Respiratory Rate, RMSSD, Bullwhip, HHI, and Output Gap were cut.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="paper-card p-3.5 space-y-2">
+          <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Pitch Report &amp; Experiments</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div class="glass-sub rounded-xl p-2.5 space-y-1">
+              <div class="font-broadcast text-xs font-semibold text-[#0b1526]">Pitch Report</div>
+              <p class="text-[11px] text-[#334155] leading-relaxed">Raw morning check (Sleep, 7d Avg, Yesterday's HRV) at the top of Live.</p>
+            </div>
+            <div class="glass-sub rounded-xl p-2.5 space-y-1">
+              <div class="font-broadcast text-xs font-semibold text-[#0b1526]">Personal Experiment</div>
+              <p class="text-[11px] text-[#334155] leading-relaxed">Compares before and after rows on your sheet whenever you test a new habit like bedtime before 11 PM.</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
     </section>
 
   </main>
@@ -1305,22 +1380,23 @@
 
   <!-- UNIFIED FUSED GLASS BOTTOM DOCK (v12.2: Card/Plan sub-tabs fused seamlessly above mobile nav; standalone on sm+) -->
   <footer id="unifiedBottomDock" class="ios-photos-dock-wrap sm:hidden fixed bottom-2.5 sm:bottom-3 inset-x-4 sm:mx-auto sm:max-w-xl z-40 flex flex-col items-center gap-2 pointer-events-none">
-    <!-- CARD FORM | STATS | GUIDE ACCESSORY PILL (floats above when expanded; sits inline beside bottom-left circle on scroll) -->
+    <!-- CARD FORM | STATS | LIFE ACCESSORY PILL (Life hidden in friend view) (floats above when expanded; sits inline beside bottom-left circle on scroll) -->
     <div id="cardSubTabDock" class="ios-sub-pill hidden pointer-events-auto w-full max-w-[272px] p-1 rounded-full">
-      <div class="sub-dock-track grid grid-cols-3">
+      <div id="cardSubTrack" class="sub-dock-track grid grid-cols-3">
         <div id="cardSubSlider" class="sub-dock-slider" style="width:33.3333%;transform:translateX(0%)"><span class="sub-dock-slider-inner"></span></div>
         <button type="button" data-cardtab="form" onclick="switchCardTab('form')" class="card-sub-btn sub-dock-btn is-active rounded-full py-1.5 font-semibold">Form</button>
         <button type="button" data-cardtab="stats" onclick="switchCardTab('stats')" class="card-sub-btn sub-dock-btn rounded-full py-1.5 font-semibold">Stats</button>
-        <button type="button" data-cardtab="guide" onclick="switchCardTab('guide')" class="card-sub-btn sub-dock-btn rounded-full py-1.5 font-semibold">Guide</button>
+        <button type="button" id="cardLifeTabBtn" data-cardtab="life" onclick="switchCardTab('life')" class="card-sub-btn sub-dock-btn rounded-full py-1.5 font-semibold">Life</button>
       </div>
     </div>
 
-    <!-- PLAN PLANNER & SPRINT | CUPS ACCESSORY PILL -->
+    <!-- PLAN PLANNER | CUPS | GUIDE ACCESSORY PILL -->
     <div id="planSubTabDock" class="ios-sub-pill hidden pointer-events-auto w-full max-w-[272px] p-1 rounded-full">
-      <div class="sub-dock-track grid grid-cols-2">
-        <div id="planSubSlider" class="sub-dock-slider" style="width:50%;transform:translateX(0%)"><span class="sub-dock-slider-inner"></span></div>
+      <div class="sub-dock-track grid grid-cols-3">
+        <div id="planSubSlider" class="sub-dock-slider" style="width:33.3333%;transform:translateX(0%)"><span class="sub-dock-slider-inner"></span></div>
         <button type="button" data-plantab="planner" onclick="switchPlanTab('planner')" class="plan-sub-btn sub-dock-btn is-active rounded-full py-1.5 font-semibold">Planner</button>
         <button type="button" data-plantab="cups" onclick="switchPlanTab('cups')" class="plan-sub-btn sub-dock-btn rounded-full py-1.5 font-semibold">Cups</button>
+        <button type="button" data-plantab="guide" onclick="switchPlanTab('guide')" class="plan-sub-btn sub-dock-btn rounded-full py-1.5 font-semibold">Guide</button>
       </div>
     </div>
 

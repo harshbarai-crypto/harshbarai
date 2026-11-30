@@ -249,6 +249,15 @@ function parseLifeDataFeedRows_(values, todayISO, tz, dailyRawValues) {
     const rcLibArr = rHdr.indexOf('library_arrival_time');
     const rcOffArr = rHdr.indexOf('office_arrival_time');
     const rcOffDep = rHdr.indexOf('office_departure_time');
+    // v12.8.7: rest of the day's pings + raw Health columns (Life tab: Time Audit, levers, last-7 table)
+    const rcLibDep = rHdr.indexOf('library_departure_time');
+    const rcHomeArr = rHdr.indexOf('home_arrival_time');
+    const rcPhonePrev = rHdr.indexOf('iphone_app_min_prev_day');
+    const rcSteps = rHdr.indexOf('steps');
+    const rcRhr = rHdr.indexOf('resting_hr_bpm');
+    const rcHrv = rHdr.indexOf('hrv_sdnn_ms');
+    const rTime = function(idx, row) { return (idx >= 0 && row.length > idx) ? normalizeFeedTimeStr_(row[idx], tz) : ''; };
+    const rNum = function(idx, row) { return (idx >= 0 && row.length > idx) ? toFiniteNumOrNull_(row[idx]) : null; };
 
     for (let i = 1; i < dailyRawValues.length; i++) {
       const rr = dailyRawValues[i];
@@ -263,7 +272,14 @@ function parseLifeDataFeedRows_(values, todayISO, tz, dailyRawValues) {
       const libArr = (rcLibArr >= 0 && rr.length > rcLibArr) ? normalizeFeedTimeStr_(rr[rcLibArr], tz) : '';
       const offArr = (rcOffArr >= 0 && rr.length > rcOffArr) ? normalizeFeedTimeStr_(rr[rcOffArr], tz) : '';
       const offDep = (rcOffDep >= 0 && rr.length > rcOffDep) ? normalizeFeedTimeStr_(rr[rcOffDep], tz) : '';
-      if (bedRel !== null || wakeM !== null || rawSleep !== null || homeDep || libArr || offArr || offDep) {
+      const libDep = rTime(rcLibDep, rr);
+      const homeArr = rTime(rcHomeArr, rr);
+      const phonePrev = rNum(rcPhonePrev, rr);
+      const rawSteps = rNum(rcSteps, rr);
+      const rawRhr = rNum(rcRhr, rr);
+      const rawHrv = rNum(rcHrv, rr);
+      if (bedRel !== null || wakeM !== null || rawSleep !== null || homeDep || libArr || offArr || offDep || libDep || homeArr ||
+          phonePrev !== null || rawSteps !== null || rawRhr !== null || rawHrv !== null) {
         rawByDate[iso] = {
           bedtimeRelMin: bedRel,
           bedtimeLabel: bedRel !== null ? formatRelMinClock_(bedRel) : '',
@@ -273,7 +289,13 @@ function parseLifeDataFeedRows_(values, todayISO, tz, dailyRawValues) {
           homeDepartureTime: homeDep,
           libraryArrivalTime: libArr,
           officeArrivalTime: offArr,
-          officeDepartureTime: offDep
+          officeDepartureTime: offDep,
+          libraryDepartureTime: libDep,
+          homeArrivalTime: homeArr,
+          phonePrevMin: phonePrev,
+          steps: rawSteps,
+          restingHrBpm: rawRhr,
+          hrvSdnnMs: rawHrv
         };
       }
     }
@@ -327,10 +349,13 @@ function parseLifeDataFeedRows_(values, todayISO, tz, dailyRawValues) {
       const feedLibArr = cLibArr >= 0 ? normalizeFeedTimeStr_(row[cLibArr], tz) : '';
       const libArrTime = feedLibArr || (rawInfo ? rawInfo.libraryArrivalTime : '');
       const libArrDeltaMin = cLibDelta >= 0 ? toFiniteNumOrNull_(row[cLibDelta]) : null;
-      const steps = cSteps >= 0 ? toFiniteNumOrNull_(row[cSteps]) : null;
+      const feedSteps = cSteps >= 0 ? toFiniteNumOrNull_(row[cSteps]) : null;
+      const steps = feedSteps !== null ? feedSteps : (rawInfo ? rawInfo.steps : null);
       const exerciseMin = cExMin >= 0 ? toFiniteNumOrNull_(row[cExMin]) : null;
-      const restingHrBpm = cRhr >= 0 ? toFiniteNumOrNull_(row[cRhr]) : null;
-      const hrvSdnnMs = cHrv >= 0 ? toFiniteNumOrNull_(row[cHrv]) : null;
+      const feedRhr = cRhr >= 0 ? toFiniteNumOrNull_(row[cRhr]) : null;
+      const restingHrBpm = feedRhr !== null ? feedRhr : (rawInfo ? rawInfo.restingHrBpm : null);
+      const feedHrv = cHrv >= 0 ? toFiniteNumOrNull_(row[cHrv]) : null;
+      const hrvSdnnMs = feedHrv !== null ? feedHrv : (rawInfo ? rawInfo.hrvSdnnMs : null);
       const feedOffDep = cOffDep >= 0 ? normalizeFeedTimeStr_(row[cOffDep], tz) : '';
       const officeDepartureTime = feedOffDep || (rawInfo ? rawInfo.officeDepartureTime : '');
       const isLateOfficeExit = cLateExit >= 0 ? toBoolOrNull_(row[cLateExit]) : null;
@@ -368,7 +393,10 @@ function parseLifeDataFeedRows_(values, todayISO, tz, dailyRawValues) {
         bedtimeRelMin: bedtimeRelMin,
         bedtimeLabel: bedtimeLabel,
         wakeMin: wakeMin,
-        wakeLabel: wakeLabel
+        wakeLabel: wakeLabel,
+        libraryDepartureTime: rawInfo ? rawInfo.libraryDepartureTime : '',
+        homeArrivalTime: rawInfo ? rawInfo.homeArrivalTime : '',
+        phonePrevMin: rawInfo ? rawInfo.phonePrevMin : null
       };
     }
   }
@@ -383,10 +411,10 @@ function parseLifeDataFeedRows_(values, todayISO, tz, dailyRawValues) {
       screenTimeMin: null,
       libraryArrivalTime: rawInfo.libraryArrivalTime,
       libraryArrivalDeltaMin: null,
-      steps: null,
+      steps: rawInfo.steps,
       exerciseMin: null,
-      restingHrBpm: null,
-      hrvSdnnMs: null,
+      restingHrBpm: rawInfo.restingHrBpm,
+      hrvSdnnMs: rawInfo.hrvSdnnMs,
       homeDepartureTime: rawInfo.homeDepartureTime,
       officeArrivalTime: rawInfo.officeArrivalTime,
       officeDepartureTime: rawInfo.officeDepartureTime,
@@ -394,7 +422,10 @@ function parseLifeDataFeedRows_(values, todayISO, tz, dailyRawValues) {
       bedtimeRelMin: rawInfo.bedtimeRelMin,
       bedtimeLabel: rawInfo.bedtimeLabel,
       wakeMin: rawInfo.wakeMin,
-      wakeLabel: rawInfo.wakeLabel
+      wakeLabel: rawInfo.wakeLabel,
+      libraryDepartureTime: rawInfo.libraryDepartureTime,
+      homeArrivalTime: rawInfo.homeArrivalTime,
+      phonePrevMin: rawInfo.phonePrevMin
     };
   });
 
@@ -402,7 +433,21 @@ function parseLifeDataFeedRows_(values, todayISO, tz, dailyRawValues) {
   parsed.sort(function(a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
   if (!parsed.length) return emptyResult;
 
-  const recent = parsed.slice(-14);
+  // v12.8.7: full history for the server-side Life analytics; computeAppState_ removes it before the state is sent
+  const history = parsed.map(function(r) {
+    return {
+      date: r.date, sleepMin: r.sleepMin, wakeMin: r.wakeMin, bedtimeRelMin: r.bedtimeRelMin,
+      phonePrevMin: r.phonePrevMin !== undefined ? r.phonePrevMin : null, steps: r.steps,
+      restingHrBpm: r.restingHrBpm, hrvSdnnMs: r.hrvSdnnMs,
+      homeDep: r.homeDepartureTime || '', libArr: r.libraryArrivalTime || '', libDep: r.libraryDepartureTime || '',
+      offArr: r.officeArrivalTime || '', offDep: r.officeDepartureTime || '', homeArr: r.homeArrivalTime || ''
+    };
+  });
+  const recent = parsed.slice(-14).map(function(r) {
+    const o = Object.assign({}, r);
+    delete o.libraryDepartureTime; delete o.homeArrivalTime; delete o.phonePrevMin;
+    return o;
+  });
   const latestRow = recent[recent.length - 1];
   const latestDate = latestRow.date;
   const ageDays = (todayISO && latestDate) ? feedDiffDaysIso_(todayISO, latestDate) : null;
@@ -522,8 +567,59 @@ function parseLifeDataFeedRows_(values, todayISO, tz, dailyRawValues) {
     latestMovement: latestMovement,
     latestHr: latestHr,
     bedtime7d: bedtime7d,
-    recent: recent
+    recent: recent,
+    history: history
   };
+}
+
+/**
+ * v12.8.7: 6-month baseline from the "Health Baseline (Oct 25–Oct 26)" tab (last 183 days of the tab).
+ * Means of resting HR and HRV, plus weekday vs weekend sleep midpoint (social jetlag), with sample sizes.
+ */
+function parseHealthBaseline_(values, tz) {
+  if (!values || values.length < 3) return null;
+  const hdr = values[0].map(function(h) { return String(h || '').trim().toLowerCase(); });
+  const cD = hdr.indexOf('date'), cOn = hdr.indexOf('sleep_onset_at'), cWk = hdr.indexOf('wake_at');
+  const cR = hdr.indexOf('resting_hr_bpm'), cH = hdr.indexOf('hrv_sdnn_ms');
+  if (cD < 0) return null;
+  const rows = [];
+  for (let i = 1; i < values.length; i++) {
+    const iso = normalizeFeedDateIso_(values[i][cD], tz);
+    if (iso) rows.push({ iso: iso, row: values[i] });
+  }
+  if (!rows.length) return null;
+  rows.sort(function(a, b) { return a.iso < b.iso ? -1 : (a.iso > b.iso ? 1 : 0); });
+  const toIso = rows[rows.length - 1].iso;
+  const fromIso = feedAddDaysIso_(toIso, -182);
+  let rS = 0, rN = 0, hS = 0, hN = 0;
+  const mids = [];
+  rows.forEach(function(it) {
+    if (it.iso < fromIso) return;
+    const r = cR >= 0 ? toFiniteNumOrNull_(it.row[cR]) : null;
+    const h = cH >= 0 ? toFiniteNumOrNull_(it.row[cH]) : null;
+    if (r !== null && r > 30 && r < 140) { rS += r; rN++; }
+    if (h !== null && h > 0 && h < 250) { hS += h; hN++; }
+    const on = cOn >= 0 ? parseBedtimeRelMin_(it.row[cOn], tz) : null;
+    const wk = cWk >= 0 ? parseClockMin_(it.row[cWk], tz) : null;
+    if (on !== null && wk !== null && wk > on && wk - on <= 960) mids.push({ iso: it.iso, mid: (on + wk) / 2 });
+  });
+  return {
+    fromISO: fromIso, toISO: toIso,
+    rhr: rN ? Math.round((rS / rN) * 10) / 10 : null, rhrN: rN,
+    hrv: hN ? Math.round((hS / hN) * 10) / 10 : null, hrvN: hN,
+    jetlag: socialJetlagFromMids_(mids)
+  };
+}
+
+// Social jetlag = mean sleep midpoint on free mornings (wake on Sat/Sun) minus mean on work mornings (Mon–Fri), in hours.
+function socialJetlagFromMids_(mids) {
+  let fS = 0, fN = 0, wS = 0, wN = 0;
+  (mids || []).forEach(function(m) {
+    const dow = new Date(m.iso + 'T12:00:00Z').getUTCDay();
+    if (dow === 0 || dow === 6) { fS += m.mid; fN++; } else { wS += m.mid; wN++; }
+  });
+  if (fN < 2 || wN < 2) return { hrs: null, freeN: fN, workN: wN };
+  return { hrs: Math.round(((fS / fN) - (wS / wN)) / 60 * 100) / 100, freeN: fN, workN: wN };
 }
 
 function parseLifeSettings_(values, todayISO, tz) {
@@ -532,6 +628,9 @@ function parseLifeSettings_(values, todayISO, tz) {
   const cFrom = hdr.indexOf('effective_from');
   const cWake = hdr.indexOf('wake_target_time');
   const cSleep = hdr.indexOf('sleep_target_min');
+  const cLate = hdr.indexOf('late_exit_time');
+  const cLibS = hdr.indexOf('library_plan_start');
+  const cLibE = hdr.indexOf('library_plan_end');
   let pick = null, pickIso = '';
   for (let r = 1; r < values.length; r++) {
     const row = values[r];
@@ -546,7 +645,11 @@ function parseLifeSettings_(values, todayISO, tz) {
   return {
     effectiveFrom: pickIso,
     wakeTargetMin: (wakeMin !== null && isFinite(wakeMin)) ? wakeMin : null,
-    sleepTargetMin: (sleepMin !== null && isFinite(sleepMin)) ? sleepMin : null
+    sleepTargetMin: (sleepMin !== null && isFinite(sleepMin)) ? sleepMin : null,
+    // v12.8.7: office late-exit line and planned library block (blank cells stay '')
+    lateExitMin: cLate >= 0 ? parseClockMin_(pick[cLate], tz) : null,
+    libraryPlanStart: cLibS >= 0 ? normalizeFeedTimeStr_(pick[cLibS], tz) : '',
+    libraryPlanEnd: cLibE >= 0 ? normalizeFeedTimeStr_(pick[cLibE], tz) : ''
   };
 }
 
@@ -563,7 +666,7 @@ function readLifeDataFeed_(todayISO, tz) {
     const sheetId = String(PropertiesService.getScriptProperties().getProperty('LIFE_DATA_SPREADSHEET_ID') || '').trim();
     if (!sheetId) return unconfigured;
 
-    const cacheKey = 'wc27_life_data_feed_v6_' + String(todayISO || '');
+    const cacheKey = 'wc27_life_data_feed_v7_' + String(todayISO || '');
     let cache = null;
     try {
       if (typeof CacheService !== 'undefined' && CacheService && CacheService.getScriptCache) {
@@ -591,7 +694,7 @@ function readLifeDataFeed_(todayISO, tz) {
       const rawSheet = lifeSs.getSheetByName('Daily Raw');
       if (rawSheet) {
         const rawLastRow = Math.min(rawSheet.getLastRow(), MAX_FEED_ROWS);
-        const rawLastCol = Math.min(rawSheet.getLastColumn(), 11);
+        const rawLastCol = Math.min(rawSheet.getLastColumn(), 15);
         if (rawLastRow >= 2 && rawLastCol >= 4) {
           dailyRawValues = rawSheet.getRange(1, 1, rawLastRow, rawLastCol).getValues();
         }
@@ -611,6 +714,14 @@ function readLifeDataFeed_(todayISO, tz) {
         result.settings = parseLifeSettings_(sv, todayISO, tz);
       }
     } catch (eSet) {}
+    // v12.8.7: 6-month Health baseline (read once per cache window; small tab)
+    try {
+      const baseSheet = lifeSs.getSheets().filter(function(sh) { return /^health baseline/i.test(String(sh.getName() || '')); })[0];
+      if (baseSheet && baseSheet.getLastRow() >= 3) {
+        const bv = baseSheet.getRange(1, 1, Math.min(baseSheet.getLastRow(), 800), Math.min(baseSheet.getLastColumn(), 10)).getValues();
+        result.baseline = parseHealthBaseline_(bv, tz);
+      }
+    } catch (eBase) {}
     try {
       if (cache) cache.put(cacheKey, JSON.stringify(result), LIFE_DATA_FEED_CACHE_TTL_SEC);
     } catch (e) {}
