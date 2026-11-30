@@ -1,5 +1,5 @@
 /**
-- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.8.9)
+- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.8.10)
 - Bound to: AFM Daily Plan (1x) Google Sheet
  */
 
@@ -48,7 +48,7 @@ const PHASE_WEIGHTS = {
 };
 
 const CONFIG = {
-  VERSION: '12.8.9',
+  VERSION: '12.8.10',
   SUBJECT_ID: ACTIVE_SUBJECT.id,
   ACTIVE_PHASE: 'R1_LECTURES',
   DEADLINE_ISO: ACTIVE_SUBJECT.goal.deadlineISO,        // lectures finish line (Summary "Hard deadline")
@@ -1634,9 +1634,16 @@ function computeStats_(facts, matchResult, todayISO, planConfig) {
   for (let i = 0; i < dailyRows.length; i++) {
     const d = dailyRows[i];
     if (d.iso > todayISO) break;
-    if (d.isDayOff) continue;
     const isEvalDay = d.iso < todayISO ? true : d.done;
     if (!isEvalDay) continue;
+    // v12.8.9: study on a rest day (day off or 0 target) counts in the trend and averages, never as a hit or miss
+    const restStudy_ = function() {
+      const lH = Math.max(0, d.creditedWatchedHrs || 0), rvH = Math.max(0, d.revDoneHrs || 0);
+      if (lH + rvH <= 0.01) return;
+      allVals.push(lH + rvH);
+      last7.push({ label: d.dayShort ? d.dayShort.slice(0, 2) : d.iso.slice(-2), hrs: Math.round(lH * 10) / 10, target: 0, revHrs: Math.round(rvH * 10) / 10, revTarget: 0, isToday: d.iso === todayISO, dataTrust: d.dataTrust, isRest: true });
+    };
+    if (d.isDayOff) { restStudy_(); continue; }
 
     const dKey = d.dayShort.slice(0, 3);
     const tR = d.revTargetHrs || 0;
@@ -1654,7 +1661,7 @@ function computeStats_(facts, matchResult, todayISO, planConfig) {
     const hT = dayTotCreditHrs_(d);                        // v12.8.8: lectures + revision
     const sT = dayTotScoreHrs_(d);
     const tT = dayTotTgtHrs_(d);
-    if (tT <= 0) continue;                                 // rest day: not a hit, not a miss
+    if (tT <= 0) { if (!(d.testHrs > 0)) restStudy_(); continue; } // rest day: not a hit, not a miss (v12.8.9: hours still count)
     const pct = Math.min(100, (sT / tT) * 100);
     const rawPct = (sT / tT) * 100;
     const isHit = rawPct >= CONFIG.HIT_THRESHOLD_PCT;
