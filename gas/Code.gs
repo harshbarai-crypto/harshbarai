@@ -1,5 +1,5 @@
 /**
-- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.8.4)
+- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.8.5)
 - Bound to: AFM Daily Plan (1x) Google Sheet
  */
 
@@ -44,7 +44,7 @@ const PHASE_WEIGHTS = {
 };
 
 const CONFIG = {
-  VERSION: '12.8.4',
+  VERSION: '12.8.5',
   SUBJECT_ID: ACTIVE_SUBJECT.id,
   ACTIVE_PHASE: 'R1_LECTURES',
   DEADLINE_ISO: '2027-01-05',
@@ -1598,7 +1598,9 @@ function computeStats_(facts, matchResult, todayISO, planConfig) {
       }
       if (isUnderHalf) underHalfPcts.push(rawPct);
     }
-    last7.push({ label: d.dayShort ? d.dayShort.slice(0, 2) : d.iso.slice(-2), hrs: Math.round(h * 10) / 10, target: Math.round((tL || defWdLec) * 10) / 10, isToday: d.iso === todayISO, dataTrust: d.dataTrust });
+    // v12.8.5: revHrs/revTarget added for the stacked chart. hrs/target stay lectures-only on purpose:
+    // recent7Avg, Pace Gap and Scenario Finish compare against lecture pace (the finish date = lectures done).
+    last7.push({ label: d.dayShort ? d.dayShort.slice(0, 2) : d.iso.slice(-2), hrs: Math.round(h * 10) / 10, target: Math.round((tL || defWdLec) * 10) / 10, revHrs: Math.round(rH * 10) / 10, revTarget: Math.round(tR * 10) / 10, isToday: d.iso === todayISO, dataTrust: d.dataTrust });
   }
 
   const ovStats = calcStats_(allVals), wdStats = calcStats_(wdVals), satStats = calcStats_(satVals), sunStats = calcStats_(sunVals);
@@ -2096,7 +2098,8 @@ function computeV1146Analytics_(facts, studyStats, quant, lifeData, todayISO) {
   const sleepFromISO = todayISO ? addDaysISO_(todayISO, -6) : '';
   const sleepNights = dailyLife.filter(function(x) { return x && x.sleepMin != null && isFinite(Number(x.sleepMin)) && (!sleepFromISO || !x.date || x.date >= sleepFromISO); }).slice(-7);
   if (sleepNights.length >= 2) {
-    const debtMin = sleepNights.reduce(function(s, x) { return s + Math.max(0, 360 - Number(x.sleepMin)); }, 0);
+    const sleepTargetMin = sleepPlan_(lifeData).sleepMin;
+    const debtMin = sleepNights.reduce(function(s, x) { return s + Math.max(0, sleepTargetMin - Number(x.sleepMin)); }, 0);
     sleepDebt7dHrs = Math.round((debtMin / 60) * 10) / 10;
   }
   let wakeMin = (tdLife && tdLife.wakeMin != null && isFinite(Number(tdLife.wakeMin))) ? Number(tdLife.wakeMin) : null;
@@ -2204,7 +2207,10 @@ function computeCoach_(facts, studyStats, quant, lifeData, guardrails, v1146) {
   const leftToday = q.leftToday || { lecHrs: 0, revHrs: 0 };
   const dlLabel = formatIsoToDayMon_(q.deadlineISO || CONFIG.DEADLINE_ISO);
   const nextCode = shortLecCode_((studyStats && studyStats.oldestUnrevCode) || '') || 'oldest chapter';
-  const capLbl = (g && g.hardCapLabel) ? String(g.hardCapLabel) : '11:30 PM';
+  const sp = sleepPlan_(lifeData);
+  const capLbl = (g && g.hardCapLabel) ? String(g.hardCapLabel) : formatGuardrailClock_(sp.paceCapMin);
+  const wakeLbl = sp.wakeLabel;
+  const chainLbl = formatGuardrailClock_(sp.chainBreakerMin);
   const revHrs = Number((v.revDebtHrs != null ? v.revDebtHrs : ll.revDebtHrs) || 0).toFixed(1);
   const revDrought = Number(v.revDroughtDays || 0);
   const zeroRevDays = Number(v.zeroRevDays || 0);
@@ -2252,15 +2258,15 @@ function computeCoach_(facts, studyStats, quant, lifeData, guardrails, v1146) {
   } else if (isChainBreaker) {
     // P1b. Chain-Breaker (Post-midnight weekday) — Napoleon
     const lastBed = (g.chainBreaker && g.chainBreaker.lastBedtimeLabel) ? g.chainBreaker.lastBedtimeLabel : '>12 AM';
-    const msg = 'Last bedtime passed ' + lastBed + '. Close books at 10:45 PM sharp tonight so tomorrow\'s 5:30 AM wake-up holds.';
+    const msg = 'Last bedtime passed ' + lastBed + '. Close books at ' + chainLbl + ' sharp tonight so tomorrow\'s ' + wakeLbl + ' wake-up holds.';
     cards.push({
       id: 'chain_breaker', trigger: 'chainBreaker.active', priority: 1.1,
       severity: 'CRITICAL', tag: 'Chain-Breaker', commander: 'Napoleon', sleepOverride: true,
-      number: 'Late night (' + lastBed + ') · 10:45 PM cap',
+      number: 'Late night (' + lastBed + ') · ' + chainLbl + ' cap',
       copy: msg, tapeLine: msg,
       rawMath: 'Post-midnight weekdays lead to <5h sleep 84.8% of the time and lift next-day late odds 2.5x.',
       why: 'Post-midnight weekdays lead to <5h sleep 84.8% of the time.',
-      action: 'Hard Call: Stop studying at 10:45 PM tonight to break Night 2.'
+      action: 'Hard Call: Stop studying at ' + chainLbl + ' tonight to break Night 2.'
     });
   } else if (isSleepRedline) {
     // P1c. Sleep Supply-Line Breaker (7d sleep debt >= 5h or wake > 7:30 AM) — Goggins / Napoleon
@@ -2271,7 +2277,7 @@ function computeCoach_(facts, studyStats, quant, lifeData, guardrails, v1146) {
       ? (sunHits + '/' + sunN + ' Sundays · ' + wakePart + ' · ' + debtPart)
       : (wakePart.charAt(0).toUpperCase() + wakePart.slice(1) + ' · ' + debtPart);
     if (hasSunTrap) sundaysIncludedInP1 = true;
-    const msg = 'Deal with it at the Accountability Mirror: phone down at ' + capLbl + ' tonight so you\'re up at 5:30 AM.';
+    const msg = 'Deal with it at the Accountability Mirror: phone down at ' + capLbl + ' tonight so you\'re up at ' + wakeLbl + '.';
     cards.push({
       id: 'wake_sunday_cliff', trigger: 'sleepDebt >= 5 || wakeAfter730', priority: 1.2,
       severity: 'CRITICAL', tag: 'Sleep Supply Line', commander: 'Goggins', sleepOverride: true,
@@ -2279,7 +2285,7 @@ function computeCoach_(facts, studyStats, quant, lifeData, guardrails, v1146) {
       copy: msg, tapeLine: msg,
       rawMath: 'Crash Risk ' + (v.crashRiskPct || 16) + '% · Waking past 7:30 AM flips your crash rate from 8% to 67% (OR = 24x). Pre-learning sleep loss cuts encoding (-0.62g).',
       why: 'Crash Risk ' + (v.crashRiskPct || 16) + '% · Waking past 7:30 AM flips crash rate from 8% to 67% (OR = 24x).',
-      action: 'Hard Call: Phone down at ' + capLbl + ' tonight so you\'re up at 5:30 AM.'
+      action: 'Hard Call: Phone down at ' + capLbl + ' tonight so you\'re up at ' + wakeLbl + '.'
     });
   }
 
@@ -2387,7 +2393,7 @@ function computeCoach_(facts, studyStats, quant, lifeData, guardrails, v1146) {
   } else {
     // P8. Hot Streak / Pace Lock — Kobe / Goggins rotation
     const streakQuote = (daySeed % 2 === 0) ? 'Job\'s not finished.' : 'I\'m haunted by my future goals, not my past failures.';
-    const msg = streakQuote + ' Hold the ' + capLbl + ' cutoff tonight and open ' + nextCode + ' at 5:30 AM tomorrow.';
+    const msg = streakQuote + ' Hold the ' + capLbl + ' cutoff tonight and open ' + nextCode + ' at ' + wakeLbl + ' tomorrow.';
     cards.push({
       id: 'pace_lock', trigger: 'on_track', priority: 4.5,
       severity: 'WATCH', tag: 'Pace Lock', commander: (daySeed % 2 === 0) ? 'Kobe' : 'Goggins', sleepOverride: sleepOverride,
@@ -2395,7 +2401,7 @@ function computeCoach_(facts, studyStats, quant, lifeData, guardrails, v1146) {
       copy: msg, tapeLine: msg,
       rawMath: 'P50: ' + p50Label + ' · Lecture SPI ' + (v.lecSpi || q.spi || 0) + ' · Revision SPI ' + (v.revSpi || 0) + ' · Crash Risk ' + (v.crashRiskPct || 16) + '%.',
       why: 'Pace clears ' + dlLabel + ' without heroics (P50: ' + p50Label + ').',
-      action: 'Hard Call: Hold ' + capLbl + ' tonight and open ' + nextCode + ' at 5:30 AM.'
+      action: 'Hard Call: Hold ' + capLbl + ' tonight and open ' + nextCode + ' at ' + wakeLbl + '.'
     });
   }
 
@@ -2455,8 +2461,8 @@ function computeCoach_(facts, studyStats, quant, lifeData, guardrails, v1146) {
       id: 'day_off_rest', trigger: 'today.isDayOff', priority: 0.5,
       severity: 'WATCH', tag: 'Planned Off', commander: 'Napoleon', sleepOverride: false,
       number: 'Planned off day · ' + dlLabel + ' at ' + probPct + '%',
-      copy: 'Recharge cleanly today. Keep tonight\'s ' + capLbl + ' bedtime so tomorrow opens on time at 5:30 AM.',
-      tapeLine: 'Planned off day. Hold ' + capLbl + ' bedtime for tomorrow\'s 5:30 AM start.',
+      copy: 'Recharge cleanly today. Keep tonight\'s ' + capLbl + ' bedtime so tomorrow opens on time at ' + wakeLbl + '.',
+      tapeLine: 'Planned off day. Hold ' + capLbl + ' bedtime for tomorrow\'s ' + wakeLbl + ' start.',
       rawMath: 'Day off = Y excluded from streak & crash metrics · Next up: ' + nextCode + '.',
       why: 'Planned off day.',
       action: 'Hard Call: Protect tonight\'s ' + capLbl + ' bedtime.'
@@ -2772,7 +2778,24 @@ function computeRevisionLock_(facts) {
 -   - Travel-safe Day Mode metadata (Fix 7)
 -   - Unified Priority Cascade with monotonic hardCapMin (higher priority NEVER relaxes a stricter active cutoff)
  */
+// v12.8.5: one sleep plan from Life Data -> Settings (wake_target_time, sleep_target_min).
+// Pace cap = wake target - sleep target - 15m wind-down; the stricter caps keep their old spacing
+// (Boom-Bust -15m, Chain-Breaker -30m, Recovery -45m), so the guardrail ladder works the same as before.
+function sleepPlan_(lifeData) {
+  const st = (lifeData && lifeData.settings) || {};
+  const wakeMin = (typeof st.wakeTargetMin === 'number' && st.wakeTargetMin >= 180 && st.wakeTargetMin <= 600) ? st.wakeTargetMin : 255; // 4:15 AM
+  const sleepMin = (typeof st.sleepTargetMin === 'number' && st.sleepTargetMin >= 240 && st.sleepTargetMin <= 600) ? st.sleepTargetMin : 360;
+  const windDownMin = 15;
+  const paceCapMin = Math.max(1200, Math.min(1439, wakeMin + 1440 - sleepMin - windDownMin)); // 8:00 PM .. 11:59 PM
+  return {
+    wakeMin: wakeMin, wakeLabel: formatGuardrailClock_(wakeMin), sleepMin: sleepMin, windDownMin: windDownMin,
+    paceCapMin: paceCapMin, boomBustMin: paceCapMin - 15, chainBreakerMin: paceCapMin - 30, recoveryMin: paceCapMin - 45,
+    fromSettings: typeof st.wakeTargetMin === 'number'
+  };
+}
+
 function computeGuardrails_(facts, lifeData, todayISO, planConfig) {
+  const sleepPlan = sleepPlan_(lifeData);
   const todayObj = (facts && facts.todayObj) ? facts.todayObj : null;
   const dailyRows = (facts && facts.dailyRows) ? facts.dailyRows : [];
   const rawRecent = (lifeData && Array.isArray(lifeData.recent)) ? lifeData.recent : [];
@@ -2841,7 +2864,7 @@ function computeGuardrails_(facts, lifeData, todayISO, planConfig) {
     active: recoveryActive,
     consecutiveDays: recoveryActive ? 2 : 0,
     days: recoveryDays,
-    cutoffMin: 1350, // 10:30 PM
+    cutoffMin: sleepPlan.recoveryMin, // was 10:30 PM; now pace cap - 45m
     mvdRevMins: 60
   };
 
@@ -2870,7 +2893,7 @@ function computeGuardrails_(facts, lifeData, todayISO, planConfig) {
     wasGenuineLateOffice: wasGenuineLateOffice,
     todayGenuineLateOffice: todayGenuineLateOffice,
     shortNightStreak: shortNightStreak,
-    cutoffMin: 1365 // 10:45 PM
+    cutoffMin: sleepPlan.chainBreakerMin // was 10:45 PM; now pace cap - 30m
   };
 
   // 4. Forward Boom-Bust Surge Governor (Fix 3: identical formula across rollover)
@@ -2916,7 +2939,7 @@ function computeGuardrails_(facts, lifeData, todayISO, planConfig) {
     triggerDate: boomBustTriggerDate,
     ratio: boomBustEval.ratio,
     sleepMin: boomBustEval.sleepMin,
-    cutoffMin: 1380 // 11:00 PM
+    cutoffMin: sleepPlan.boomBustMin // was 11:00 PM; now pace cap - 15m
   };
 
   // 5. Sat/Sun Monday Guard
@@ -2924,7 +2947,7 @@ function computeGuardrails_(facts, lifeData, todayISO, planConfig) {
     active: isWeekend,
     isWeekend: isWeekend,
     dayShort: dayShort,
-    bedCapLabel: '11:30 PM',
+    bedCapLabel: formatGuardrailClock_(Math.min(1410, sleepPlan.paceCapMin)), // never looser than the always-on cap
     sunWakeCapLabel: '6:30 AM'
   };
 
@@ -2975,9 +2998,9 @@ function computeGuardrails_(facts, lifeData, todayISO, planConfig) {
     weekNum: todayObj ? (todayObj.week || 0) : 0
   });
 
-  // Unified Priority Cascade: Recovery > Chain-Breaker > Boom-Bust > Monday Guard > Hard 11:15 PM Pace Cap
+  // Unified Priority Cascade: Recovery > Chain-Breaker > Boom-Bust > Monday Guard > always-on Pace Cap (sleepPlan_)
   // Cutoff Monotonicity: hardCapMin = min of all active cutoffs so higher priority NEVER relaxes a stricter cutoff.
-  const activeCutoffs = [1395]; // 11:15 PM hard sleep cap
+  const activeCutoffs = [sleepPlan.paceCapMin]; // always-on pace cap (wake target - sleep target - 15m wind-down)
   if (recovery.active) activeCutoffs.push(recovery.cutoffMin);
   if (chainBreaker.active) activeCutoffs.push(chainBreaker.cutoffMin);
   if (boomBust.active) activeCutoffs.push(boomBust.cutoffMin);
@@ -2992,7 +3015,7 @@ function computeGuardrails_(facts, lifeData, todayISO, planConfig) {
       id: 'recovery',
       pill: 'RECOVERY · ' + formatGuardrailClock_(hardCapMin),
       tone: 'rose',
-      title: '2-day HRV/RHR dip — Minimum Viable Day (1h Rev + 10:30 PM sleep)',
+      title: '2-day HRV/RHR dip — Minimum Viable Day (1h Rev + ' + formatGuardrailClock_(sleepPlan.recoveryMin) + ' sleep)',
       sub: 'HRV <20 ms & RHR >82 bpm on 2 consecutive calendar days. Protect tomorrow.'
     };
   } else if (chainBreaker.active) {
@@ -3021,7 +3044,7 @@ function computeGuardrails_(facts, lifeData, todayISO, planConfig) {
       id: 'monday_guard',
       pill: 'MONDAY GUARD',
       tone: 'indigo',
-      title: 'Bed ≤ 11:30 PM · Sun wake ≤ 6:30 AM',
+      title: 'Bed ≤ ' + mondayGuard.bedCapLabel + ' · Sun wake ≤ 6:30 AM',
       sub: 'Protects Monday from the weekend jetlag drop (4.79h / 21.9 ms).'
     };
   }
@@ -3031,6 +3054,7 @@ function computeGuardrails_(facts, lifeData, todayISO, planConfig) {
     priority: priority,
     hardCapMin: hardCapMin,
     hardCapLabel: formatGuardrailClock_(hardCapMin),
+    sleepPlan: sleepPlan,
     activeBanner: activeBanner,
     recovery: recovery,
     chainBreaker: chainBreaker,

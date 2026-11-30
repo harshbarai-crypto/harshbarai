@@ -441,6 +441,19 @@
       return parts.map((p, i) => i === 0 ? titleCase(p) : lowerCase(p)).join(' · ');
     }
 
+    // v12.8.5: bedtime caps + wake target come from the server's sleep plan (Life Data -> Settings).
+    // Until the Google side runs v12.8.5 there is no sleepPlan, so fall back to the old fixed times
+    // (11:15 / 11:00 / 10:45 / 10:30 PM, wake 5:30 AM) and the app never disagrees with the server.
+    function sleepPlanMin_(key) {
+      const sp = appState && appState.guardrails && appState.guardrails.sleepPlan;
+      if (sp && typeof sp[key] === 'number') return sp[key];
+      return { paceCapMin: 1395, boomBustMin: 1380, chainBreakerMin: 1365, recoveryMin: 1350, wakeMin: 330 }[key];
+    }
+
+    function sleepPlanLbl_(key) {
+      return fmtClockTime(sleepPlanMin_(key));
+    }
+
     function perfStatusTone_(raw) {
       const u = String(raw || '').toUpperCase();
       if (u.indexOf('AHEAD') === 0 || u.indexOf('ON TRACK') === 0) return 'green';
@@ -1160,7 +1173,7 @@
             'Kept raw on purpose: in your backtest, composite 0–100 scores lost to the day-type base rate (BSS −0.016 to −0.003), and RHR tracks commute steps (ρ = +0.451) more than sleep readiness.',
             'Why 7-day rolling: smooths single-night noise so you spot real sleep debt (<5h streak lifts late odds from 21.1% to 66.7%).'
           ],
-          act: 'Glance at Pitch Report before Lecture 1 — if sleep is <5h or HRV dips 2 days straight, switch to Recovery or lock a 10:30 PM cutoff.'
+          act: 'Glance at Pitch Report before Lecture 1 — if sleep is <5h or HRV dips 2 days straight, switch to Recovery or lock a ' + sleepPlanLbl_('recoveryMin') + ' cutoff.'
         },
         dailySignals: {
           title: 'Daily Signals (Health & Commute Context)',
@@ -1169,7 +1182,7 @@
             'Bedtime (7d Swing)\nPeak IDT weeks stayed within ±20m. Drifting past ±80m preceded late-night crashes.',
             'Screen Time & Library Arrival: catches late-night phone drag and morning commute delays (2.5× higher late odds after <5h sleep).'
           ],
-          act: 'Protect bedtime before 11:15 PM first; screen time and library arrival naturally fall in line.'
+          act: 'Protect bedtime before ' + sleepPlanLbl_('paceCapMin') + ' first; screen time and library arrival naturally fall in line.'
         },
         experiment: {
           title: 'Personal Experiment (Before vs After Test)',
@@ -1452,7 +1465,7 @@
             `Wake-Up Cliff: Waking <=5:30 AM hit 120% median (8% crashes) vs. >7:30 AM at 17% median (67% crashes). Last wake: ${v11t.wakeLabel || 'not logged'}.`,
             `7-Day Sleep Debt: ${v11t.sleepDebt7dHrs != null ? v11t.sleepDebt7dHrs + 'h' : '—'} shortfall vs 6h floor across last ${v11t.sleepNightsLogged || 0} logged nights.`
           ],
-          act: 'Cap bedtime at 11:30 PM to protect the 5:30 AM wake-up and stop Sunday blackouts.'
+          act: 'Cap bedtime at ' + sleepPlanLbl_('paceCapMin') + ' to protect the ' + sleepPlanLbl_('wakeMin') + ' wake-up and stop Sunday blackouts.'
         }
       });
       const t = TIPS[key];
@@ -1663,7 +1676,7 @@
           tone: rec.active ? 'rose' : 'emerald',
           rule: 'Trigger: 2 consecutive calendar days with HRV <20 ms & RHR >82 bpm.',
           detail: rec.active
-            ? 'Active today: 0h lectures + 1h revision, 10:30 PM cutoff.'
+            ? `Active today: 0h lectures + 1h revision, ${sleepPlanLbl_('recoveryMin')} cutoff.`
             : 'Standby: normal 0.25d HRV / 0.34d RHR bounce-back handles 1-day dips.'
         },
         {
@@ -1671,7 +1684,7 @@
           active: !!cb.active,
           pill: cb.active ? 'ACTIVE' : 'CLEAR',
           tone: cb.active ? 'amber' : 'emerald',
-          rule: 'Trigger: Last night bedtime >12:00 AM → 10:45 PM cap tonight.',
+          rule: `Trigger: Last night bedtime >12:00 AM → ${sleepPlanLbl_('chainBreakerMin')} cap tonight.`,
           detail: cb.active
             ? `Last night hit ${cb.lastBedtimeLabel || '>12 AM'}. Night-2 reset active.`
             : 'Clear: breaks the 2.5× next-day late-arrival chain if a late night happens.'
@@ -1681,7 +1694,7 @@
           active: !!bb.active,
           pill: bb.active ? 'ACTIVE' : 'CLEAR',
           tone: bb.active ? 'amber' : 'emerald',
-          rule: 'Trigger: Today/yesterday >1.4× total target (lectures + credited rev) on <4.5h sleep → 11:00 PM cap.',
+          rule: 'Trigger: Today/yesterday >1.4× total target (lectures + credited rev) on <4.5h sleep → ' + sleepPlanLbl_('boomBustMin') + ' cap.',
           detail: bb.active
             ? `Triggered: ${bb.ratio || '1.4'}× target on ${((bb.sleepMin || 0) / 60).toFixed(1)}h sleep.`
             : 'Clear: stops DT Wk 13-style surge-then-crash cycles.'
@@ -1691,7 +1704,7 @@
           active: !!mg.active,
           pill: mg.active ? 'ACTIVE' : 'WEEKEND',
           tone: mg.active ? 'blue' : 'slate',
-          rule: 'Trigger: Fri–Sun clock check (Bed ≤11:30 PM · Sun wake ≤6:30 AM).',
+          rule: `Trigger: Fri–Sun clock check (Bed ≤${(g.mondayGuard && g.mondayGuard.bedCapLabel) || '11:30 PM'} · Sun wake ≤6:30 AM).`,
           detail: mg.active
             ? 'Active this weekend: protects Monday from the 4.79h / 21.9 ms jetlag drop.'
             : 'Activates automatically on Fri, Sat & Sun.'
@@ -1707,11 +1720,11 @@
             : 'Clear: prevents SPOM B-style 0% revision starvation.'
         },
         {
-          name: '11:15 PM Pace Cap',
+          name: `${sleepPlanLbl_('paceCapMin')} Pace Cap`,
           active: true,
-          pill: `CAP ${g.hardCapLabel || '11:15 PM'}`,
+          pill: `CAP ${g.hardCapLabel || sleepPlanLbl_('paceCapMin')}`,
           tone: 'blue',
-          rule: 'Always-on sleep ceiling (tightens to 11:00 PM Boom-Bust, 10:45 PM Chain-Breaker, or 10:30 PM Recovery).',
+          rule: `Always-on sleep ceiling (tightens to ${sleepPlanLbl_('boomBustMin')} Boom-Bust, ${sleepPlanLbl_('chainBreakerMin')} Chain-Breaker, or ${sleepPlanLbl_('recoveryMin')} Recovery).`,
           detail: bd.swingMin != null
             ? `7d bedtime swing: ${bd.swingMin}m (${bd.latePct || 0}% >12 AM).`
             : 'Protects tomorrow\'s library block over midnight cramming.'
@@ -1720,7 +1733,7 @@
 
       const activeAlerts = rows.slice(0, 5).filter(r => r.active).length;
       if (sumEl) {
-        sumEl.textContent = activeAlerts === 0 ? 'All Clear · 11:15 PM Cap' : `${activeAlerts} Active · Cap ${g.hardCapLabel || '11:15 PM'}`;
+        sumEl.textContent = activeAlerts === 0 ? `All Clear · ${sleepPlanLbl_('paceCapMin')} Cap` : `${activeAlerts} Active · Cap ${g.hardCapLabel || sleepPlanLbl_('paceCapMin')}`;
       }
 
       listEl.innerHTML = rows.map(r => `
@@ -1918,18 +1931,23 @@
         : `Left this week: ${wkRem.toFixed(1)}h lec · ${wkRevRem.toFixed(1)}h rev`;
 
       // Last 7 Study Days (Green >= 90% hit)
+      // v12.8.5: stacked bars: lectures (colored by the 90% lecture rule, same as Form dots) + revision on top.
+      // The number on top is the day's total; the dashed line stays the lecture target (pace math is lectures-only).
       const s7 = st.last7Days || [];
-      const maxH = Math.max(6, ...s7.map(x => Math.max(x.hrs || 0, x.target || 0)));
+      const maxH = Math.max(6, ...s7.map(x => Math.max((x.hrs || 0) + (x.revHrs || 0), x.target || 0)));
       document.getElementById('statSparkline').innerHTML = s7.length ? s7.map(d => {
-        const hPct = Math.max(0, Math.min(100, Math.round(((d.hrs || 0) / maxH) * 100)));
+        const lecH = d.hrs || 0, revH = d.revHrs || 0, totH = Math.round((lecH + revH) * 10) / 10;
+        const hPct = Math.max(0, Math.min(100, ((lecH / maxH) * 100)));
+        const rPct = Math.max(0, Math.min(100 - hPct, ((revH / maxH) * 100)));
         const tPct = Math.max(0, Math.min(100, Math.round(((d.target || 4.25) / maxH) * 100)));
-        const hit = (d.target || 4.25) > 0 ? ((d.hrs || 0) / (d.target || 4.25)) >= 0.9 : true;
+        const hit = (d.target || 4.25) > 0 ? (lecH / (d.target || 4.25)) >= 0.9 : true;
         const barCls = d.isToday ? 'glass-bar-blue' : (hit ? 'glass-bar-green' : 'bg-gradient-to-t from-rose-500/80 to-rose-300/90');
         return `
           <div class="flex flex-col items-center justify-end h-full gap-1">
-            <span class="text-[9px] font-semibold text-[#334155] tabular-nums leading-none">${d.hrs}h</span>
-            <div class="relative w-full flex-1 flex items-end">
-              <div class="bar-grow w-full rounded-t-lg ${barCls}" style="height: ${hPct}%"></div>
+            <span class="text-[9px] font-semibold text-[#334155] tabular-nums leading-none">${totH}h</span>
+            <div class="relative w-full flex-1 flex flex-col justify-end">
+              ${rPct > 0 ? `<div class="bar-grow w-full seg-rev ${hPct > 0 ? '' : 'rounded-t-lg'} rounded-t-lg" style="height: ${rPct.toFixed(1)}%"></div>` : ''}
+              ${hPct > 0 ? `<div class="bar-grow w-full ${rPct > 0 ? '' : 'rounded-t-lg'} ${barCls}" style="height: ${hPct.toFixed(1)}%"></div>` : ''}
               <div class="absolute left-0 right-0 border-t border-dashed border-slate-700/60 pointer-events-none" style="bottom: ${tPct}%"></div>
             </div>
             <span class="text-[9px] font-medium uppercase text-[#556070] leading-none">${d.label}</span>
@@ -2678,7 +2696,7 @@
       }
       try { localStorage.setItem(DAY_MODE_KEY, JSON.stringify(manualDayMode)); } catch (e) {}
       renderLiveTodaySection();
-      const labels = { commute: 'Commute mode (resets 1 AM)', home: 'Home Day mode (resets 1 AM)', recovery: 'Recovery mode · 1h rev · 10:30 PM' };
+      const labels = { commute: 'Commute mode (resets 1 AM)', home: 'Home Day mode (resets 1 AM)', recovery: `Recovery mode · 1h rev · ${sleepPlanLbl_('recoveryMin')}` };
       persistUiModesToServer({ dayMode: { mode: mode, iso: todayISO }, dayModeIso: todayISO }, 0, (labels[mode] || mode) + ' · synced');
       if (typeof showToast === 'function') showToast((labels[mode] || mode) + ' — saving…');
     }
@@ -2701,7 +2719,7 @@
      * Finding E2 fix: Explicit Manual Mode vs Auto Recovery Precedence (single resolved view model).
      * Policy:
      *   1. Manual Day Mode takes explicit precedence over automatic Recovery for the active study day.
-     *      - Manual Recovery -> 0 lec + 60m rev target, 10:30 PM cutoff, RECOVERY strip (overrides Monday Guard).
+     *      - Manual Recovery -> 0 lec + 60m rev target, Recovery cutoff (sleep plan, was 10:30 PM), RECOVERY strip (overrides Monday Guard).
      *      - Manual Home / Commute on an auto-Recovery day -> full Home/Commute target, normal/Chain-Breaker/Boom-Bust cap,
      *        and auto-Recovery is demoted to a non-contradictory advisory sub-note (never a conflicting 1h/10:30 PM strip).
      *   2. No manual override -> automatic priority cascade (Recovery > Chain-Breaker > Boom-Bust > Monday Guard > Pace Cap)
@@ -2718,25 +2736,25 @@
 
       // Resolve effective banner & hardCapM consistently with chosen mode
       let resolvedBanner = g.activeBanner || null;
-      let hardCapM = (typeof g.hardCapMin === 'number' && g.hardCapMin > 0) ? g.hardCapMin : (23 * 60 + 15);
+      let hardCapM = (typeof g.hardCapMin === 'number' && g.hardCapMin > 0) ? g.hardCapMin : sleepPlanMin_('paceCapMin');
       let recoveryAdvisory = '';
 
       if (dayMode === 'recovery') {
-        hardCapM = Math.min(hardCapM, 22 * 60 + 30);
+        hardCapM = Math.min(hardCapM, sleepPlanMin_('recoveryMin'));
         resolvedBanner = (g.recovery && g.recovery.active && g.activeBanner && g.activeBanner.id === 'recovery')
           ? g.activeBanner
           : {
               id: 'recovery_manual',
-              pill: 'RECOVERY · 10:30 PM',
+              pill: 'RECOVERY · ' + sleepPlanLbl_('recoveryMin'),
               tone: 'rose',
-              title: 'Recovery Mode — Minimum Viable Day (1h Rev + 10:30 PM sleep)',
+              title: 'Recovery Mode — Minimum Viable Day (1h Rev + ' + sleepPlanLbl_('recoveryMin') + ' sleep)',
               sub: '0h lectures · 1h Revision target. Protect tomorrow.'
             };
       } else if (isManual && g.recovery && g.recovery.active) {
         // User explicitly overrode automatic Recovery to Home/Commute -> recompute non-Recovery cap & banner
-        const nonRecCutoffs = [1395];
-        if (g.chainBreaker && g.chainBreaker.active) nonRecCutoffs.push(g.chainBreaker.cutoffMin || 1365);
-        if (g.boomBust && g.boomBust.active) nonRecCutoffs.push(g.boomBust.cutoffMin || 1380);
+        const nonRecCutoffs = [sleepPlanMin_('paceCapMin')];
+        if (g.chainBreaker && g.chainBreaker.active) nonRecCutoffs.push(g.chainBreaker.cutoffMin || sleepPlanMin_('chainBreakerMin'));
+        if (g.boomBust && g.boomBust.active) nonRecCutoffs.push(g.boomBust.cutoffMin || sleepPlanMin_('boomBustMin'));
         hardCapM = Math.min.apply(null, nonRecCutoffs);
         recoveryAdvisory = '2d HRV/RHR dip detected (manual override active — tap Recovery for 1h MVD).';
         if (g.chainBreaker && g.chainBreaker.active) {
@@ -2744,7 +2762,7 @@
         } else if (g.boomBust && g.boomBust.active) {
           resolvedBanner = { id: 'boom_bust', pill: 'BOOM-BUST · ' + fmtClockTime(hardCapM), tone: 'amber', title: 'Boom-Bust Risk — cap at ' + fmtClockTime(hardCapM), sub: recoveryAdvisory };
         } else if (g.mondayGuard && g.mondayGuard.active) {
-          resolvedBanner = { id: 'monday_guard', pill: 'MONDAY GUARD', tone: 'indigo', title: 'Bed ≤ 11:30 PM · Sun wake ≤ 6:30 AM', sub: recoveryAdvisory };
+          resolvedBanner = { id: 'monday_guard', pill: 'MONDAY GUARD', tone: 'indigo', title: `Bed ≤ ${(g.mondayGuard && g.mondayGuard.bedCapLabel) || '11:30 PM'} · Sun wake ≤ 6:30 AM`, sub: recoveryAdvisory };
         } else {
           resolvedBanner = { id: 'recovery_advisory', pill: 'HRV/RHR ADVISORY', tone: 'amber', title: 'Full target active · Cap at ' + fmtClockTime(hardCapM), sub: recoveryAdvisory };
         }
@@ -2899,7 +2917,7 @@
         pill.textContent = 'DONE ✓';
         pill.className = 'hidden';
         mainEl.textContent = dayMode === 'recovery'
-          ? 'Recovery target complete ✓ · Sleep by 10:30 PM'
+          ? `Recovery target complete ✓ · Sleep by ${sleepPlanLbl_('recoveryMin')}`
           : (banner ? `Target hit ✓ · ${banner.title}` : 'All done for today ✓');
         if (banner && banner.sub && actionRow && subEl) {
           applyBannerTone(banner.tone);
@@ -3130,7 +3148,7 @@
             doneM: Math.min(mvdRevM, revDoneM),
             totalM: mvdRevM,
             barTone: 'amber',
-            bodyHtml: `<div class="bg-amber-50/55 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-amber-800">0h lectures · 1h Revision + 10:30 PM sleep</div>` + renderRevRows(mvdRevM),
+            bodyHtml: `<div class="bg-amber-50/55 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-amber-800">0h lectures · 1h Revision + ${sleepPlanLbl_('recoveryMin')} sleep</div>` + renderRevRows(mvdRevM),
             openDefault: true
           }));
         } else if (dayMode === 'home') {
@@ -3473,11 +3491,15 @@
           if (wkVal) wkVal.textContent = v11s.wakeLabel || '—';
           if (wkSub) {
             // v12.8.4: yesterday's wake says so; an older one is never shown as today's
-            const wkState = v11s.wakeAfter730 ? 'Past 7:30 cliff' : 'On-time <=5:30';
+            const wkTgt = sleepPlanMin_('wakeMin');
+            const wkLate = typeof v11s.wakeMin === 'number' && v11s.wakeMin > wkTgt;
+            const wkState = v11s.wakeAfter730 ? 'Past 7:30 cliff' : (wkLate ? `Later than ${sleepPlanLbl_('wakeMin').replace(' AM', '')} target` : `On time (≤${sleepPlanLbl_('wakeMin').replace(' AM', '')})`);
+            const wkLblEl = document.getElementById('sigWakeLbl');
+            if (wkLblEl) wkLblEl.textContent = `Wake (≤${sleepPlanLbl_('wakeMin')})`;
             wkSub.textContent = v11s.wakeLabel
               ? (v11s.wakeIsYesterday ? `Yesterday · ${wkState.charAt(0).toLowerCase()}${wkState.slice(1)}` : wkState)
               : (v11s.lastWakeISO ? `No wake log since ${fmtIsoDayMon(v11s.lastWakeISO)}` : 'No wake log');
-            wkSub.className = !v11s.wakeLabel ? 'text-[9px] text-[#556070] tabular-nums' : (v11s.wakeAfter730 ? 'text-[9px] font-semibold text-rose-700 tabular-nums' : 'text-[9px] text-emerald-800 tabular-nums');
+            wkSub.className = !v11s.wakeLabel ? 'text-[9px] text-[#556070] tabular-nums' : (v11s.wakeAfter730 ? 'text-[9px] font-semibold text-rose-700 tabular-nums' : (wkLate ? 'text-[9px] font-semibold text-amber-800 tabular-nums' : 'text-[9px] text-emerald-800 tabular-nums'));
           }
           if (wkCard) wkCard.classList.toggle('drift-warn-card', Boolean(v11s.wakeAfter730));
           const crVal = document.getElementById('sigCrashVal');

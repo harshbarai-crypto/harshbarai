@@ -524,6 +524,30 @@ function parseLifeDataFeedRows_(values, todayISO, tz, dailyRawValues) {
   };
 }
 
+function parseLifeSettings_(values, todayISO, tz) {
+  if (!values || values.length < 2) return null;
+  const hdr = values[0].map(function(h) { return String(h || '').trim().toLowerCase(); });
+  const cFrom = hdr.indexOf('effective_from');
+  const cWake = hdr.indexOf('wake_target_time');
+  const cSleep = hdr.indexOf('sleep_target_min');
+  let pick = null, pickIso = '';
+  for (let r = 1; r < values.length; r++) {
+    const row = values[r];
+    if (!row || row.every(function(v) { return v === '' || v === null; })) continue;
+    const iso = cFrom >= 0 ? normalizeFeedDateIso_(row[cFrom], tz) : '';
+    if (iso && todayISO && iso > todayISO) continue;
+    if (!pick || (iso && iso >= pickIso)) { pick = row; pickIso = iso || pickIso; }
+  }
+  if (!pick) return null;
+  const wakeMin = cWake >= 0 ? parseClockMin_(pick[cWake], tz) : null;
+  const sleepMin = cSleep >= 0 ? toFiniteNumOrNull_(pick[cSleep]) : null;
+  return {
+    effectiveFrom: pickIso,
+    wakeTargetMin: (wakeMin !== null && isFinite(wakeMin)) ? wakeMin : null,
+    sleepTargetMin: (sleepMin !== null && isFinite(sleepMin)) ? sleepMin : null
+  };
+}
+
 function readLifeDataFeed_(todayISO, tz) {
   const unconfigured = {
     configured: false, rowsRead: 0, latestDate: '', ageDays: null, isStale: false,
@@ -537,7 +561,7 @@ function readLifeDataFeed_(todayISO, tz) {
     const sheetId = String(PropertiesService.getScriptProperties().getProperty('LIFE_DATA_SPREADSHEET_ID') || '').trim();
     if (!sheetId) return unconfigured;
 
-    const cacheKey = 'wc27_life_data_feed_v4_' + String(todayISO || '');
+    const cacheKey = 'wc27_life_data_feed_v5_' + String(todayISO || '');
     let cache = null;
     try {
       if (typeof CacheService !== 'undefined' && CacheService && CacheService.getScriptCache) {
@@ -577,6 +601,14 @@ function readLifeDataFeed_(todayISO, tz) {
 
     const result = parseLifeDataFeedRows_(feedValues, todayISO, tz, dailyRawValues);
     if (rawReadError) result.rawError = rawReadError;
+    // v12.8.5: sleep plan targets from the Settings tab (row with the latest effective_from <= today)
+    try {
+      const setSheet = lifeSs.getSheetByName('Settings');
+      if (setSheet && setSheet.getLastRow() >= 2) {
+        const sv = setSheet.getRange(1, 1, Math.min(setSheet.getLastRow(), 60), Math.min(setSheet.getLastColumn(), 20)).getValues();
+        result.settings = parseLifeSettings_(sv, todayISO, tz);
+      }
+    } catch (eSet) {}
     try {
       if (cache) cache.put(cacheKey, JSON.stringify(result), LIFE_DATA_FEED_CACHE_TTL_SEC);
     } catch (e) {}
