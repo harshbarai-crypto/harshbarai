@@ -353,6 +353,8 @@ function parseLifeDataFeedRows_(values, todayISO, tz, dailyRawValues) {
         sleepMin: sleepMin,
         sleep7dAvgMin: sleep7dAvgMin,
         screenTimeMin: screenPrevMin !== null ? screenPrevMin : appOnDateMin,
+        // v12.8.6: iphone_app_min_prev_day on this row is the PREVIOUS day's usage, so it carries that date
+        screenTimeDate: screenPrevMin !== null ? feedAddDaysIso_(iso, -1) : iso,
         libraryArrivalTime: libArrTime,
         libraryArrivalDeltaMin: libArrDeltaMin,
         steps: steps,
@@ -491,7 +493,7 @@ function parseLifeDataFeedRows_(values, todayISO, tz, dailyRawValues) {
     sleepDate: todaySleepDate,
     sleep7dAvgMin: latestSleep7dRow ? Math.round(latestSleep7dRow.sleep7dAvgMin) : null,
     screenTimeMin: latestScreenRow ? Math.round(latestScreenRow.screenTimeMin) : null,
-    screenTimeDate: latestScreenRow ? latestScreenRow.date : '',
+    screenTimeDate: latestScreenRow ? (latestScreenRow.screenTimeDate || latestScreenRow.date) : '',
     libraryArrivalTime: latestLibRow ? latestLibRow.libraryArrivalTime : '',
     libraryArrivalDeltaMin: (latestLibRow && latestLibRow.libraryArrivalDeltaMin !== null) ? Math.round(latestLibRow.libraryArrivalDeltaMin) : null,
     libraryArrivalDate: latestLibRow ? latestLibRow.date : '',
@@ -561,7 +563,7 @@ function readLifeDataFeed_(todayISO, tz) {
     const sheetId = String(PropertiesService.getScriptProperties().getProperty('LIFE_DATA_SPREADSHEET_ID') || '').trim();
     if (!sheetId) return unconfigured;
 
-    const cacheKey = 'wc27_life_data_feed_v5_' + String(todayISO || '');
+    const cacheKey = 'wc27_life_data_feed_v6_' + String(todayISO || '');
     let cache = null;
     try {
       if (typeof CacheService !== 'undefined' && CacheService && CacheService.getScriptCache) {

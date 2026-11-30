@@ -1,5 +1,5 @@
 /**
-- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.8.5)
+- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.8.6)
 - Bound to: AFM Daily Plan (1x) Google Sheet
  */
 
@@ -16,6 +16,10 @@ const SUBJECT_PROFILES = {
     },
     revRatio: 3,
     mainSyllabusEndLec: 'Amend_IRRM',
+    // v12.8.6: the goal lives with the subject (a later subject brings its own). These are only fallbacks:
+    // the Summary tab ("Hard deadline", "Revision deadline", weekday/Sat/Sun hours) always wins.
+    goal: { deadlineISO: '2026-12-31', revDeadlineISO: '2027-01-05' },
+    defaultPlan: { wdLec: 4.0, satLec: 6.25, sunLec: 5.0, wdRev: 1.0, satRev: 2.75, sunRev: 3.0, newHoursFromISO: '2026-11-30' },
     opponents: [
       { id: 1,  chapterKey: 'Portfolio',      chapter: 'Portfolio Mgmt',          opp: 'New Zealand',  code: 'NZL', color: '#111827', lastLec: 'Amend_PM',      specialist: false, tier: 'A' },
       { id: 2,  chapterKey: 'Mutual Funds',   chapter: 'Mutual Funds + VaR',      opp: 'Sri Lanka',    code: 'SL',  color: '#1d4ed8', lastLec: 'Amend_MF',      specialist: false, tier: 'B' },
@@ -44,11 +48,11 @@ const PHASE_WEIGHTS = {
 };
 
 const CONFIG = {
-  VERSION: '12.8.5',
+  VERSION: '12.8.6',
   SUBJECT_ID: ACTIVE_SUBJECT.id,
   ACTIVE_PHASE: 'R1_LECTURES',
-  DEADLINE_ISO: '2027-01-05',
-  PLAN_TARGET_ISO: '2026-12-31',
+  DEADLINE_ISO: ACTIVE_SUBJECT.goal.deadlineISO,        // lectures finish line (Summary "Hard deadline")
+  REV_DEADLINE_ISO: ACTIVE_SUBJECT.goal.revDeadlineISO, // 3:1 revision finish line (Summary "Revision deadline")
   DEFAULT_TOTAL_VIDEO_HRS: 259.46,
   DEFAULT_MAIN_SYLLABUS_HRS: 246.07,
   TZ: 'Asia/Kolkata',
@@ -62,16 +66,10 @@ const CONFIG = {
   MAX_DAILY_ROWS: 300,
   CACHE_KEY_LECS: 'afm_lecs_v5',
   BACKUP_FOLDER: 'AFM_WC27_Backups',
-  DEFAULT_PLAN: {
-    wdLec: 4.25,
-    satLec: 6.25,
-    sunLec: 5.0,
-    wdRev: 1.0,
-    satRev: 2.75,
-    sunRev: 3.0,
-    newHoursFromISO: '2026-11-26',
-    deadlineISO: '2027-01-05'
-  }
+  DEFAULT_PLAN: Object.assign({}, ACTIVE_SUBJECT.defaultPlan, {
+    deadlineISO: ACTIVE_SUBJECT.goal.deadlineISO,
+    revDeadlineISO: ACTIVE_SUBJECT.goal.revDeadlineISO
+  })
 };
 const REV_MINS_PER_3HRS = CONFIG.REV_MINS_PER_3HRS;
 
@@ -652,13 +650,15 @@ function doGet(e) {
       perfScore: st.perfScore || 0,
       daysBehind: st.daysBehind || 0,
       cutoffProbPct: (state.quantStats && state.quantStats.monteCarlo && state.quantStats.monteCarlo.probByDeadlinePct) || 0,
-      deadlineLabel: formatIsoToDayMon_(state.deadlineISO || CONFIG.DEADLINE_ISO).toUpperCase(),
+      // v12.8.6: the odds are for the whole goal (lectures by Hard deadline + revision by Revision deadline)
+      deadlineLabel: 'GOAL',
       weekLecHrs: st.thisWeekLecHrs || 0,
       weekLecTarget: st.thisWeekLecTargetHrs || 32,
       oldestUnrevCode: st.oldestUnrevCode || '',
       oldestUnrevDays: st.oldestUnrevDays || 0,
-      lecLeftHrs: Math.max(0, totalLecH - Math.round(ov.watchedHrs || 0)),
-      revLeftHrs: Math.max(0, totalRevH - Math.round((ov.revisedLectureHrs || 0) / CONFIG.REV_RATIO)),
+      // v12.8.6: one finish line everywhere: main syllabus (no Theory + AI Qs) and its 3:1 revision
+      lecLeftHrs: (st.goal && st.goal.lecLeftHrs != null) ? Math.round(st.goal.lecLeftHrs) : Math.max(0, Math.round((ov.mainSyllabusHrs || CONFIG.DEFAULT_MAIN_SYLLABUS_HRS) - (ov.watchedHrs || 0))),
+      revLeftHrs: (st.goal && st.goal.revLeftHrs != null) ? Math.round(st.goal.revLeftHrs) : Math.max(0, totalRevH - Math.round((ov.revisedLectureHrs || 0) / CONFIG.REV_RATIO)),
       warningCount: (state.warnings || []).length,
       sleepMin: (isAuthed && state.lifeData && state.lifeData.today && typeof state.lifeData.today.sleepMin === 'number') ? Math.round(state.lifeData.today.sleepMin) : null,
       screenTimeMin: (isAuthed && state.lifeData && state.lifeData.today && typeof state.lifeData.today.screenTimeMin === 'number') ? Math.round(state.lifeData.today.screenTimeMin) : null,
@@ -859,9 +859,80 @@ function parsePlanConfig_(summaryRows, tz) {
     } else if (lbl.indexOf('hard deadline') !== -1) {
       if (val instanceof Date) cfg.deadlineISO = formatDateISO_(val, tz);
       else if (typeof val === 'string' && /^\d{4}-\d{2}-\d{2}/.test(val.trim())) cfg.deadlineISO = val.trim().slice(0, 10);
+    } else if (lbl.indexOf('revision deadline') !== -1) {
+      // v12.8.6: second finish line (3:1 revision), e.g. 5 Jan
+      if (val instanceof Date) cfg.revDeadlineISO = formatDateISO_(val, tz);
+      else if (typeof val === 'string' && /^\d{4}-\d{2}-\d{2}/.test(val.trim())) cfg.revDeadlineISO = val.trim().slice(0, 10);
     }
   }
+  if (!cfg.revDeadlineISO || cfg.revDeadlineISO < cfg.deadlineISO) cfg.revDeadlineISO = cfg.deadlineISO;
   return cfg;
+}
+
+// v12.8.6: the goal = two finish lines. Lectures (main syllabus, no Theory/AI Qs) by deadlineISO,
+// 3:1 revision of the main syllabus by revDeadlineISO. Every pace / odds / finish card reads this one object.
+function goalDeadlines_(planConfig) {
+  const lecISO = (planConfig && planConfig.deadlineISO) || CONFIG.DEADLINE_ISO;
+  let revISO = (planConfig && planConfig.revDeadlineISO) || CONFIG.REV_DEADLINE_ISO || lecISO;
+  if (revISO < lecISO) revISO = lecISO;
+  return { lecISO: lecISO, revISO: revISO };
+}
+
+function isoDow_(iso) {
+  const p = String(iso).split('-').map(Number);
+  return new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay();
+}
+
+function computeGoal_(facts, todayISO, planConfig) {
+  const dl = goalDeadlines_(planConfig);
+  const pc = Object.assign({}, CONFIG.DEFAULT_PLAN, planConfig || {});
+  const rows = (facts && facts.dailyRows) || [];
+  const today = rows.find(function(d) { return d.iso === todayISO; }) || null;
+  const offSet = {};
+  (facts.offDates || []).forEach(function(iso) { offSet[iso] = true; });
+  // Closed = logged as done or a real day off ("Y"); a plan row with 0 hours (buffer) still counts as a day
+  const todayClosed = !!(today && (today.done || offSet[todayISO]));
+  const lecLeft = Math.max(0, facts.mainSyllabusHrs - facts.latestCumHrs);
+  const revTotal = facts.mainSyllabusHrs / CONFIG.REV_RATIO;
+  const revLeft = Math.max(0, revTotal - facts.revDoneHrs);
+  const todayLecLeft = (!today || todayClosed) ? 0 : Math.max(0, (today.lecTargetHrs || 0) - (today.watchedHrs || 0));
+  const todayRevLeft = (!today || todayClosed) ? 0 : Math.max(0, (today.revTargetHrs || 0) - (today.revDoneHrs || 0));
+  const wdLec = Number(pc.wdLec) || 0, wdRev = Number(pc.wdRev) || 0;
+  const tot = { wd: wdLec + wdRev, sat: (Number(pc.satLec) || 0) + (Number(pc.satRev) || 0), sun: (Number(pc.sunLec) || 0) + (Number(pc.sunRev) || 0) };
+  // Study days (Daily Plan "Day off? = Y" skipped). Today counts while it is still open.
+  let lecDays = 0, revDays = 0, nWdLec = 0, nWeLec = 0, nWdRev = 0, nWeRev = 0, planCap = 0, planLecCap = 0;
+  for (let off = 0; off < 400; off++) {
+    const iso = addDaysISO_(todayISO, off);
+    if (iso > dl.revISO) break;
+    if (offSet[iso]) continue;
+    if (off === 0 && todayClosed) continue;
+    const dow = isoDow_(iso), isWe = dow === 0 || dow === 6;
+    revDays++;
+    if (iso <= dl.lecISO) lecDays++;
+    if (off === 0) { planCap += todayLecLeft + todayRevLeft; if (iso <= dl.lecISO) planLecCap += todayLecLeft; continue; }
+    planCap += isWe ? (dow === 6 ? tot.sat : tot.sun) : tot.wd;
+    if (iso <= dl.lecISO) planLecCap += isWe ? (dow === 6 ? (Number(pc.satLec) || 0) : (Number(pc.sunLec) || 0)) : wdLec;
+    if (isWe) { nWeRev++; if (iso <= dl.lecISO) nWeLec++; } else { nWdRev++; if (iso <= dl.lecISO) nWdLec++; }
+  }
+  const r1 = function(x) { return Math.round(x * 10) / 10; };
+  // Past a finish line with work left: no per-day number (null); the cards say "Past deadline" instead
+  const lecPerDay = lecDays > 0 ? lecLeft / lecDays : (lecLeft > 0.01 ? null : 0);
+  const revPerDay = revDays > 0 ? revLeft / revDays : (revLeft > 0.01 ? null : 0);
+  // "Weekdays at plan hours (e.g. 5h) -> what every Saturday and Sunday has to carry"
+  const weTotal = nWeRev > 0 ? Math.max(0, (lecLeft + revLeft - todayLecLeft - todayRevLeft - nWdRev * tot.wd) / nWeRev) : null;
+  const weLec = nWeLec > 0 ? Math.max(0, (lecLeft - todayLecLeft - nWdLec * wdLec) / nWeLec) : null;
+  return {
+    lecDeadlineISO: dl.lecISO, revDeadlineISO: dl.revISO,
+    lecLeftHrs: r1(lecLeft), revLeftHrs: r1(revLeft), revTotalHrs: r1(revTotal), revDoneHrs: r1(facts.revDoneHrs),
+    totalLeftHrs: r1(lecLeft + revLeft), lecDays: lecDays, revDays: revDays,
+    lecPerDay: lecPerDay === null ? null : r1(lecPerDay), revPerDay: revPerDay === null ? null : r1(revPerDay),
+    needPerDay: r1((lecPerDay === null ? lecLeft : lecPerDay) + (revPerDay === null ? revLeft : revPerDay)),
+    wdTargetHrs: r1(tot.wd), wdLecTargetHrs: wdLec, wdRevTargetHrs: wdRev,
+    weekendNeedHrs: weTotal === null ? null : r1(Math.max(weTotal, weLec || 0)), weekendNeedLecHrs: weLec === null ? null : r1(weLec),
+    planWeekendAvgHrs: r1((tot.sat + tot.sun) / 2),
+    planCapHrs: r1(planCap), planLecCapHrs: r1(planLecCap), spareHrs: r1(planCap - (lecLeft + revLeft)),
+    todayLeftHrs: r1(todayLecLeft + todayRevLeft), todayOpen: !todayClosed
+  };
 }
 
 function parseLectures_(lecVals) {
@@ -1380,7 +1451,7 @@ function buildDailyFacts_(lectures, dailyVals, todayISO, planConfig, tz) {
     dailyRows.push({
       sheetRow: r + 1, iso: iso, label: formatShortDate_(rawDate, tz), dayShort: dayShort, dayType: dayType,
       lecTargetHrs: lecTargetHrs, revTargetHrs: revTargetHrs, isDayOff: isDayOff, isRainExplicit: isRainExplicit,
-      isPlannedOff: isPlannedOff, isSick: isSick, logged: logged || (revDoneHrsThisDay > 0.01), dataTrust: dataTrust, done: doneFlag,
+      isPlannedOff: isPlannedOff, isSick: isSick, logged: logged || (revDoneHrsThisDay > 0.01 && (iso < todayISO || doneFlag)), dataTrust: dataTrust, done: doneFlag,
       stopLec: stopLec, stopTimeHrs: stopTimeHrs, watchedHrs: rawWatchedHrs,
       creditedWatchedHrs: creditedWatchedHrs, scoreWatchedHrs: scoreWatchedHrs,
       revDoneHrs: revDoneHrsThisDay, hasRevProgress: revDoneHrsThisDay > 0.01, isRevOnlyWin: rawWatchedHrs <= 0.01 && revDoneHrsThisDay > 0.01,
@@ -1476,22 +1547,25 @@ function computeMatch_(facts, todayISO) {
         dismissal = 'not out (Mock Test ' + d.testHrs + 'h)';
       } else if (d.dataTrust === 'unlogged') {
         wicketsDay = 2;
+        const wkBeforeU = matchWickets;
         matchWickets = Math.min(10, matchWickets + wicketsDay);
         badge = 'b unlogged';
         dismissal = 'b Unlogged (2W)';
         isShort = true;
-        fow.push(matchWickets + '-' + Math.max(0, Math.round((d.cumHrs - liveMatch.startHrs) * 6)) + ' (' + d.dayShort + ', unlogged)');
+        // v12.8.6: no new fall of wicket once all 10 are down
+        if (matchWickets > wkBeforeU) fow.push(matchWickets + '-' + Math.max(0, Math.round((d.cumHrs - liveMatch.startHrs) * 6)) + ' (' + d.dayShort + ', unlogged)');
       } else {
         const pctDay = d.lecTargetHrs > 0 ? Math.round((d.creditedWatchedHrs / d.lecTargetHrs) * 100) : 100;
         if (pctDay >= 115) { badge = '6s 1'; dismissal = 'not out (' + pctDay + '%)'; }
         else if (pctDay >= CONFIG.HIT_THRESHOLD_PCT) { badge = pctDay >= 100 ? '4s 1' : 'safe'; dismissal = 'not out (' + pctDay + '%)'; }
         else {
           wicketsDay = pctDay >= 65 ? 1 : 2;
+          const wkBefore = matchWickets;
           matchWickets = Math.min(10, matchWickets + wicketsDay);
           badge = pctDay < CONFIG.COLLAPSE_THRESHOLD_PCT ? 'b collapse' : 'b short';
           dismissal = 'b ' + (pctDay < CONFIG.COLLAPSE_THRESHOLD_PCT ? 'Collapse' : 'Short') + ' (' + pctDay + '% · ' + wicketsDay + 'W)';
           isShort = true;
-          fow.push(matchWickets + '-' + Math.max(0, Math.round((d.cumHrs - liveMatch.startHrs) * 6)) + ' (' + d.dayShort + ', ' + pctDay + '%)');
+          if (matchWickets > wkBefore) fow.push(matchWickets + '-' + Math.max(0, Math.round((d.cumHrs - liveMatch.startHrs) * 6)) + ' (' + d.dayShort + ', ' + pctDay + '%)');
         }
       }
     }
@@ -1533,6 +1607,7 @@ function computeStats_(facts, matchResult, todayISO, planConfig) {
   const defWdLec = (planConfig && planConfig.wdLec) || CONFIG.DEFAULT_PLAN.wdLec;
 
   const wdVals = [], satVals = [], sunVals = [], allVals = [], targetVals = [], evalList = [];
+  const totWd = [], totSat = [], totSun = [], totAll = [];
   let hitDays = 0, evalDays = 0, curStreak = 0, maxStreak = 0, curMissStreak = 0, maxMissStreak = 0;
   let bounceOpps = 0, bounceHits = 0, prevWasMiss = false;
   let underHalfPcts = [], lossLib = 0, lossOffHome = 0, lossWknd = 0, combAct = 0, combTgt = 0;
@@ -1577,9 +1652,10 @@ function computeStats_(facts, matchResult, todayISO, planConfig) {
     combAct += h + rH; combTgt += tL + tR;
 
     if (dowMap[dKey]) { dowMap[dKey].n++; dowMap[dKey].lA += h; dowMap[dKey].lT += tL; dowMap[dKey].rA += rH; dowMap[dKey].rT += tR; }
-    if (d.dayType === 'sat') { satVals.push(h); satAct += h; satTgt += tL; }
-    else if (d.dayType === 'sun') { sunVals.push(h); sunAct += h; sunTgt += tL; }
-    else { wdVals.push(h); wdAct += h; wdTgt += tL; }
+    if (d.dayType === 'sat') { satVals.push(h); satAct += h; satTgt += tL; totSat.push(h + rH); }
+    else if (d.dayType === 'sun') { sunVals.push(h); sunAct += h; sunTgt += tL; totSun.push(h + rH); }
+    else { wdVals.push(h); wdAct += h; wdTgt += tL; totWd.push(h + rH); }
+    totAll.push(h + rH);
 
     if (d.cumHrs > liveMatch.startHrs) { chapHrsSum += h; chapDaysCnt++; }
 
@@ -1636,7 +1712,9 @@ function computeStats_(facts, matchResult, todayISO, planConfig) {
   const perfTier = perfScore >= 85 ? 'ELITE FORM' : (perfScore >= 70 ? 'MATCH WINNER' : (perfScore >= 55 ? 'BUILDING' : 'RECOVERING'));
   const studySharpe = ovStats.sd > 0.05 ? Math.round(((ovStats.avg - 3.0) / ovStats.sd) * 100) / 100 : (ovStats.avg > 3 ? 2.0 : 0);
   const last7Days = last7.slice(-7);
-  const recent7Avg = last7Days.length ? Math.round((last7Days.reduce(function(s, x) { return s + x.hrs; }, 0) / last7Days.length) * 10) / 10 : ovStats.avg;
+  // v12.8.6: pace = lectures + revision (the goal has both finish lines)
+  const recent7Avg = last7Days.length ? Math.round((last7Days.reduce(function(s, x) { return s + x.hrs + (x.revHrs || 0); }, 0) / last7Days.length) * 10) / 10 : ovStats.avg;
+  const recent7LecAvg = last7Days.length ? Math.round((last7Days.reduce(function(s, x) { return s + x.hrs; }, 0) / last7Days.length) * 10) / 10 : ovStats.avg;
 
   let oldestUnrevCode = '', oldestUnrevDays = 0;
   const firstUnrev = lectures.find(function(l) {
@@ -1656,14 +1734,16 @@ function computeStats_(facts, matchResult, todayISO, planConfig) {
   const chapPaceHrs = chapDaysCnt > 0 ? Math.round((chapHrsSum / chapDaysCnt) * 10) / 10 : ovStats.avg;
   const combinedEffPct = combTgt > 0 ? Math.round((combAct / combTgt) * 100) : 0;
 
-  let remStudyDays = 0;
-  for (let i = 0; i < dailyRows.length; i++) if (dailyRows[i].iso > todayISO && dailyRows[i].iso <= deadlineISO && !dailyRows[i].isDayOff) remStudyDays++;
-  const reqPacePerDay = remStudyDays > 0 ? Math.round((Math.max(0, facts.totalVideoHrs - facts.latestCumHrs) / remStudyDays) * 10) / 10 : 0;
+  // v12.8.6: one goal for every card: main lectures by deadlineISO + 3:1 revision by revDeadlineISO, today included
+  const goal = computeGoal_(facts, todayISO, planConfig);
+  const reqPacePerDay = goal.needPerDay;
   const zeroDayRate = allVals.length ? Math.round((allVals.filter(function(v) { return v < 0.1; }).length / allVals.length) * 100) : 0;
   const totalLoggedHrs = allVals.reduce(function(s, v) { return s + v; }, 0);
   const wkndLoggedHrs = satVals.reduce(function(s, v) { return s + v; }, 0) + sunVals.reduce(function(s, v) { return s + v; }, 0);
   const weekendSharePct = totalLoggedHrs > 0 ? Math.round((wkndLoggedHrs / totalLoggedHrs) * 100) : 0;
-  const weeklyAvgHrs = allVals.length ? Math.round((ovStats.avg * 7) * 10) / 10 : 0;
+  // v12.8.6: real lecture hours per calendar week (days off count as 0), not study-day average x 7
+  const todayWatchedH = (facts.todayObj && facts.todayObj.iso === todayISO) ? (facts.todayObj.watchedHrs || 0) : 0;
+  const weeklyAvgHrs = facts.daysElapsed > 0 ? Math.round(((Math.max(0, facts.latestCumHrs - todayWatchedH - (dailyRows.length ? (dailyRows[0].startPos || 0) : 0)) / facts.daysElapsed) * 7) * 10) / 10 : 0;
 
   const tp = todayISO.split('-').map(Number);
   const tdUtc = new Date(Date.UTC(tp[0], tp[1] - 1, tp[2]));
@@ -1696,7 +1776,8 @@ function computeStats_(facts, matchResult, todayISO, planConfig) {
     hoursLost: { lib: Math.round(lossLib * 10) / 10, offHome: Math.round(lossOffHome * 10) / 10, wknd: Math.round(lossWknd * 10) / 10, total: Math.round((lossLib + lossOffHome + lossWknd) * 10) / 10 },
     dowHeatmap: dowHeatmap, sharpe: studySharpe,
     eff: { weekday: wdTgt > 0 ? Math.round((wdAct / wdTgt) * 100) : 0, sat: satTgt > 0 ? Math.round((satAct / satTgt) * 100) : 0, sun: sunTgt > 0 ? Math.round((sunAct / sunTgt) * 100) : 0 },
-    recent7Avg: recent7Avg, reqPacePerDay: reqPacePerDay, paceGap: Math.round((recent7Avg - reqPacePerDay) * 10) / 10,
+    recent7Avg: recent7Avg, recent7LecAvg: recent7LecAvg, reqPacePerDay: reqPacePerDay, paceGap: Math.round((recent7Avg - reqPacePerDay) * 10) / 10,
+    goal: goal, tot: { weekday: calcStats_(totWd), sat: calcStats_(totSat), sun: calcStats_(totSun), overall: calcStats_(totAll) },
     p25Floor: ovStats.q1 || 0, zeroDayRate: zeroDayRate, weekendSharePct: weekendSharePct, weeklyAvgHrs: weeklyAvgHrs,
     rainDaysUsed: dailyRows.filter(function(d) { return d.iso <= todayISO && d.isRainExplicit; }).length,
     thisWeekLecHrs: Math.round(wkLecDone * 10) / 10, thisWeekLecTargetHrs: Math.round((wkLecTgt || 32) * 10) / 10,
@@ -1719,10 +1800,62 @@ function diffDaysISO_(isoA, isoB) {
   return Math.round((Date.UTC(b[0], b[1] - 1, b[2]) - Date.UTC(a[0], a[1] - 1, a[2])) / 86400000);
 }
 
+// v12.8.6: exact small-sample helpers (regularized incomplete beta) for Beta and Student-t quantiles
+function lnGamma_(z) {
+  const g = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
+  let x = z, y = z, tmp = x + 5.5;
+  tmp -= (x + 0.5) * Math.log(tmp);
+  let ser = 1.000000000190015;
+  for (let j = 0; j < 6; j++) ser += g[j] / ++y;
+  return -tmp + Math.log(2.5066282746310005 * ser / x);
+}
+function betaCf_(a, b, x) {
+  const MAXIT = 200, EPS = 3e-12, FPMIN = 1e-300;
+  let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap;
+  if (Math.abs(d) < FPMIN) d = FPMIN;
+  d = 1 / d; let h = d;
+  for (let m = 1; m <= MAXIT; m++) {
+    const m2 = 2 * m;
+    let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+    d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+    c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+    d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+    d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+    c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+    d = 1 / d; const del = d * c; h *= del;
+    if (Math.abs(del - 1) < EPS) break;
+  }
+  return h;
+}
+function betaInc_(a, b, x) {
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  const bt = Math.exp(lnGamma_(a + b) - lnGamma_(a) - lnGamma_(b) + a * Math.log(x) + b * Math.log(1 - x));
+  return x < (a + 1) / (a + b + 2) ? bt * betaCf_(a, b, x) / a : 1 - bt * betaCf_(b, a, 1 - x) / b;
+}
+function betaQuantile_(a, b, p) {
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 80; i++) { const mid = (lo + hi) / 2; if (betaInc_(a, b, mid) < p) lo = mid; else hi = mid; }
+  return (lo + hi) / 2;
+}
+function tCdf_(t, df) {
+  const x = df / (df + t * t);
+  const tail = 0.5 * betaInc_(df / 2, 0.5, x);
+  return t >= 0 ? 1 - tail : tail;
+}
+function tQuantile_(p, df) {
+  let lo = 0, hi = 200;
+  for (let i = 0; i < 100; i++) { const mid = (lo + hi) / 2; if (tCdf_(mid, df) < p) lo = mid; else hi = mid; }
+  return (lo + hi) / 2;
+}
+
 function computeQuantStats_(facts, studyStats, todayISO, planConfig) {
   const dailyRows = facts.dailyRows || [];
-  const deadlineISO = (planConfig && planConfig.deadlineISO) ? planConfig.deadlineISO : CONFIG.DEADLINE_ISO;
-  const planTargetISO = CONFIG.PLAN_TARGET_ISO;
+  const goal = (studyStats && studyStats.goal) ? studyStats.goal : computeGoal_(facts, todayISO, planConfig);
+  const lecISO = goal.lecDeadlineISO, revISO = goal.revDeadlineISO;
+  const deadlineISO = lecISO;
+  const pc = Object.assign({}, CONFIG.DEFAULT_PLAN, planConfig || {});
 
   const evalRows = dailyRows.filter(function(d) {
     if (d.iso > todayISO || d.isDayOff || d.testHrs > 0) return false;
@@ -1734,22 +1867,21 @@ function computeQuantStats_(facts, studyStats, todayISO, planConfig) {
     return d.iso < todayISO && !d.isDayOff && !(d.testHrs > 0) && d.dataTrust === 'real';
   });
 
-  const plannedAsOfYest = dailyRows.filter(function(d) { return d.iso < todayISO; }).reduce(function(s, d) { return s + (d.lecTargetHrs || 0); }, 0);
-  const spi = plannedAsOfYest > 0 ? Math.round((facts.latestCumHrs / plannedAsOfYest) * 100) / 100 : 1.0;
+  // v12.8.6: SPI / TCPI count lectures + revision (both finish lines)
+  const pastRows = dailyRows.filter(function(d) { return d.iso < todayISO; });
+  const plannedLecAsOfYest = pastRows.reduce(function(s, d) { return s + (d.lecTargetHrs || 0); }, 0);
+  const plannedRevAsOfYest = pastRows.reduce(function(s, d) { return s + (d.revTargetHrs || 0); }, 0);
+  const plannedAsOfYest = plannedLecAsOfYest + plannedRevAsOfYest;
+  const spi = plannedAsOfYest > 0 ? Math.round(((facts.latestCumHrs + facts.revDoneHrs) / plannedAsOfYest) * 100) / 100 : 1.0;
 
-  const remMainHrs = Math.max(0, facts.mainSyllabusHrs - facts.latestCumHrs);
+  const lecLeft = Math.max(0, facts.mainSyllabusHrs - facts.latestCumHrs);
+  const revLeft = Math.max(0, facts.mainSyllabusHrs / CONFIG.REV_RATIO - facts.revDoneHrs);
+  const remMainHrs = lecLeft;
   const todayRowQ = facts.todayObj || dailyRows.find(function(d) { return d.iso === todayISO; }) || null;
   const todayClosed = Boolean(todayRowQ && (todayRowQ.done || todayRowQ.isDayOff));
-  const todayResidualCapHrs = (!todayRowQ || todayClosed)
-    ? 0
-    : Math.max(0, (todayRowQ.lecTargetHrs || 0) - (todayRowQ.watchedHrs || 0));
-  const remPlanCapHrs = dailyRows
-    .filter(function(d) { return d.iso >= todayISO && d.iso <= deadlineISO && !d.isDayOff; })
-    .reduce(function(s, d) {
-      if (d.iso === todayISO) return s + todayResidualCapHrs;
-      return s + (d.lecTargetHrs || 0);
-    }, 0);
-  const tcpiPct = remPlanCapHrs > 0 ? Math.round((remMainHrs / remPlanCapHrs) * 100) : (remMainHrs > 0.01 ? 999 : 0);
+  const todayLecRes = (!todayRowQ || todayClosed) ? 0 : Math.max(0, (todayRowQ.lecTargetHrs || 0) - (todayRowQ.watchedHrs || 0));
+  const todayRevRes = (!todayRowQ || todayClosed) ? 0 : Math.max(0, (todayRowQ.revTargetHrs || 0) - (todayRowQ.revDoneHrs || 0));
+  const tcpiPct = goal.planCapHrs > 0 ? Math.round(((lecLeft + revLeft) / goal.planCapHrs) * 100) : ((lecLeft + revLeft) > 0.01 ? 999 : 0);
 
   const hrsArr = evalRows.map(function(d) { return d.creditedWatchedHrs; });
   const meanH = hrsArr.length ? hrsArr.reduce(function(s, v) { return s + v; }, 0) / hrsArr.length : 0;
@@ -1773,61 +1905,85 @@ function computeQuantStats_(facts, studyStats, todayISO, planConfig) {
   const pBounce = (mh + mm) > 0 ? mh / (mh + mm) : 0.5;
   const longRunHitPct = (pBounce + (1 - pStayHit)) > 0 ? Math.round((pBounce / (pBounce + (1 - pStayHit))) * 100) : studyStats.hitRatePct;
 
-  const wdPool = realPastRows.filter(function(d) { return d.dayType === 'wd'; }).map(function(d) { return d.creditedWatchedHrs; });
-  const wkndPool = realPastRows.filter(function(d) { return d.dayType !== 'wd'; }).map(function(d) { return d.creditedWatchedHrs; });
-  const fallbackWd = (planConfig && planConfig.wdLec) || CONFIG.DEFAULT_PLAN.wdLec;
-  const fallbackWknd = (planConfig && planConfig.satLec) || CONFIG.DEFAULT_PLAN.satLec;
-  const rng = mulberry32_(20270105);
-  const N_SIM = 500;
+  // v12.8.6 Monte Carlo: each simulated day replays a real past day (its lecture AND revision hours together).
+  // Lectures get that day's lecture hours until the main syllabus is done; after that every hour is revision.
+  const toPair = function(d) { return { l: Math.max(0, d.creditedWatchedHrs || 0), r: Math.max(0, d.revDoneHrs || 0) }; };
+  const wdPool = realPastRows.filter(function(d) { return d.dayType === 'wd'; }).map(toPair);
+  const wkndPool = realPastRows.filter(function(d) { return d.dayType !== 'wd'; }).map(toPair);
+  const fbWd = { l: Number(pc.wdLec) || 0, r: Number(pc.wdRev) || 0 };
+  const fbWknd = { l: Number(pc.satLec) || 0, r: Number(pc.satRev) || 0 };
+  const N_SIM = 500, MAX_DAYS = 240;
   const offSet = {}, testSet = {};
   (facts.offDates || []).forEach(function(iso) { offSet[iso] = true; });
   (facts.testDates || []).forEach(function(iso) { testSet[iso] = true; });
+  const startDayOff = ((lecLeft + revLeft) > 0.01 && todayClosed) ? 1 : 0;
 
-  const finishOffsets = []; let hitsByDeadline = 0; let unfinishedCount = 0;
-  const startDayOff = (remMainHrs > 0.01 && todayClosed) ? 1 : 0;
-  for (let s = 0; s < N_SIM; s++) {
-    let rem = remMainHrs, dayOff = startDayOff;
-    while (rem > 0.01 && dayOff < 180) {
-      const iso = addDaysISO_(todayISO, dayOff);
-      if (!offSet[iso]) {
-        const p = iso.split('-').map(Number);
-        const dow = new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay();
-        const pool = (dow === 0 || dow === 6) ? (wkndPool.length ? wkndPool : [fallbackWknd]) : (wdPool.length ? wdPool : [fallbackWd]);
-        let draw = pool[Math.floor(rng() * pool.length)];
-        if (testSet[iso]) draw = Math.max(0, draw - 3);
-        if (dayOff === 0) draw = Math.min(Math.max(0, draw), todayResidualCapHrs);
-        rem -= Math.max(0, draw);
+  // fixedDay(iso) -> {l, r} or null: lets the what-if pin chosen days to their planned hours
+  function runSims_(seed, fixedDay) {
+    const rng = mulberry32_(seed);
+    const lecOffs = [], allOffs = [];
+    let hitLec = 0, hitAll = 0, hitGoal = 0;
+    for (let s = 0; s < N_SIM; s++) {
+      let lr = lecLeft, rr = revLeft, dayOff = startDayOff, lecDone = lr <= 0.01 ? -1 : null, allDone = null;
+      while (dayOff < MAX_DAYS) {
+        const iso = addDaysISO_(todayISO, dayOff);
+        if (!offSet[iso]) {
+          const dow = isoDow_(iso);
+          let p = fixedDay ? fixedDay(iso, dow) : null;
+          if (!p) {
+            const pool = (dow === 0 || dow === 6) ? (wkndPool.length ? wkndPool : [fbWknd]) : (wdPool.length ? wdPool : [fbWd]);
+            p = pool[Math.floor(rng() * pool.length)];
+          }
+          let l = p.l, r = p.r;
+          if (testSet[iso]) l = Math.max(0, l - 3);
+          if (dayOff === 0) { l = Math.min(l, todayLecRes); r = Math.min(r, todayRevRes); }
+          if (lr > 0.01) {
+            const use = Math.min(l, lr);
+            lr -= use; rr -= (r + (l - use));
+            if (lr <= 0.01) lecDone = dayOff;
+          } else {
+            rr -= (l + r);
+          }
+          if (lr <= 0.01 && rr <= 0.01) { allDone = dayOff; break; }
+        }
+        dayOff++;
       }
-      if (rem > 0.01) dayOff++;
+      const lecOff = lecDone === null ? Infinity : Math.max(0, lecDone);
+      const allOff = allDone === null ? Infinity : allDone;
+      lecOffs.push(lecOff); allOffs.push(allOff);
+      const okLec = isFinite(lecOff) && addDaysISO_(todayISO, lecOff) <= lecISO;
+      const okAll = isFinite(allOff) && addDaysISO_(todayISO, allOff) <= revISO;
+      if (okLec) hitLec++;
+      if (okAll) hitAll++;
+      if (okLec && okAll) hitGoal++;
     }
-    if (rem > 0.01) {
-      unfinishedCount++;
-      finishOffsets.push(Infinity);
-    } else {
-      finishOffsets.push(dayOff);
-      if (addDaysISO_(todayISO, dayOff) <= deadlineISO) hitsByDeadline++;
-    }
+    lecOffs.sort(function(a, b) { return a - b; });
+    allOffs.sort(function(a, b) { return a - b; });
+    return { lecOffs: lecOffs, allOffs: allOffs, hitLec: hitLec, hitAll: hitAll, hitGoal: hitGoal };
   }
-  finishOffsets.sort(function(a, b) { return a - b; });
-  const p50Off = finishOffsets[Math.floor(N_SIM * 0.50)];
-  const p80Off = finishOffsets[Math.floor(N_SIM * 0.80)];
-  const p50ISO = isFinite(p50Off) ? addDaysISO_(todayISO, p50Off) : null;
-  const p80ISO = isFinite(p80Off) ? addDaysISO_(todayISO, p80Off) : null;
-  const probByDeadlinePct = Math.round((hitsByDeadline / N_SIM) * 100);
-  const p50DaysVsDeadline = p50ISO ? diffDaysISO_(deadlineISO, p50ISO) : 999;
-  const unfinishedPct = Math.round((unfinishedCount / N_SIM) * 100);
+  const isoAt = function(off) { return isFinite(off) ? addDaysISO_(todayISO, off) : null; };
+  const base = runSims_(20270105, null);
+  const p50ISO = isoAt(base.allOffs[Math.floor(N_SIM * 0.50)]);
+  const p80ISO = isoAt(base.allOffs[Math.floor(N_SIM * 0.80)]);
+  const lecP50ISO = isoAt(base.lecOffs[Math.floor(N_SIM * 0.50)]);
+  const lecP80ISO = isoAt(base.lecOffs[Math.floor(N_SIM * 0.80)]);
+  const probByDeadlinePct = Math.round((base.hitGoal / N_SIM) * 100);
+  const probLecPct = Math.round((base.hitLec / N_SIM) * 100);
+  const probAllPct = Math.round((base.hitAll / N_SIM) * 100);
+  const lecLateDays = lecP50ISO ? diffDaysISO_(lecISO, lecP50ISO) : 999;
+  const allLateDays = p50ISO ? diffDaysISO_(revISO, p50ISO) : 999;
+  const p50DaysVsDeadline = Math.max(lecLateDays, allLateDays);
+  const unfinishedPct = Math.round((base.allOffs.filter(function(x) { return !isFinite(x); }).length / N_SIM) * 100);
 
-  // What-if for Item 2: next 2 full weekends starting strictly on the next Saturday (iso > todayISO),
-  // using each fixed day's own sheet lecTargetHrs when available (which already accounts for test hrs / overrides).
-  const rowTargetByISO = {};
-  dailyRows.forEach(function(d) { rowTargetByISO[d.iso] = d.lecTargetHrs; });
+  // What-if: the next 2 full weekends at their planned hours (lectures + revision), everything else unchanged.
+  const rowByISO = {};
+  dailyRows.forEach(function(d) { rowByISO[d.iso] = d; });
   const fixedWkndISOs = [];
   let scanSatStarted = false;
   for (let off = 1; off < 60 && fixedWkndISOs.length < 4; off++) {
     const iso = addDaysISO_(todayISO, off);
     if (offSet[iso]) continue;
-    const p = iso.split('-').map(Number);
-    const dow = new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay();
+    const dow = isoDow_(iso);
     if (!scanSatStarted && dow === 6) scanSatStarted = true;
     if (scanSatStarted && (dow === 6 || dow === 0)) fixedWkndISOs.push(iso);
   }
@@ -1835,46 +1991,22 @@ function computeQuantStats_(facts, studyStats, todayISO, planConfig) {
   fixedWkndISOs.forEach(function(iso) { fixedWkndSet[iso] = true; });
   const next2WkndsSatLabel = fixedWkndISOs[0] ? formatIsoToShort_(fixedWkndISOs[0]) : '';
   const next2WkndsSunLabel = fixedWkndISOs[1] ? formatIsoToShort_(fixedWkndISOs[1]) : '';
+  const planDay = function(iso, dow) {
+    const row = rowByISO[iso];
+    const l = dow === 6 ? (Number(pc.satLec) || 0) : (Number(pc.sunLec) || 0);
+    const r = dow === 6 ? (Number(pc.satRev) || 0) : (Number(pc.sunRev) || 0);
+    if (row && ((row.lecTargetHrs || 0) + (row.revTargetHrs || 0)) > 0) return { l: row.lecTargetHrs || 0, r: row.revTargetHrs || 0 };
+    return { l: l, r: r };
+  };
+  const wi = runSims_(20270105, function(iso, dow) { return fixedWkndSet[iso] ? planDay(iso, dow) : null; });
+  const next2WkndsAtTargetProbPct = Math.round((wi.hitGoal / N_SIM) * 100);
 
-  const rng2 = mulberry32_(20270105);
-  const satTarget = (planConfig && planConfig.satLec) || CONFIG.DEFAULT_PLAN.satLec;
-  const sunTarget = (planConfig && planConfig.sunLec) || CONFIG.DEFAULT_PLAN.sunLec;
-  let hitsNext2Wknds = 0;
-  for (let s = 0; s < N_SIM; s++) {
-    let rem = remMainHrs, dayOff = startDayOff;
-    while (rem > 0.01 && dayOff < 180) {
-      const iso = addDaysISO_(todayISO, dayOff);
-      if (!offSet[iso]) {
-        const p = iso.split('-').map(Number);
-        const dow = new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay();
-        let draw;
-        if (fixedWkndSet[iso]) {
-          if (rowTargetByISO[iso] !== undefined && rowTargetByISO[iso] !== null) {
-            draw = Math.max(0, Number(rowTargetByISO[iso]) || 0);
-          } else {
-            draw = dow === 6 ? satTarget : sunTarget;
-            if (testSet[iso]) draw = Math.max(0, draw - 3);
-          }
-        } else {
-          const pool = (dow === 0 || dow === 6) ? (wkndPool.length ? wkndPool : [fallbackWknd]) : (wdPool.length ? wdPool : [fallbackWd]);
-          draw = pool[Math.floor(rng2() * pool.length)];
-          if (testSet[iso]) draw = Math.max(0, draw - 3);
-        }
-        if (dayOff === 0) draw = Math.min(Math.max(0, draw), todayResidualCapHrs);
-        rem -= Math.max(0, draw);
-      }
-      if (rem > 0.01) dayOff++;
-    }
-    if (rem <= 0.01 && addDaysISO_(todayISO, dayOff) <= deadlineISO) hitsNext2Wknds++;
-  }
-  const next2WkndsAtTargetProbPct = Math.round((hitsNext2Wknds / N_SIM) * 100);
-
-  const dlHuman = formatIsoToShort_(deadlineISO);
-  const ptHuman = formatIsoToShort_(planTargetISO);
-  let forecastLabel = 'ON TRACK · BY ' + dlHuman;
-  if (!p50ISO) forecastLabel = 'UNFINISHABLE (>180d)';
-  else if (p50ISO <= planTargetISO) forecastLabel = 'AHEAD · BY ' + ptHuman;
-  else if (p50ISO <= deadlineISO) forecastLabel = 'ON TRACK · BY ' + dlHuman;
+  const lecHuman = formatIsoToShort_(lecISO);
+  const revHuman = formatIsoToShort_(revISO);
+  let forecastLabel = 'ON TRACK · BY ' + revHuman;
+  if (!p50ISO) forecastLabel = 'UNFINISHABLE (>240d)';
+  else if (p50ISO <= lecISO) forecastLabel = 'AHEAD · ALL BY ' + lecHuman;
+  else if (p50DaysVsDeadline <= 0) forecastLabel = 'ON TRACK · BY ' + revHuman;
   else if (p50DaysVsDeadline <= 7) forecastLabel = 'AT RISK · ' + p50DaysVsDeadline + 'd LATE';
   else forecastLabel = 'OFF PACE · ' + p50DaysVsDeadline + 'd LATE';
 
@@ -1890,17 +2022,18 @@ function computeQuantStats_(facts, studyStats, todayISO, planConfig) {
 
   let halfDayFloorSavedHrs = 0;
   evalRows.forEach(function(d) { const floor = (d.lecTargetHrs || 0) * 0.5; if (d.creditedWatchedHrs < floor) halfDayFloorSavedHrs += (floor - d.creditedWatchedHrs); });
-  const wdMean = wdPool.length ? (wdPool.reduce(function(s, v) { return s + v; }, 0) / wdPool.length) : fallbackWd;
-  const fixedSat = ((planConfig && planConfig.satLec) || CONFIG.DEFAULT_PLAN.satLec) * 0.85;
-  const fixedSun = ((planConfig && planConfig.sunLec) || CONFIG.DEFAULT_PLAN.sunLec) * 0.85;
-  let remFix = remMainHrs, fixOff = 0;
-  while (remFix > 0.01 && fixOff < 180) {
+  // Counterfactual: your real weekday average (lectures + revision), weekends at 85% of plan; finish of everything
+  const wdMean = wdPool.length ? (wdPool.reduce(function(s, v) { return s + v.l + v.r; }, 0) / wdPool.length) : (fbWd.l + fbWd.r);
+  const fixedSat = ((Number(pc.satLec) || 0) + (Number(pc.satRev) || 0)) * 0.85;
+  const fixedSun = ((Number(pc.sunLec) || 0) + (Number(pc.sunRev) || 0)) * 0.85;
+  let remFix = lecLeft + revLeft, fixOff = startDayOff;
+  while (remFix > 0.01 && fixOff < MAX_DAYS) {
     const iso = addDaysISO_(todayISO, fixOff);
     if (!offSet[iso]) {
-      const p = iso.split('-').map(Number);
-      const dow = new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay();
+      const dow = isoDow_(iso);
       let h = dow === 6 ? fixedSat : (dow === 0 ? fixedSun : wdMean);
       if (testSet[iso]) h = Math.max(0, h - 3);
+      if (fixOff === 0) h = Math.min(h, todayLecRes + todayRevRes);
       remFix -= h;
     }
     if (remFix > 0.01) fixOff++;
@@ -1908,26 +2041,30 @@ function computeQuantStats_(facts, studyStats, todayISO, planConfig) {
   const fixedWkndISO = addDaysISO_(todayISO, fixOff);
   const fixedWkndDaysEarlier = p50ISO ? Math.max(0, diffDaysISO_(fixedWkndISO, p50ISO)) : 0;
 
+  // Weekend hit rate: Beta(1+hits, 1+misses) with exact 5% / 95% quantiles (not mean ± 1.645 sd)
   const wkndEval = realPastRows.filter(function(d) { return d.dayType !== 'wd'; });
   const wkndHits = wkndEval.filter(function(d) { return d.pct >= CONFIG.HIT_THRESHOLD_PCT; }).length;
   const wkndN = wkndEval.length;
   const alpha = 1 + wkndHits, beta = 1 + (wkndN - wkndHits);
   const bayesMean = alpha / (alpha + beta);
-  const bayesSd = Math.sqrt((alpha * beta) / (Math.pow(alpha + beta, 2) * (alpha + beta + 1)));
 
-  // O8: Little's Law revision wait using the last 7 past days with a revision target
+  // Little's Law, one window: revision queue now ÷ revision done per day over the same last 7 calendar days (incl. today)
   const revDebtHrs = Math.round((facts.revDebtMins / 60) * 10) / 10;
-  const revTargetRows = dailyRows.filter(function(d) { return d.iso < todayISO && !d.isDayOff && (d.revTargetHrs || 0) > 0; });
-  const recent7Rev = revTargetRows.slice(-7);
-  const avgDailyRevRate = recent7Rev.length > 0 ? (recent7Rev.reduce(function(s, d) { return s + (d.revDoneHrs || 0); }, 0) / recent7Rev.length) : 0;
+  const winFrom = addDaysISO_(todayISO, -6);
+  const winRev = dailyRows.filter(function(d) { return d.iso >= winFrom && d.iso <= todayISO; }).reduce(function(s, d) { return s + (d.revDoneHrs || 0); }, 0);
+  const avgDailyRevRate = winRev / 7;
   const littlesWaitDays = avgDailyRevRate > 0.05 ? Math.round((revDebtHrs / avgDailyRevRate) * 10) / 10 : (revDebtHrs > 0 ? 99 : 0);
 
   return {
-    spi: spi, tcpiPct: tcpiPct, deadlineISO: deadlineISO, forecastLabel: forecastLabel,
+    spi: spi, tcpiPct: tcpiPct, deadlineISO: deadlineISO, revDeadlineISO: revISO, forecastLabel: forecastLabel,
     monteCarlo: {
       runs: N_SIM, p50ISO: p50ISO, p80ISO: p80ISO,
-      p50Label: p50ISO ? formatIsoToShort_(p50ISO) : 'Unfinishable (>180d)', p80Label: p80ISO ? formatIsoToShort_(p80ISO) : 'Unfinishable (>180d)', unfinishedPct: unfinishedPct,
-      probByDeadlinePct: probByDeadlinePct, next2WkndsAtTargetProbPct: next2WkndsAtTargetProbPct, next2WkndsSatLabel: next2WkndsSatLabel, next2WkndsSunLabel: next2WkndsSunLabel, p50DaysVsDeadline: p50DaysVsDeadline,
+      p50Label: p50ISO ? formatIsoToShort_(p50ISO) : 'Unfinishable (>240d)', p80Label: p80ISO ? formatIsoToShort_(p80ISO) : 'Unfinishable (>240d)', unfinishedPct: unfinishedPct,
+      lecP50ISO: lecP50ISO, lecP80ISO: lecP80ISO,
+      lecP50Label: lecP50ISO ? formatIsoToShort_(lecP50ISO) : 'Unfinishable (>240d)', lecP80Label: lecP80ISO ? formatIsoToShort_(lecP80ISO) : 'Unfinishable (>240d)',
+      probByDeadlinePct: probByDeadlinePct, probLecPct: probLecPct, probAllPct: probAllPct,
+      lecLateDays: lecLateDays, allLateDays: allLateDays,
+      next2WkndsAtTargetProbPct: next2WkndsAtTargetProbPct, next2WkndsSatLabel: next2WkndsSatLabel, next2WkndsSunLabel: next2WkndsSunLabel, p50DaysVsDeadline: p50DaysVsDeadline,
       poolN: { wd: wdPool.length, wknd: wkndPool.length },
       lowConfidence: Math.min(wdPool.length, wkndPool.length) < 8
     },
@@ -1935,7 +2072,7 @@ function computeQuantStats_(facts, studyStats, todayISO, planConfig) {
     xmr: { mean: Math.round(meanH * 10) / 10, ucl: xmrUcl, lcl: xmrLcl, belowLclCount: belowLclCount, underHalfCount: underHalfCount, downsideDev: downsideDev },
     paretoLost: paretoLost,
     counterfactuals: { fixedWkndISO: fixedWkndISO, fixedWkndLabel: formatIsoToShort_(fixedWkndISO), fixedWkndDaysEarlier: fixedWkndDaysEarlier, halfDayFloorSavedHrs: Math.round(halfDayFloorSavedHrs * 10) / 10 },
-    bayesianWknd: { n: wkndN, hits: wkndHits, meanPct: Math.round(bayesMean * 100), low90Pct: Math.max(0, Math.round((bayesMean - 1.645 * bayesSd) * 100)), high90Pct: Math.min(100, Math.round((bayesMean + 1.645 * bayesSd) * 100)) },
+    bayesianWknd: { n: wkndN, hits: wkndHits, meanPct: Math.round(bayesMean * 100), low90Pct: Math.round(betaQuantile_(alpha, beta, 0.05) * 100), high90Pct: Math.round(betaQuantile_(alpha, beta, 0.95) * 100) },
     littlesLaw: { revDebtHrs: revDebtHrs, avgDailyRevHrs: Math.round(avgDailyRevRate * 100) / 100, waitDays: littlesWaitDays },
     leftToday: { lecHrs: Math.max(0, Math.round(((facts.todayTargetMins - facts.todayWatchedMins) / 60) * 10) / 10), revHrs: Math.max(0, Math.round(((facts.todayRevTargetMins - facts.todayRevDoneMins) / 60) * 10) / 10) }
   };
@@ -2037,7 +2174,9 @@ function computeV1146Analytics_(facts, studyStats, quant, lifeData, todayISO) {
   const latestAcwr = acwrSeries.length ? acwrSeries[acwrSeries.length - 1] : { acwr: 1.0, acuteHrs: 0, chronicHrs: 0 };
 
   // 3. Study-day distribution: Sortino (MAR 85%), MTBF (<50% crash), Rev Drought, Split SPI, Mon-Sun Bars
-  const studyDays = ledger.filter(function(r) { return !r.isOff && r.totalTarget > 0; });
+  // v12.8.6: today counts only once it is closed (a morning revision log is not a finished 0h lecture day)
+  const todayClosedV = !!(facts && facts.todayObj && facts.todayObj.iso === todayISO && facts.todayObj.done);
+  const studyDays = ledger.filter(function(r) { return !r.isOff && r.totalTarget > 0 && (r.iso < todayISO || todayClosedV); });
   const ratios = studyDays.map(function(r) { return r.totalActual / r.totalTarget; });
   const mar = 0.85;
   const meanRatio = ratios.length ? ratios.reduce(function(s, x) { return s + x; }, 0) / ratios.length : 0;
@@ -2053,14 +2192,24 @@ function computeV1146Analytics_(facts, studyStats, quant, lifeData, todayISO) {
     if (studyDays[i].revActual <= 0.02) revDroughtDays++;
     else break;
   }
-  const zeroRevDays = studyDays.filter(function(r) { return r.revActual <= 0.02; }).length;
+  // v12.8.6: days before the first "Revised till" log were never tracked, so they are not "skipped revision".
+  // The first log day itself carries the opening revision balance, so it counts as a revision day.
+  const firstRevRow = allRows.find(function(r) { return r.iso <= todayISO && r.revTill && lecEndMap[String(r.revTill).trim()] != null; });
+  const firstRevISO = firstRevRow ? firstRevRow.iso : '';
+  const revTrackedDays = firstRevISO ? studyDays.filter(function(r) { return r.iso >= firstRevISO; }) : [];
+  const zeroRevDays = revTrackedDays.filter(function(r) { return r.iso > firstRevISO && r.revActual <= 0.02; }).length;
 
   const totLecT = studyDays.reduce(function(s, r) { return s + r.lecTarget; }, 0);
   const totRevT = studyDays.reduce(function(s, r) { return s + r.revTarget; }, 0);
   const totLecA = studyDays.reduce(function(s, r) { return s + r.lecActual; }, 0);
   const totRevA = studyDays.reduce(function(s, r) { return s + r.revActual; }, 0);
   const lecSpi = totLecT > 0.1 ? Math.round((totLecA / totLecT) * 100) / 100 : 1.0;
-  const revSpi = totRevT > 0.1 ? Math.round((totRevA / totRevT) * 100) / 100 : 1.0;
+  // v12.8.6: revision SPI = all revision credited (incl. the opening balance) ÷ revision planned so far
+  const todayRowV = ledger.length && ledger[ledger.length - 1].iso === todayISO ? ledger[ledger.length - 1] : null;
+  let revPlanToDate = ledger.filter(function(r) { return r.iso < todayISO; }).reduce(function(s, r) { return s + r.revTarget; }, 0);
+  if (todayRowV && (todayClosedV || todayRowV.revActual >= todayRowV.revTarget)) revPlanToDate += todayRowV.revTarget;
+  const revDoneAll = (facts && facts.revDoneHrs) ? Number(facts.revDoneHrs) : totRevA;
+  const revSpi = revPlanToDate > 0.1 ? Math.round((revDoneAll / revPlanToDate) * 100) / 100 : 1.0;
 
   function medianOf_(arr) {
     if (!arr.length) return 0;
@@ -2127,7 +2276,13 @@ function computeV1146Analytics_(facts, studyStats, quant, lifeData, todayISO) {
   const isTodaySunday = todayObj ? (todayObj.dayShort === 'Sun') : false;
   const wakeAfter730 = (wakeMin !== null && wakeMin > 450) ? 1 : 0;
   // Exact FDR-verified L2 Logistic (n=19, LOO-CV AUC=0.73): z = -1.660 + 0.792*isSunday + 1.076*wakeAfter730
-  const zCrash = -1.660 + (0.792 * (isTodaySunday ? 1 : 0)) + (1.076 * wakeAfter730);
+  // v12.8.6: last night under 5h counts like a late wake (+1.076); yesterday's HRV under 20 ms adds +0.5.
+  // These two add-ons are a rule of thumb (not fitted on your data); the popup says so.
+  const lastSleepMin = (tdLife && tdLife.sleepMin != null && isFinite(Number(tdLife.sleepMin))) ? Number(tdLife.sleepMin) : null;
+  const yHrv = (lifeData && lifeData.yesterdayHrv && isFinite(Number(lifeData.yesterdayHrv.value))) ? lifeData.yesterdayHrv : null;
+  const shortSleep = lastSleepMin !== null && lastSleepMin < 300 ? 1 : 0;
+  const lowHrv = yHrv && Number(yHrv.value) < 20 ? 1 : 0;
+  const zCrash = -1.660 + (0.792 * (isTodaySunday ? 1 : 0)) + (1.076 * wakeAfter730) + (1.076 * shortSleep) + (0.5 * lowHrv);
   const crashRiskPct = Math.round((100 / (1 + Math.exp(-zCrash))));
 
   // 5. 14-Day Regime-Stratified Backlog Forecast (Status Quo vs Protected Weekends)
@@ -2178,6 +2333,9 @@ function computeV1146Analytics_(facts, studyStats, quant, lifeData, todayISO) {
     sunHits: sunHits,
     sunN: sunSubs.length,
     crashRiskPct: crashRiskPct,
+    crashFactors: { shortSleep: shortSleep === 1, lowHrv: lowHrv === 1, sleepMin: lastSleepMin, hrvMs: yHrv ? Number(yHrv.value) : null },
+    revTrackedDayCount: revTrackedDays.length,
+    firstRevISO: firstRevISO,
     isTodaySunday: isTodaySunday,
     wakeMin: wakeMin,
     wakeLabel: wakeLabel,
@@ -2205,16 +2363,19 @@ function computeCoach_(facts, studyStats, quant, lifeData, guardrails, v1146) {
   const mc = q.monteCarlo || {};
   const ll = q.littlesLaw || {};
   const leftToday = q.leftToday || { lecHrs: 0, revHrs: 0 };
-  const dlLabel = formatIsoToDayMon_(q.deadlineISO || CONFIG.DEADLINE_ISO);
+  // v12.8.6: odds are for the whole goal: lectures by deadlineISO + revision by revDeadlineISO
+  const dlLabel = formatIsoToDayMon_(q.deadlineISO || CONFIG.DEADLINE_ISO) + ' + ' + formatIsoToDayMon_(q.revDeadlineISO || q.deadlineISO || CONFIG.REV_DEADLINE_ISO);
   const nextCode = shortLecCode_((studyStats && studyStats.oldestUnrevCode) || '') || 'oldest chapter';
   const sp = sleepPlan_(lifeData);
   const capLbl = (g && g.hardCapLabel) ? String(g.hardCapLabel) : formatGuardrailClock_(sp.paceCapMin);
   const wakeLbl = sp.wakeLabel;
   const chainLbl = formatGuardrailClock_(sp.chainBreakerMin);
+  const recoveryLbl = formatGuardrailClock_(sp.recoveryMin);
+  const boomLbl = formatGuardrailClock_(sp.boomBustMin);
   const revHrs = Number((v.revDebtHrs != null ? v.revDebtHrs : ll.revDebtHrs) || 0).toFixed(1);
   const revDrought = Number(v.revDroughtDays || 0);
   const zeroRevDays = Number(v.zeroRevDays || 0);
-  const studyDayCount = Number(v.studyDayCount || 0);
+  const studyDayCount = Number((v.revTrackedDayCount != null ? v.revTrackedDayCount : v.studyDayCount) || 0);
   const sunN = Number(v.sunN || 0);
   const sunHits = Number(v.sunHits || 0);
   const sunMisses = Math.max(0, sunN - sunHits);
@@ -2245,7 +2406,7 @@ function computeCoach_(facts, studyStats, quant, lifeData, guardrails, v1146) {
 
   // P1a. Recovery Lock (2-day HRV/RHR dip) — Hannibal
   if (isRecovery) {
-    const msg = 'Choose the most good and the least evil. HRV dropped two straight days, so do 1h on ' + nextCode + ' only and lights out by 10:30 PM.';
+    const msg = 'Choose the most good and the least evil. HRV dropped two straight days, so do 1h on ' + nextCode + ' only and close books by ' + recoveryLbl + '.';
     cards.push({
       id: 'recovery_guard', trigger: 'recovery.active', priority: 1.0,
       severity: 'CRITICAL', tag: 'Recovery Lock', commander: 'Hannibal', sleepOverride: true,
@@ -2253,7 +2414,7 @@ function computeCoach_(facts, studyStats, quant, lifeData, guardrails, v1146) {
       copy: msg, tapeLine: msg,
       rawMath: 'HRV <20 ms & RHR >82 bpm for 2 straight days beats your 0.25d bounce-back. Pushing full load triggers a multi-day crash.',
       why: 'HRV <20 ms & RHR >82 bpm for 2 straight days beats your 0.25d bounce-back.',
-      action: 'Hard Call: Do 1h on ' + nextCode + ' only and lights out by 10:30 PM.'
+      action: 'Hard Call: Do 1h on ' + nextCode + ' only and close books by ' + recoveryLbl + '.'
     });
   } else if (isChainBreaker) {
     // P1b. Chain-Breaker (Post-midnight weekday) — Napoleon
@@ -2344,7 +2505,7 @@ function computeCoach_(facts, studyStats, quant, lifeData, guardrails, v1146) {
       action: 'Hard Call: Bank the surplus and shut down at ' + capLbl + '.'
     });
   } else if (g.boomBust && g.boomBust.active) {
-    const msg = 'The moment of greatest peril is the moment of victory. Hold normal target today and close books by 11:00 PM.';
+    const msg = 'The moment of greatest peril is the moment of victory. Hold normal target today and close books by ' + boomLbl + '.';
     cards.push({
       id: 'boom_bust', trigger: 'boomBust.active', priority: 2.3,
       severity: 'HIGH', tag: 'Boom-Bust', commander: 'Napoleon', sleepOverride: sleepOverride,
@@ -2352,7 +2513,7 @@ function computeCoach_(facts, studyStats, quant, lifeData, guardrails, v1146) {
       copy: msg, tapeLine: msg,
       rawMath: 'Output >1.4x target on <4.5h sleep reliably triggers a 24-48h dip.',
       why: 'Heavy output on under 4.5h sleep triggers a dip within 24-48 hours.',
-      action: 'Hard Call: Hold normal target today and close books by 11:00 PM.'
+      action: 'Hard Call: Hold normal target today and close books by ' + boomLbl + '.'
     });
   }
 
@@ -2384,10 +2545,10 @@ function computeCoach_(facts, studyStats, quant, lifeData, guardrails, v1146) {
       id: 'tcpi_forecast', trigger: 'probByDeadline < 85% || tcpi > 100%', priority: 3.0,
       severity: probPct < 60 ? 'HIGH' : 'WATCH',
       tag: 'Deadline Math', commander: commander, sleepOverride: sleepOverride,
-      number: probPct + '% odds for ' + dlLabel,
+      number: probPct + '% odds · ' + dlLabel,
       copy: msg, tapeLine: msg,
-      rawMath: 'P50: ' + p50Label + ' · 14d forecast ' + (v.fcEndSqBacklog >= 0 ? '+' : '') + (v.fcEndSqBacklog || 0) + 'h status quo vs ' + (v.fcEndPrBacklog >= 0 ? '+' : '') + (v.fcEndPrBacklog || 0) + 'h if weekends hold (SPI ' + (q.spi || 0) + ').',
-      why: 'P50: ' + p50Label + ' · SPI ' + (q.spi || 0) + '.',
+      rawMath: 'Lectures P50: ' + (mc.lecP50Label || p50Label) + ' · All done P50: ' + p50Label + ' · 14d forecast ' + (v.fcEndSqBacklog >= 0 ? '+' : '') + (v.fcEndSqBacklog || 0) + 'h status quo vs ' + (v.fcEndPrBacklog >= 0 ? '+' : '') + (v.fcEndPrBacklog || 0) + 'h if weekends hold (SPI ' + (q.spi || 0) + ').',
+      why: 'Lectures P50: ' + (mc.lecP50Label || p50Label) + ' · All done P50: ' + p50Label + ' · SPI ' + (q.spi || 0) + '.',
       action: 'Hard Call: ' + orderTxt
     });
   } else {
@@ -2397,7 +2558,7 @@ function computeCoach_(facts, studyStats, quant, lifeData, guardrails, v1146) {
     cards.push({
       id: 'pace_lock', trigger: 'on_track', priority: 4.5,
       severity: 'WATCH', tag: 'Pace Lock', commander: (daySeed % 2 === 0) ? 'Kobe' : 'Goggins', sleepOverride: sleepOverride,
-      number: probPct + '% odds for ' + dlLabel + ' · on pace',
+      number: probPct + '% odds · ' + dlLabel + ' · on pace',
       copy: msg, tapeLine: msg,
       rawMath: 'P50: ' + p50Label + ' · Lecture SPI ' + (v.lecSpi || q.spi || 0) + ' · Revision SPI ' + (v.revSpi || 0) + ' · Crash Risk ' + (v.crashRiskPct || 16) + '%.',
       why: 'Pace clears ' + dlLabel + ' without heroics (P50: ' + p50Label + ').',
@@ -2431,7 +2592,7 @@ function computeCoach_(facts, studyStats, quant, lifeData, guardrails, v1146) {
 
   // Fallback anchors so card always has 3-4 clean signals
   if (cards.length < 3) {
-    const msg = 'Waking on time held crash risk at ' + (v.crashRiskPct || 16) + '%. Close books at ' + capLbl + ' to keep 5:30 AM locked.';
+    const msg = 'Waking on time held crash risk at ' + (v.crashRiskPct || 16) + '%. Close books at ' + capLbl + ' to keep ' + wakeLbl + ' locked.';
     cards.push({
       id: 'sleep_anchor', trigger: 'sleep_anchor', priority: 5.5,
       severity: 'WATCH', tag: 'Sleep Cutoff', commander: 'Napoleon', sleepOverride: sleepOverride,
@@ -2633,8 +2794,15 @@ function computeExperiment_(facts, exp, todayISO) {
   const pre = summarize(preCls.eligible), post = summarize(postCls.eligible);
   const deltaHrs = Math.round((post.meanHrs - pre.meanHrs) * 100) / 100;
   const se = (pre.n > 1 && post.n > 1) ? Math.sqrt((pre.sd * pre.sd) / pre.n + (post.sd * post.sd) / post.n) : null;
-  const ciLow = se !== null ? Math.round((deltaHrs - 1.645 * se) * 100) / 100 : null;
-  const ciHigh = se !== null ? Math.round((deltaHrs + 1.645 * se) * 100) / 100 : null;
+  // v12.8.6: small samples -> Welch t (not z = 1.645) for the 90% range
+  let tCrit = 1.645;
+  if (se !== null && se > 0) {
+    const va = (pre.sd * pre.sd) / pre.n, vb = (post.sd * post.sd) / post.n;
+    const df = Math.pow(va + vb, 2) / ((va * va) / (pre.n - 1) + (vb * vb) / (post.n - 1));
+    if (isFinite(df) && df > 0) tCrit = tQuantile_(0.95, df);
+  }
+  const ciLow = se !== null ? Math.round((deltaHrs - tCrit * se) * 100) / 100 : null;
+  const ciHigh = se !== null ? Math.round((deltaHrs + tCrit * se) * 100) / 100 : null;
   let verdict = 'INCONCLUSIVE (CI crosses 0)';
   if (pre.n < 3 || post.n < 3) verdict = 'TOO EARLY (n < 3)';
   else if (ciLow !== null && ciLow > 0) verdict = 'HIGHER LECTURE HRS (+' + deltaHrs + 'h/d)';
@@ -2783,7 +2951,7 @@ function computeRevisionLock_(facts) {
 // (Boom-Bust -15m, Chain-Breaker -30m, Recovery -45m), so the guardrail ladder works the same as before.
 function sleepPlan_(lifeData) {
   const st = (lifeData && lifeData.settings) || {};
-  const wakeMin = (typeof st.wakeTargetMin === 'number' && st.wakeTargetMin >= 180 && st.wakeTargetMin <= 600) ? st.wakeTargetMin : 255; // 4:15 AM
+  const wakeMin = (typeof st.wakeTargetMin === 'number' && st.wakeTargetMin >= 180 && st.wakeTargetMin <= 600) ? st.wakeTargetMin : 260; // 4:20 AM (fallback = Settings value)
   const sleepMin = (typeof st.sleepTargetMin === 'number' && st.sleepTargetMin >= 240 && st.sleepTargetMin <= 600) ? st.sleepTargetMin : 360;
   const windDownMin = 15;
   const paceCapMin = Math.max(1200, Math.min(1439, wakeMin + 1440 - sleepMin - windDownMin)); // 8:00 PM .. 11:59 PM
@@ -3098,7 +3266,7 @@ function computeAppState_(rawData, todayISO, tz) {
 
   return {
     version: CONFIG.VERSION, subjectId: CONFIG.SUBJECT_ID, todayISO: todayISO,
-    deadlineISO: planConfig.deadlineISO || CONFIG.DEADLINE_ISO, planConfig: planConfig,
+    deadlineISO: planConfig.deadlineISO || CONFIG.DEADLINE_ISO, revDeadlineISO: planConfig.revDeadlineISO || CONFIG.REV_DEADLINE_ISO, planConfig: planConfig,
     config: { version: CONFIG.VERSION, subjectId: CONFIG.SUBJECT_ID, activePhase: CONFIG.ACTIVE_PHASE, rolloverHourIST: CONFIG.ROLLOVER_HOUR_IST, revRatio: CONFIG.REV_RATIO, surgeCapHrs: CONFIG.SURGE_CAP_HRS, weights: CONFIG.WEIGHTS, phaseWeights: PHASE_WEIGHTS, plan: planConfig, defaultMainSyllabusHrs: CONFIG.DEFAULT_MAIN_SYLLABUS_HRS },
     outOfPlanRange: facts.outOfPlanRange, warnings: facts.warnings,
     health: Object.assign({}, healthMeta, { warningCount: facts.warnings.length }),
@@ -3198,7 +3366,7 @@ function isHealthCoachCard_(c) {
  * Never add: lifeData, todayNotes, guardrails, disciplineIndex, coachCards, or any sleep/wake/HR/HRV field.
  */
 const PUBLIC_STATE_FIELDS_ = [
-  'version', 'subjectId', 'todayISO', 'deadlineISO', 'planConfig', 'config', 'outOfPlanRange',
+  'version', 'subjectId', 'todayISO', 'deadlineISO', 'revDeadlineISO', 'planConfig', 'config', 'outOfPlanRange',
   'todayLabel', 'todayDayShort', 'todaySheetRow', 'todayTargetMins', 'todayWatchedMins',
   'todayRevDoneMins', 'todayRevTargetMins', 'todayDone', 'todayIsRain', 'todayIsPlannedOff',
   'todayStopLec', 'todayStopTimeHrs', 'todayRevTill', 'latestStopLec', 'latestStopTimeHrs',

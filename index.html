@@ -3152,7 +3152,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         <div id="paceGuardrailStrip" class="glass-sub rounded-xl px-3 py-2 space-y-1">
           <div class="flex items-center justify-between gap-2">
             <button type="button" onclick="showGuardrailInfo()" class="inline-flex items-center gap-1 min-w-0 text-left cursor-pointer">
-              <span id="clockCutoffLabel" class="font-broadcast text-[11px] font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Pace Check · 10:30 PM</span>
+              <span id="clockCutoffLabel" class="font-broadcast text-[11px] font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Pace Check · 10:05 PM</span>
               <span class="text-[11px] text-[#1d4ed8] leading-none">ⓘ</span>
             </button>
             <span id="clockNowLabel" class="hidden">—</span>
@@ -3293,7 +3293,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
               <div id="sigSleepSub" class="text-[9px] text-[#556070] tabular-nums">7d avg —</div>
             </div>
             <div id="sigWakeCard" class="glass-sub rounded-xl px-2 py-2">
-              <div id="sigWakeLbl" class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Wake (≤5:30 AM)</div>
+              <div id="sigWakeLbl" class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Wake (≤4:20 AM)</div>
               <div id="sigWakeVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
               <div id="sigWakeSub" class="text-[9px] text-[#556070] tabular-nums">Cliff guardrail</div>
             </div>
@@ -3377,11 +3377,32 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
 
       <!-- SUB-TAB 2: STATS (DEEP DIAGNOSTICS) -->
       <div id="card-panel-stats" class="hidden space-y-3">
-        <!-- 3-Scenario Finish (Real Per-Day-Type Rates) -->
+        <!-- v12.8.6: Goal (lectures by Hard deadline + revision by Revision deadline) + 3-Scenario Finish of everything -->
         <div class="fox-bar p-3.5 space-y-2">
           <div class="flex items-center justify-between gap-2">
+            <span class="font-broadcast text-xs font-semibold uppercase tracking-widest text-sky-400">Goal</span>
+            <span id="goalHdrSub" class="text-[10px] font-medium text-slate-200 tabular-nums">—</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="fox-inset rounded-xl p-2">
+              <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">Lectures</div>
+              <div id="goalLecPace" class="font-broadcast text-lg font-semibold text-white tabular-nums mt-0.5">—</div>
+              <div id="goalLecSub" class="text-[10px] text-sky-200 tabular-nums">—</div>
+            </div>
+            <div class="fox-inset rounded-xl p-2">
+              <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">Revision</div>
+              <div id="goalRevPace" class="font-broadcast text-lg font-semibold text-amber-200 tabular-nums mt-0.5">—</div>
+              <div id="goalRevSub" class="text-[10px] text-slate-200 tabular-nums">—</div>
+            </div>
+            <div class="fox-inset rounded-xl p-2">
+              <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">Weekends</div>
+              <div id="goalWkndNeed" class="font-broadcast text-lg font-semibold text-emerald-300 tabular-nums mt-0.5">—</div>
+              <div id="goalWkndSub" class="text-[10px] text-slate-200 tabular-nums">—</div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-1">
             <span class="font-broadcast text-xs font-semibold uppercase tracking-widest text-sky-400">3-Scenario Finish</span>
-            <span class="text-[10px] font-medium text-slate-200">Real pace · excl. today</span>
+            <span class="text-[10px] font-medium text-slate-200">Everything · real pace</span>
           </div>
           <div class="grid grid-cols-3 gap-2 text-center">
             <div class="fox-inset rounded-xl p-2">
@@ -3935,25 +3956,20 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="font-broadcast text-xs font-medium uppercase tracking-widest text-slate-200">Projected Finish</div>
-                <div class="text-[10px] text-slate-200 mt-0.5">If you hit the plan from tomorrow</div>
+                <div class="text-[10px] text-slate-200 mt-0.5">If you hit the plan from now</div>
               </div>
               <span id="simDeltaBadge" class="rounded-full px-2.5 py-0.5 font-broadcast text-[11px] font-semibold tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0">ON TARGET</span>
             </div>
-            <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="grid grid-cols-2 gap-2 text-center">
               <div class="fox-inset rounded-xl p-2">
-                <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">Main</div>
+                <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">Lectures</div>
                 <div id="simFinishDate" class="font-broadcast text-base font-semibold text-white tabular-nums mt-0.5">—</div>
-                <div id="simMainHrs" class="text-[10px] text-sky-200 tabular-nums">246h</div>
-              </div>
-              <div class="fox-inset rounded-xl p-2">
-                <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">Full</div>
-                <div id="simFullFinishDate" class="font-broadcast text-base font-semibold text-sky-300 tabular-nums mt-0.5">—</div>
-                <div id="simFullHrs" class="text-[10px] text-slate-200 tabular-nums">260h</div>
+                <div id="simMainHrs" class="text-[10px] text-sky-200 tabular-nums">—</div>
               </div>
               <div class="fox-inset rounded-xl p-2">
                 <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">Revision</div>
                 <div id="simRevFinishDate" class="font-broadcast text-base font-semibold text-amber-300 tabular-nums mt-0.5">—</div>
-                <div id="simRevHrs" class="text-[10px] text-slate-200 tabular-nums">82h</div>
+                <div id="simRevHrs" class="text-[10px] text-slate-200 tabular-nums">—</div>
               </div>
             </div>
           </div>
@@ -3973,7 +3989,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
                   <td class="py-2 pl-3 font-medium text-[#0f172a] whitespace-nowrap">Mon–Fri</td>
                   <td class="py-1.5 px-0.5 text-center"><div class="inline-flex items-center rounded-full border border-white/85 bg-white/80 shadow-sm px-1 py-0.5">
                     <button type="button" onclick="stepSch('schWdLec', -0.2)" class="flex h-5 w-5 items-center justify-center rounded-full text-xs font-semibold text-[#475569] hover:bg-white/80">−</button>
-                    <input id="schWdLec" aria-label="Weekday lecture hours" type="number" min="0" max="14" step="0.05" value="4.25" oninput="onScheduleEdited()" class="w-9 bg-transparent text-center text-xs font-semibold text-[#0b1526] tabular-nums focus:outline-none" inputmode="decimal" onfocus="this.select()" />
+                    <input id="schWdLec" aria-label="Weekday lecture hours" type="number" min="0" max="14" step="0.05" value="4" oninput="onScheduleEdited()" class="w-9 bg-transparent text-center text-xs font-semibold text-[#0b1526] tabular-nums focus:outline-none" inputmode="decimal" onfocus="this.select()" />
                     <button type="button" onclick="stepSch('schWdLec', 0.2)" class="flex h-5 w-5 items-center justify-center rounded-full text-xs font-semibold text-[#1d4ed8] hover:bg-white/80">+</button>
                   </div></td>
                   <td class="py-1.5 px-0.5 text-center"><div class="inline-flex items-center rounded-full border border-white/85 bg-white/80 shadow-sm px-1 py-0.5">
@@ -4486,7 +4502,8 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
     }
 
     function getPlanConfig() {
-      const def = { wdLec: 4.25, satLec: 6.25, sunLec: 5.0, wdRev: 1.0, satRev: 2.75, sunRev: 3.0, deadlineISO: (appState && appState.deadlineISO) || '' };
+      // v12.8.6: fallbacks = the Summary tab (4h + 1h weekdays); the server's planConfig always wins
+      const def = { wdLec: 4.0, satLec: 6.25, sunLec: 5.0, wdRev: 1.0, satRev: 2.75, sunRev: 3.0, deadlineISO: (appState && appState.deadlineISO) || '', revDeadlineISO: (appState && appState.revDeadlineISO) || '' };
       return Object.assign(def, (appState && appState.planConfig) ? appState.planConfig : {});
     }
 
@@ -4504,13 +4521,25 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       setIfUntouched('schSunRev', pc.sunRev);
       const nrrIn = document.getElementById('nrrDateInput');
       if (nrrIn && pc.deadlineISO) {
-        nrrIn.max = pc.deadlineISO;
+        nrrIn.max = pc.revDeadlineISO || pc.deadlineISO;
         if (!nrrIn.dataset.userEdited) nrrIn.value = pc.deadlineISO;
       }
     }
 
     function getDeadlineISO() {
       return (appState && appState.deadlineISO) ? appState.deadlineISO : '';
+    }
+
+    // v12.8.6: second finish line (3:1 revision); "31 Dec + 5 Jan" names the whole goal
+    function getRevDeadlineISO() {
+      const g = appState && appState.studyStats && appState.studyStats.goal;
+      return (g && g.revDeadlineISO) || (appState && appState.revDeadlineISO) || getDeadlineISO();
+    }
+
+    function goalShortLabel_() {
+      const a = fmtIsoDayMon(getDeadlineISO()), b = fmtIsoDayMon(getRevDeadlineISO());
+      if (!a) return 'your goal';
+      return (b && b !== a) ? `${a} + ${b}` : a;
     }
 
     function getTomorrowDate() {
@@ -4859,12 +4888,11 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
     }
 
     // v12.8.5: bedtime caps + wake target come from the server's sleep plan (Life Data -> Settings).
-    // Until the Google side runs v12.8.5 there is no sleepPlan, so fall back to the old fixed times
-    // (11:15 / 11:00 / 10:45 / 10:30 PM, wake 5:30 AM) and the app never disagrees with the server.
+    // v12.8.6: the fallback is the same plan (wake 4:20 AM, 6h sleep, 15m wind-down -> books closed 10:05 PM).
     function sleepPlanMin_(key) {
       const sp = appState && appState.guardrails && appState.guardrails.sleepPlan;
       if (sp && typeof sp[key] === 'number') return sp[key];
-      return { paceCapMin: 1395, boomBustMin: 1380, chainBreakerMin: 1365, recoveryMin: 1350, wakeMin: 330 }[key];
+      return { paceCapMin: 1325, boomBustMin: 1310, chainBreakerMin: 1295, recoveryMin: 1280, wakeMin: 260 }[key];
     }
 
     function sleepPlanLbl_(key) {
@@ -5563,19 +5591,22 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       const dlShort = fmtIsoDayMon(getDeadlineISO()) || 'your cutoff';
       const planWkLec = Math.round((5 * (pc.wdLec || 0) + (pc.satLec || 0) + (pc.sunLec || 0)) * 10) / 10;
       const mc = q.monteCarlo || {}, cf = q.counterfactuals || {}, mk = q.markov || {}, bw = q.bayesianWknd || {}, ll = q.littlesLaw || {}, xm = q.xmr || {};
+      const gl = st.goal || {};
+      const goalShort = goalShortLabel_();
+      const revShort = fmtIsoDayMon(getRevDeadlineISO()) || dlShort;
       const reqH = Number(st.reqPacePerDay || 0);
       const r7H = Number(st.recent7Avg || 0);
       const diffPace = reqH - r7H;
       const spiAct = (Number(q.spi || 0) >= 1 && Number(mc.probByDeadlinePct || 0) >= 75)
-        ? 'No heroics needed — staying steady on your current plan clears the cutoff.'
+        ? 'No heroics needed — staying steady on your current plan clears the goal.'
         : (diffPace >= 0
-          ? `Aim for ${reqH.toFixed(1)} h/d from tomorrow — ${diffPace.toFixed(1)} h/d above your last 7 days.`
-          : `Hold ${reqH.toFixed(1)} h/d from tomorrow (${Math.abs(diffPace).toFixed(1)} h/d under your last 7 days).`);
+          ? `Aim for ${reqH.toFixed(1)} h/d of lectures + revision from today — ${diffPace.toFixed(1)} h/d above your last 7 days.`
+          : `Hold ${reqH.toFixed(1)} h/d of lectures + revision from today (${Math.abs(diffPace).toFixed(1)} h/d under your last 7 days).`);
       const mcAct = (typeof mc.next2WkndsAtTargetProbPct === 'number')
         ? (mc.next2WkndsSatLabel && mc.next2WkndsSunLabel
-          ? `Hitting target on ${mc.next2WkndsSatLabel} + ${mc.next2WkndsSunLabel} and the weekend after lifts your ${dlShort} odds from ${mc.probByDeadlinePct || 0}% to ${mc.next2WkndsAtTargetProbPct}%.`
-          : `Hitting target on your next 2 weekends lifts your ${dlShort} odds from ${mc.probByDeadlinePct || 0}% to ${mc.next2WkndsAtTargetProbPct}%.`)
-        : 'Stack solid weekends at target to lift your deadline odds.';
+          ? `Hitting target (lectures + revision) on ${mc.next2WkndsSatLabel} + ${mc.next2WkndsSunLabel} and the weekend after lifts your goal odds from ${mc.probByDeadlinePct || 0}% to ${mc.next2WkndsAtTargetProbPct}%.`
+          : `Hitting target on your next 2 weekends lifts your goal odds from ${mc.probByDeadlinePct || 0}% to ${mc.next2WkndsAtTargetProbPct}%.`)
+        : 'Stack solid weekends at target to lift your goal odds.';
       const belowLcl = Number(xm.belowLclCount || 0);
       const underHalfCnt = Number(xm.underHalfCount || 0);
       const pb = (st && st.ptsBreakdown) || { lec: 0, sched: 0, rev: 0, nmt: 0 };
@@ -5624,7 +5655,8 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           bullets: [
             `Lectures (${pb.lec || 0}/35) & Schedule (${pb.sched || 0}/25)\nDaily watched hours vs target, and how far ahead or behind plan you are overall.`,
             `Revision (${pb.rev || 0}/20)\nTracks whether your 3:1 revision pace keeps up with watched lectures.`,
-            `NMT (${pb.nmt || 0}/20)\nNever Miss Twice: rewards bouncing back with a green day right after any short day.`
+            `NMT (${pb.nmt || 0}/20)\nNever Miss Twice: rewards bouncing back with a green day right after any short day.`,
+            `Status (${perfStatusText_(st.perfTier)})\n"Late" = how far your likely finish of everything is past ${goalShortLabel_()}. "Behind plan" on Stats is different: hours behind the sheet's day-by-day plan.`
           ],
           act: (function() {
             const ratios = [
@@ -5658,16 +5690,17 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         mc: {
           title: 'Monte Carlo Finish (500 Simulations)',
           bullets: [
-            `How it works\nSimulates the rest of your syllabus 500 times using your real past weekday (${(mc.poolN && mc.poolN.wd) || 0}d) and weekend (${(mc.poolN && mc.poolN.wknd) || 0}d) hours.`,
-            `Likely finish\nHalf the runs finish by ${mc.p50Label || fmtIsoHuman(mc.p50ISO)} (P50). Conservative P80: ${mc.p80Label || fmtIsoHuman(mc.p80ISO)}.`,
-            `Deadline odds\n${mc.probByDeadlinePct || 0}% of runs finish by ${dlShort}.`
+            `How it works\nReplays your real past days 500 times, each with its lecture and revision hours (${(mc.poolN && mc.poolN.wd) || 0} weekdays, ${(mc.poolN && mc.poolN.wknd) || 0} weekend days). Once lectures are done, every hour goes to revision.`,
+            `Lectures\nHalf the runs finish lectures by ${mc.lecP50Label || '—'}. ${mc.probLecPct || 0}% make ${dlShort}.`,
+            `Everything\nHalf the runs finish lectures + revision by ${mc.p50Label || fmtIsoHuman(mc.p50ISO)}. Conservative P80: ${mc.p80Label || fmtIsoHuman(mc.p80ISO)}.`,
+            `Goal odds\n${mc.probByDeadlinePct || 0}% of runs hit both: lectures by ${dlShort} and revision by ${revShort}.`
           ],
           act: mcAct
         },
         whatif: {
           title: 'What-If Counterfactual Levers',
           bullets: [
-            `Weekend lever\nHitting 85% of weekend targets pulls your median finish ${cf.fixedWkndDaysEarlier || 0} days earlier (to ${cf.fixedWkndLabel || fmtIsoHuman(cf.fixedWkndISO)}).`,
+            `Weekend lever\nHitting 85% of weekend targets (lectures + revision) pulls your finish of everything ${cf.fixedWkndDaysEarlier || 0} days earlier (to ${cf.fixedWkndLabel || fmtIsoHuman(cf.fixedWkndISO)}).`,
             `Bad-day floor lever\nNever dropping below 50% on rough days would have saved +${cf.halfDayFloorSavedHrs || 0}h.`,
             'Source\nCalculated from your logged calendar history.'
           ],
@@ -5676,8 +5709,8 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         spi: {
           title: 'Pace Ratio & Needed Pace',
           bullets: [
-            `SPI (${q.spi || 0})\nOut of every 10 planned hours up to yesterday, you delivered ${((q.spi || 0) * 10).toFixed(1)}h (1.00 = dead on track).`,
-            `TCPI (${q.tcpiPct || 0}%)\nHitting ${q.tcpiPct || 0}% of your remaining planned hours finishes the main syllabus by ${dlShort}.`,
+            `SPI (${q.spi || 0})\nOut of every 10 planned hours (lectures + revision) up to yesterday, you delivered ${((q.spi || 0) * 10).toFixed(1)}h (1.00 = dead on track).`,
+            `TCPI (${q.tcpiPct || 0}%)\nThe work left needs ${q.tcpiPct || 0}% of your planned hours up to ${revShort}. Over 100% = plan hours alone are not enough.`,
             'Updated daily\nSo you spot small drifts before they turn into big backlogs.'
           ],
           act: spiAct
@@ -5695,7 +5728,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           title: `Weekend 90% Range (n = ${bw.n || 0} weekend days)`,
           bullets: [
             `Observed\n${bw.hits || 0} of ${bw.n || 0} real weekend days hit target so far.`,
-            `Honest 90% range\nBecause the sample is still small, your true weekend hit rate sits between ${bw.low90Pct || 0}% and ${bw.high90Pct || 0}%.`,
+            `Honest 90% range\nBecause the sample is still small, your true weekend hit rate sits between ${bw.low90Pct || 0}% and ${bw.high90Pct || 0}% (exact Beta range).`,
             'Why a range\nPrevents overreacting to one great or one rough weekend.'
           ],
           act: 'Give it 3–4 more weekends while locking your first morning lecture before 10 AM.'
@@ -5704,7 +5737,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           title: `Revision Queue Wait (${ll.waitDays >= 99 ? '>30d' : (ll.waitDays || 0) + ' days'})`,
           bullets: [
             `Queue size: ${ll.revDebtHrs || 0}h of watched lectures currently waiting for 3:1 revision.`,
-            `Clearing pace: over the last 7 revision days you cleared ${ll.avgDailyRevHrs || 0}h/day.`,
+            `Clearing pace: over the last 7 days (today included) you revised ${ll.avgDailyRevHrs || 0}h/day.`,
             `Wait time: at that pace, the queue takes ~${ll.waitDays >= 99 ? '>30' : (ll.waitDays || 0)} days to clear (built to stop SPOM B-style revision starvation).`
           ],
           act: 'Start every revision block with your oldest unrevised lecture first.'
@@ -5755,11 +5788,12 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           act: 'Focus on lifting your lowest day.'
         },
         paceGap: {
-          title: `Pace vs ${dlShort} Required`,
+          title: 'Pace vs Goal',
           bullets: [
-            `Recent 7-day average\n${r7H.toFixed(1)}h/day.`,
-            `Required pace\n${reqH.toFixed(1)}h/day from tomorrow to finish by ${dlShort}.`,
-            'Goal\nStaying at or above the required line keeps the final stretch stress-free.'
+            `Recent 7-day average\n${r7H.toFixed(1)}h/day of lectures + revision.`,
+            `Lectures\n${Number(gl.lecLeftHrs || 0).toFixed(1)}h left${gl.lecPerDay == null ? `, ${dlShort} has passed.` : ` = ${Number(gl.lecPerDay || 0).toFixed(1)}h/day to ${dlShort}, today included.`}`,
+            `Revision\n${Number(gl.revLeftHrs || 0).toFixed(1)}h left${gl.revPerDay == null ? `, ${revShort} has passed.` : ` = ${Number(gl.revPerDay || 0).toFixed(1)}h/day to ${revShort}.`}`,
+            `Required pace\n${reqH.toFixed(1)}h/day in total from today.`
           ],
           act: 'Keep your 7-day average slightly above the required line.'
         },
@@ -5793,7 +5827,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         wkPace: {
           title: `Weekly Pace (${Math.round(st.weeklyAvgHrs || 0)}h / week)`,
           bullets: [
-            'What it shows\nYour average lecture hours per week across your logged history.',
+            'What it shows\nYour real lecture hours per calendar week so far (days off count as 0).',
             `Plan target\n~${planWkLec}h of lectures in a full week.`,
             'Why weekly\nSmooths out weekday vs weekend swings.'
           ],
@@ -5879,8 +5913,9 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           title: `Daily Signals & Crash Risk (${v11t.crashRiskPct || 16}%)`,
           bullets: [
             `Crash Risk: ${v11t.crashRiskPct || 16}% from your FDR-verified logistic model (LOO-CV AUC 0.73) using Sunday regime + Wake > 7:30 AM.`,
+            `Recovery add-ons: last night under 5h counts like a late wake, and yesterday's HRV under 20 ms adds a little more (rule of thumb, not fitted).${(v11t.crashFactors && (v11t.crashFactors.shortSleep || v11t.crashFactors.lowHrv)) ? ' Active now: ' + [v11t.crashFactors.shortSleep ? 'short sleep' : '', v11t.crashFactors.lowHrv ? 'low HRV' : ''].filter(Boolean).join(' + ') + '.' : ''}`,
             `Wake-Up Cliff: Waking <=5:30 AM hit 120% median (8% crashes) vs. >7:30 AM at 17% median (67% crashes). Last wake: ${v11t.wakeLabel || 'not logged'}.`,
-            `7-Day Sleep Debt: ${v11t.sleepDebt7dHrs != null ? v11t.sleepDebt7dHrs + 'h' : '—'} shortfall vs 6h floor across last ${v11t.sleepNightsLogged || 0} logged nights.`
+            `7-Day Sleep Debt: ${v11t.sleepDebt7dHrs != null ? v11t.sleepDebt7dHrs + 'h' : '—'} shortfall vs 6h floor, from ${v11t.sleepNightsLogged || 0} of the last 7 nights (unlogged nights are not counted).`
           ],
           act: 'Cap bedtime at ' + sleepPlanLbl_('paceCapMin') + ' to protect the ' + sleepPlanLbl_('wakeMin') + ' wake-up and stop Sunday blackouts.'
         }
@@ -6035,9 +6070,9 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         fs.innerHTML = `
           <div onclick="showStatTip('mc')" class="glass-sub cursor-pointer rounded-xl p-2.5 space-y-0.5">
             <div class="text-[10px] font-bold uppercase tracking-wide text-[#556070] whitespace-nowrap">Monte Carlo (500)\u00a0<span class="normal-case">ⓘ</span></div>
-            <div class="font-bold text-[#0f172a] tabular-nums leading-snug pt-0.5">P50: ${mc.p50Label || fmtIsoHuman(mc.p50ISO) || '—'}</div>
-            <div class="font-bold text-[#0f172a] tabular-nums leading-snug">${mc.probByDeadlinePct || 0}% by ${dlShort}</div>
-            <div class="text-[10px] text-[#475569]">P80 conservative: ${mc.p80Label || fmtIsoHuman(mc.p80ISO) || '—'}</div>
+            <div class="font-bold text-[#0f172a] tabular-nums leading-snug pt-0.5">All done: ${mc.p50Label || fmtIsoHuman(mc.p50ISO) || '—'}</div>
+            <div class="font-bold text-[#0f172a] tabular-nums leading-snug">${mc.probByDeadlinePct || 0}% on goal</div>
+            <div class="text-[10px] text-[#475569]">Lectures: ${mc.lecP50Label || '—'}</div>
           </div>
           <div onclick="showStatTip('whatif')" class="glass-sub cursor-pointer rounded-xl p-2.5 space-y-0.5">
             <div class="text-[10px] font-bold uppercase tracking-wide text-[#556070] whitespace-nowrap">What-If Levers\u00a0<span class="normal-case">ⓘ</span></div>
@@ -6173,10 +6208,15 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       const lm = appState.liveMatch;
       const ov = appState.overall;
       const need = Math.max(0, lm.target - lm.runs);
+      // v12.8.6: once the planned overs for this chapter are used up you are simply behind plan:
+      // no RRR (it would explode, e.g. 44.0) and the bar shows how much of the chase is done.
+      const pastOvers = need > 0 && lm.oversDec >= lm.totalOversDec - 0.01;
       const oversLeft = Math.max(0.5, lm.totalOversDec - lm.oversDec);
       const rrr = (need / oversLeft).toFixed(1);
       const crr = lm.oversDec > 0 ? (lm.runs / lm.oversDec).toFixed(1) : '0.0';
-      const indPct = need === 0 ? 100 : Math.min(95, Math.max(15, Math.round(50 + (parseFloat(crr) - parseFloat(rrr)) * 16 + (10 - lm.wickets) * 1.8)));
+      const chasePct = lm.target > 0 ? Math.min(99, Math.max(1, Math.round((lm.runs / lm.target) * 100))) : 50;
+      const indPct = need === 0 ? 100 : (pastOvers ? chasePct : Math.min(95, Math.max(15, Math.round(50 + (parseFloat(crr) - parseFloat(rrr)) * 16 + (10 - lm.wickets) * 1.8))));
+      const rrrTxt = pastOvers ? 'Behind plan' : `RRR ${rrr}`;
 
       // Fox Scorebar
       document.getElementById('liveScoreText').textContent = `${lm.runs}-${lm.wickets}`;
@@ -6195,8 +6235,8 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       const oppLbl = document.getElementById('liveWinOppLabel');
       const indBar = document.getElementById('liveWinIndBar');
       const oppBar = document.getElementById('liveWinOppBar');
-      if (indLbl) indLbl.textContent = `IND ${indPct}%`;
-      if (oppLbl) oppLbl.textContent = `${lm.code} ${oppPct}%`;
+      if (indLbl) indLbl.textContent = pastOvers ? `Chased ${indPct}%` : `IND ${indPct}%`;
+      if (oppLbl) oppLbl.textContent = pastOvers ? 'Behind plan' : `${lm.code} ${oppPct}%`;
       if (indBar) indBar.style.width = `${indPct}%`;
       if (oppBar) oppBar.style.width = `${oppPct}%`;
 
@@ -6207,10 +6247,10 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       }).join('');
 
       const heroRatesEl = document.getElementById('liveHeroRatesText');
-      if (heroRatesEl) heroRatesEl.textContent = `Match CRR ${crr} · RRR ${rrr}`;
+      if (heroRatesEl) heroRatesEl.textContent = `Match CRR ${crr} · ${rrrTxt}`;
       renderLiveTodaySection();
       const scRatesEl = document.getElementById('scorecardRatesBadge');
-      if (scRatesEl) scRatesEl.textContent = `CRR ${crr} · RRR ${rrr}`;
+      if (scRatesEl) scRatesEl.textContent = `CRR ${crr} · ${rrrTxt}`;
 
       // Scorecard
       document.getElementById('fullScorecardBody').innerHTML = lm.innings.map(r => {
@@ -6323,7 +6363,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       pgEl.textContent = pg >= 0 ? `+${pg.toFixed(1)}h/d cushion` : `(${Math.abs(pg).toFixed(1)}h/d) gap`;
       pgEl.className = pg >= 0 ? 'font-broadcast text-sm font-semibold text-emerald-800 tabular-nums mt-0.5' : 'font-broadcast text-sm font-semibold text-rose-700 tabular-nums mt-0.5';
       const paceTitleTextEl = document.getElementById('statPaceTitleText');
-      if (paceTitleTextEl) paceTitleTextEl.textContent = `PACE VS ${fmtIsoHuman(getDeadlineISO()) || 'CUTOFF'}`;
+      if (paceTitleTextEl) paceTitleTextEl.textContent = 'PACE VS GOAL';
       document.getElementById('statPaceSub').textContent = `7d avg ${Number(st.recent7Avg || 0).toFixed(1)}h vs ${Number(st.reqPacePerDay || 0).toFixed(1)}h req`;
 
       // Dual This Week (Lectures + Revision)
@@ -6356,8 +6396,9 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         const lecH = d.hrs || 0, revH = d.revHrs || 0, totH = Math.round((lecH + revH) * 10) / 10;
         const hPct = Math.max(0, Math.min(100, ((lecH / maxH) * 100)));
         const rPct = Math.max(0, Math.min(100 - hPct, ((revH / maxH) * 100)));
-        const tPct = Math.max(0, Math.min(100, Math.round(((d.target || 4.25) / maxH) * 100)));
-        const hit = (d.target || 4.25) > 0 ? (lecH / (d.target || 4.25)) >= 0.9 : true;
+        const tDef = getPlanConfig().wdLec || 4;
+        const tPct = Math.max(0, Math.min(100, Math.round(((d.target || tDef) / maxH) * 100)));
+        const hit = (d.target || tDef) > 0 ? (lecH / (d.target || tDef)) >= 0.9 : true;
         const barCls = d.isToday ? 'glass-bar-blue' : (hit ? 'glass-bar-green' : 'bg-gradient-to-t from-rose-500/80 to-rose-300/90');
         return `
           <div class="flex flex-col items-center justify-end h-full gap-1">
@@ -6372,15 +6413,31 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         `;
       }).join('') : '<div class="col-span-7 text-center text-[11px] text-[#556070] self-center">Log days to see 7-day trend</div>';
 
-      // 3-Scenario Finish using per-day-type rates (excl. today)
-      const remMainH = Math.max(0, (ov.mainSyllabusHrs || (appState && appState.config && appState.config.defaultMainSyllabusHrs || 246)) - (ov.watchedHrs || 0));
+      // v12.8.6 Goal strip: lectures/day to the Hard deadline, revision/day to the Revision deadline,
+      // and what each weekend day must carry if weekdays run at plan hours (e.g. 5h).
+      const gl = st.goal || null;
+      const setTxt_ = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+      if (gl) {
+        const lecDl = fmtIsoDayMon(gl.lecDeadlineISO), revDl = fmtIsoDayMon(gl.revDeadlineISO);
+        setTxt_('goalHdrSub', (revDl && revDl !== lecDl) ? `${lecDl} + ${revDl}` : lecDl);
+        setTxt_('goalLecPace', gl.lecPerDay == null ? 'Past' : `${Number(gl.lecPerDay || 0).toFixed(1)}h/day`);
+        setTxt_('goalLecSub', `${Math.round(gl.lecLeftHrs || 0)}h by ${lecDl}`);
+        setTxt_('goalRevPace', gl.revPerDay == null ? 'Past' : `${Number(gl.revPerDay || 0).toFixed(1)}h/day`);
+        setTxt_('goalRevSub', `${Math.round(gl.revLeftHrs || 0)}h by ${revDl}`);
+        setTxt_('goalWkndNeed', gl.weekendNeedHrs == null ? '—' : `${Number(gl.weekendNeedHrs).toFixed(1)}h/day`);
+        setTxt_('goalWkndSub', `Weekdays ${Number(gl.wdTargetHrs || 0).toFixed(gl.wdTargetHrs % 1 ? 1 : 0)}h`);
+      }
+      // 3-Scenario Finish of everything (lectures + revision) using per-day-type rates (excl. today)
+      const totSt = st.tot || {};
+      const remMainH = gl ? Number(gl.totalLeftHrs || 0) : Math.max(0, (ov.mainSyllabusHrs || 246) - (ov.watchedHrs || 0));
       const pcLive = getPlanConfig();
-      const wdMed = st.weekday.n ? st.weekday.median : pcLive.wdLec;
-      const satMed = st.sat.n ? st.sat.median : pcLive.satLec;
-      const sunMed = st.sun.n ? st.sun.median : pcLive.sunLec;
-      const wdP25 = st.weekday.n ? (st.weekday.q1 || st.weekday.min || 2.5) : 3.0;
-      const satP25 = st.sat.n ? (st.sat.q1 || st.sat.min || 3.0) : 3.5;
-      const sunP25 = st.sun.n ? (st.sun.q1 || st.sun.min || 2.0) : 2.5;
+      const wdT = totSt.weekday || {}, satT = totSt.sat || {}, sunT = totSt.sun || {};
+      const wdMed = wdT.n ? wdT.median : (pcLive.wdLec + pcLive.wdRev);
+      const satMed = satT.n ? satT.median : (pcLive.satLec + pcLive.satRev);
+      const sunMed = sunT.n ? sunT.median : (pcLive.sunLec + pcLive.sunRev);
+      const wdP25 = wdT.n ? (wdT.q1 || wdT.min || 2.5) : 3.0;
+      const satP25 = satT.n ? (satT.q1 || satT.min || 3.0) : 3.5;
+      const sunP25 = sunT.n ? (sunT.q1 || sunT.min || 2.0) : 2.5;
       const p7 = Math.max(0.5, st.recent7Avg || st.overall.avg || 4.0);
       const d7Fin = simulateCalendarFinish(remMainH, p7, p7, p7, true);
       const dMedFin = simulateCalendarFinish(remMainH, Math.max(0.5, wdMed), Math.max(0.5, satMed), Math.max(0.5, sunMed), true);
@@ -6397,7 +6454,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       const db = Number(st.daysBehind || 0);
       const dbPill = document.getElementById('statDaysBehindPill');
       if (dbPill) {
-        dbPill.textContent = db > 0.05 ? `${db.toFixed(1)}d BEHIND` : 'ON SCHEDULE ✓';
+        dbPill.textContent = db > 0.05 ? `${db.toFixed(1)}d BEHIND PLAN` : 'ON PLAN ✓';
         dbPill.className = db > 0.05
           ? 'rounded-full bg-rose-100/85 border border-rose-300 px-2.5 py-0.5 font-broadcast text-[10px] font-semibold tracking-wider text-rose-700 tabular-nums'
           : 'rounded-full bg-emerald-100/85 border border-emerald-300 px-2.5 py-0.5 font-broadcast text-[10px] font-semibold tracking-wider text-emerald-800 tabular-nums';
@@ -6485,7 +6542,8 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       renderGuideTab();
 
       // Standing overview (Combined = Lectures + Revision at 1h per 3h rule)
-      const totalLecH = Math.ceil(ov.totalVideoHrs);
+      // v12.8.6: main syllabus only (Theory + AI Qs are not part of the goal)
+      const totalLecH = Math.round(ov.mainSyllabusHrs || (appState && appState.config && appState.config.defaultMainSyllabusHrs || 246));
       const totalRevH = Math.round((ov.mainSyllabusHrs || (appState && appState.config && appState.config.defaultMainSyllabusHrs || 246)) / 3);
       const doneLecH = Math.round(ov.watchedHrs);
       const doneRevH = Math.round((ov.revisedLectureHrs || 0) / 3);
@@ -7899,7 +7957,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           if (slSub) {
             const parts = [];
             if (td.sleep7dAvgMin !== null) parts.push(`7d ${fmtLifeMins(td.sleep7dAvgMin)}`);
-            if (v11s.sleepDebt7dHrs != null) parts.push(`Debt ${v11s.sleepDebt7dHrs}h`);
+            if (v11s.sleepDebt7dHrs != null) parts.push(`Debt ${v11s.sleepDebt7dHrs}h (${v11s.sleepNightsLogged || 0}/7 nights)`);
             slSub.textContent = parts.length ? parts.join(' · ') : 'No sleep log';
           }
           const wkVal = document.getElementById('sigWakeVal');
@@ -7927,7 +7985,8 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
             crVal.textContent = `${crP}%`;
             crVal.className = crP >= 50 ? 'font-broadcast text-sm font-semibold text-rose-700 tabular-nums mt-0.5' : (crP >= 30 ? 'font-broadcast text-sm font-semibold text-amber-800 tabular-nums mt-0.5' : 'font-broadcast text-sm font-semibold text-emerald-800 tabular-nums mt-0.5');
           }
-          if (crSub) crSub.textContent = v11s.isTodaySunday ? 'Sunday regime' : 'Weekday regime';
+          const crF = v11s.crashFactors || {};
+          if (crSub) crSub.textContent = (crF.shortSleep && crF.lowHrv) ? 'Short sleep + low HRV' : (crF.shortSleep ? 'Short sleep' : (crF.lowHrv ? 'Low HRV' : (v11s.isTodaySunday ? 'Sunday regime' : 'Weekday regime')));
           if (crCard) crCard.classList.toggle('drift-warn-card', Boolean((v11s.crashRiskPct || 0) >= 35));
 
           const bedCard = document.getElementById('sigBedCard');
@@ -7960,11 +8019,15 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           const lbSub = document.getElementById('sigLibSub');
           if (lbVal) lbVal.textContent = td.libraryArrivalTime || '—';
           if (lbSub) {
+            // v12.8.6: an arrival from an earlier day says which day it was
+            const lbOld = td.libraryArrivalTime && td.libraryArrivalDate && appState && td.libraryArrivalDate !== appState.todayISO;
+            const lbDay = lbOld ? fmtIsoDayMon(td.libraryArrivalDate) : '';
             if (td.libraryArrivalDeltaMin !== null) {
               const d = td.libraryArrivalDeltaMin;
-              lbSub.textContent = d === 0 ? 'On time' : (d > 0 ? `+${d}m late` : `${Math.abs(d)}m early`);
+              const st0 = d === 0 ? 'On time' : (d > 0 ? `+${d}m late` : `${Math.abs(d)}m early`);
+              lbSub.textContent = lbOld ? `${lbDay} · ${st0.charAt(0).toLowerCase()}${st0.slice(1)}` : st0;
             } else {
-              lbSub.textContent = 'Arrival';
+              lbSub.textContent = lbOld ? lbDay : 'Arrival';
             }
           }
         } else {
@@ -8480,6 +8543,35 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
 
     function getTestDatesSet() { return new Set((appState && appState.testDates && appState.testDates.length) ? appState.testDates : ['', '', '']); }
 
+    // v12.8.6: lectures take the lecture hours until the main syllabus is done; revision hours go to revision;
+    // after the last lecture every hour is revision. Today counts with whatever is left of its plan.
+    function simulateGoalFinish_(lecLeft, revLeft, r, todayLecDone, todayRevDone) {
+      const start = new Date(appState.todayISO + 'T00:00:00');
+      const offSet = getOffDatesSet(), testSet = getTestDatesSet();
+      let lr = lecLeft, rr = revLeft, lecDate = lr <= 0.01 ? new Date(start.getTime()) : null;
+      const cur = new Date(start.getTime());
+      for (let i = 0; i < 400; i++) {
+        const iso = toIsoLocal(cur);
+        if (!offSet.has(iso) && !(i === 0 && appState.todayDone)) {
+          const dow = cur.getDay();
+          let l = dow === 6 ? r.satL : (dow === 0 ? r.sunL : r.wdL);
+          let v = dow === 6 ? r.satR : (dow === 0 ? r.sunR : r.wdR);
+          if (testSet.has(iso)) l = Math.max(0, l - 3);
+          if (i === 0) { l = Math.max(0, l - (todayLecDone || 0)); v = Math.max(0, v - (todayRevDone || 0)); }
+          if (lr > 0.01) {
+            const use = Math.min(l, lr);
+            lr -= use; rr -= v + (l - use);
+            if (lr <= 0.01) lecDate = new Date(cur.getTime());
+          } else {
+            rr -= l + v;
+          }
+          if (lr <= 0.01 && rr <= 0.01) return { lecDate: lecDate, allDate: new Date(cur.getTime()) };
+        }
+        cur.setDate(cur.getDate() + 1);
+      }
+      return { lecDate: lecDate, allDate: null };
+    }
+
     function simulateCalendarFinish(hoursLeft, wdH, satH, sunH, deductTests) {
       if (hoursLeft <= 0.01) return new Date(appState.todayISO + 'T00:00:00');
       if (wdH + satH + sunH <= 0.01) return null;
@@ -8514,35 +8606,33 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       document.getElementById('schSunTot').textContent = fmtHM(sunL + sunR);
 
       const ov = appState.overall;
+      const gl = (appState.studyStats && appState.studyStats.goal) || {};
       const todayLecDoneH = (appState.todayWatchedMins || 0) / 60;
       const todayRevDoneH = (appState.todayRevDoneMins || 0) / 60;
-      const mainDate = simulateCalendarFinish(Math.max(0, ov.mainSyllabusHrs - ov.watchedHrs), wdL, satL, sunL, true, todayLecDoneH);
-      const fullDate = simulateCalendarFinish(Math.max(0, ov.totalVideoHrs - ov.watchedHrs), wdL, satL, sunL, true, todayLecDoneH);
-      const revLeft31 = Math.max(0, ((ov.mainSyllabusHrs || (appState && appState.config && appState.config.defaultMainSyllabusHrs || 246)) / 3) - ((ov.revisedLectureHrs || 0) / 3));
-      const revDate = simulateCalendarFinish(revLeft31, wdR, satR, sunR, false, todayRevDoneH);
-
-      const mainSymH = ov.mainSyllabusHrs || (appState && appState.config && appState.config.defaultMainSyllabusHrs || 246);
-      const fullSymH = ov.totalVideoHrs || (appState && appState.config && appState.config.defaultTotalVideoHrs || 260);
+      // v12.8.6: one finish line: main syllabus (no Theory + AI Qs) and its 3:1 revision, lectures first
+      const lecLeftH = gl.lecLeftHrs != null ? Number(gl.lecLeftHrs) : Math.max(0, (ov.mainSyllabusHrs || 246) - (ov.watchedHrs || 0));
+      const revLeftH = gl.revLeftHrs != null ? Number(gl.revLeftHrs) : Math.max(0, ((ov.mainSyllabusHrs || 246) - (ov.revisedLectureHrs || 0)) / 3);
+      const fin = simulateGoalFinish_(lecLeftH, revLeftH, { wdL, wdR, satL, satR, sunL, sunR }, todayLecDoneH, todayRevDoneH);
+      const mainDate = fin.lecDate, revDate = fin.allDate;
+      const lecDlH = fmtIsoDayMon(getDeadlineISO()), revDlH = fmtIsoDayMon(getRevDeadlineISO());
       const simMainEl = document.getElementById('simMainHrs');
-      if (simMainEl) simMainEl.textContent = `${Math.round(mainSymH)}h`;
-      const simFullEl = document.getElementById('simFullHrs');
-      if (simFullEl) simFullEl.textContent = `${Math.ceil(fullSymH)}h`;
+      if (simMainEl) simMainEl.textContent = `${Math.round(lecLeftH)}h · goal ${lecDlH}`;
       const simRevEl = document.getElementById('simRevHrs');
-      if (simRevEl) simRevEl.textContent = `${Math.round(mainSymH / 3)}h`;
+      if (simRevEl) simRevEl.textContent = `${Math.round(revLeftH)}h · goal ${revDlH}`;
 
       document.getElementById('simFinishDate').textContent = mainDate ? fmtShortCal(mainDate) : '—';
-      document.getElementById('simFullFinishDate').textContent = fullDate ? fmtShortCal(fullDate) : '—';
       document.getElementById('simRevFinishDate').textContent = revDate ? fmtShortCal(revDate) : '—';
       document.getElementById('simWeeklyHrs').textContent = `${Math.round(5 * (wdL + wdR) + satL + satR + sunL + sunR)}h`;
 
       const badge = document.getElementById('simDeltaBadge');
-      if (!mainDate) {
+      if (!mainDate || !revDate) {
         badge.textContent = 'SET HOURS';
         badge.className = 'rounded-full px-2.5 py-0.5 font-broadcast text-[11px] font-semibold tracking-wider bg-slate-700 text-slate-200';
       } else {
-        const diffDays = Math.round(((fullDate || mainDate) - new Date(getDeadlineISO() + 'T00:00:00')) / 86400000);
-        const dlHuman = fmtIsoHuman(getDeadlineISO()) || 'cutoff';
-        badge.textContent = diffDays > 0 ? `FULL · ${diffDays}d LATE` : (diffDays < 0 ? `FULL · ${Math.abs(diffDays)}d EARLY` : `FULL · HITS ${dlHuman}`);
+        const lateLec = Math.round((mainDate - new Date(getDeadlineISO() + 'T00:00:00')) / 86400000);
+        const lateRev = Math.round((revDate - new Date(getRevDeadlineISO() + 'T00:00:00')) / 86400000);
+        const diffDays = Math.max(lateLec, lateRev);
+        badge.textContent = diffDays > 0 ? `GOAL · ${diffDays}d LATE` : (diffDays < 0 ? `GOAL · ${Math.abs(diffDays)}d EARLY` : 'GOAL · ON TIME');
         badge.className = diffDays > 0
           ? 'rounded-full px-2.5 py-0.5 font-broadcast text-[11px] font-semibold tracking-wider bg-red-500/20 text-red-300 border border-red-500/40'
           : 'rounded-full px-2.5 py-0.5 font-broadcast text-[11px] font-semibold tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
@@ -8581,7 +8671,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       let taken = 0, lastD = new Date(cur.getTime());
       for (let i = 0; i < 120 && taken < days; i++) {
         const iso = toIsoLocal(cur);
-        if (iso > getDeadlineISO()) break;
+        if (iso > getRevDeadlineISO()) break;
         if (!offSet.has(iso)) { taken++; lastD = new Date(cur.getTime()); }
         cur.setDate(cur.getDate() + 1);
       }
@@ -8592,7 +8682,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
 
     function onNrrDateChanged() {
       if (!appState) return;
-      const dl = getDeadlineISO();
+      const dl = getRevDeadlineISO(); // v12.8.6: revision can be planned up to the Revision deadline
       let dateStr = document.getElementById('nrrDateInput')?.value || dl;
       if (dateStr > dl) { dateStr = dl; document.getElementById('nrrDateInput').value = dl; }
       const offSet = getOffDatesSet();
@@ -8613,7 +8703,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       if (!appState) return;
       const ov = appState.overall;
       const targetPct = Math.min(100, Math.max(1, parseFloat(document.getElementById('nrrPctInput').value) || 100));
-      const dl = getDeadlineISO();
+      const dl = getRevDeadlineISO();
       let dateStr = document.getElementById('nrrDateInput').value || dl;
       if (dateStr > dl) { dateStr = dl; document.getElementById('nrrDateInput').value = dl; }
       const start = getTomorrowDate();
@@ -8650,7 +8740,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       const baseLecCap = Math.max(0.1, cntWd * wWdL + cntSat * wSatL + cntSun * wSunL - testSunsInRange * 3);
       const baseRevCap = Math.max(0.1, cntWd * wWdR + cntSat * wSatR + cntSun * wSunR);
 
-      const targetLecHrs = (targetPct / 100) * ov.totalVideoHrs;
+      const targetLecHrs = (targetPct / 100) * (ov.mainSyllabusHrs || (appState && appState.config && appState.config.defaultMainSyllabusHrs || 246));
       const lecHrsNeeded = nrrMode === 'revision' ? 0 : Math.max(0, targetLecHrs - ov.watchedHrs);
       const totalRev31Hrs = (ov.mainSyllabusHrs || (appState && appState.config && appState.config.defaultMainSyllabusHrs || 246)) / 3;
       const targetRevHrs = (targetPct / 100) * totalRev31Hrs;

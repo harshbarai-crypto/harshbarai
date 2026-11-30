@@ -223,7 +223,7 @@
         <div id="paceGuardrailStrip" class="glass-sub rounded-xl px-3 py-2 space-y-1">
           <div class="flex items-center justify-between gap-2">
             <button type="button" onclick="showGuardrailInfo()" class="inline-flex items-center gap-1 min-w-0 text-left cursor-pointer">
-              <span id="clockCutoffLabel" class="font-broadcast text-[11px] font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Pace Check · 10:30 PM</span>
+              <span id="clockCutoffLabel" class="font-broadcast text-[11px] font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Pace Check · 10:05 PM</span>
               <span class="text-[11px] text-[#1d4ed8] leading-none">ⓘ</span>
             </button>
             <span id="clockNowLabel" class="hidden">—</span>
@@ -364,7 +364,7 @@
               <div id="sigSleepSub" class="text-[9px] text-[#556070] tabular-nums">7d avg —</div>
             </div>
             <div id="sigWakeCard" class="glass-sub rounded-xl px-2 py-2">
-              <div id="sigWakeLbl" class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Wake (≤5:30 AM)</div>
+              <div id="sigWakeLbl" class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Wake (≤4:20 AM)</div>
               <div id="sigWakeVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
               <div id="sigWakeSub" class="text-[9px] text-[#556070] tabular-nums">Cliff guardrail</div>
             </div>
@@ -448,11 +448,32 @@
 
       <!-- SUB-TAB 2: STATS (DEEP DIAGNOSTICS) -->
       <div id="card-panel-stats" class="hidden space-y-3">
-        <!-- 3-Scenario Finish (Real Per-Day-Type Rates) -->
+        <!-- v12.8.6: Goal (lectures by Hard deadline + revision by Revision deadline) + 3-Scenario Finish of everything -->
         <div class="fox-bar p-3.5 space-y-2">
           <div class="flex items-center justify-between gap-2">
+            <span class="font-broadcast text-xs font-semibold uppercase tracking-widest text-sky-400">Goal</span>
+            <span id="goalHdrSub" class="text-[10px] font-medium text-slate-200 tabular-nums">—</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="fox-inset rounded-xl p-2">
+              <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">Lectures</div>
+              <div id="goalLecPace" class="font-broadcast text-lg font-semibold text-white tabular-nums mt-0.5">—</div>
+              <div id="goalLecSub" class="text-[10px] text-sky-200 tabular-nums">—</div>
+            </div>
+            <div class="fox-inset rounded-xl p-2">
+              <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">Revision</div>
+              <div id="goalRevPace" class="font-broadcast text-lg font-semibold text-amber-200 tabular-nums mt-0.5">—</div>
+              <div id="goalRevSub" class="text-[10px] text-slate-200 tabular-nums">—</div>
+            </div>
+            <div class="fox-inset rounded-xl p-2">
+              <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">Weekends</div>
+              <div id="goalWkndNeed" class="font-broadcast text-lg font-semibold text-emerald-300 tabular-nums mt-0.5">—</div>
+              <div id="goalWkndSub" class="text-[10px] text-slate-200 tabular-nums">—</div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-1">
             <span class="font-broadcast text-xs font-semibold uppercase tracking-widest text-sky-400">3-Scenario Finish</span>
-            <span class="text-[10px] font-medium text-slate-200">Real pace · excl. today</span>
+            <span class="text-[10px] font-medium text-slate-200">Everything · real pace</span>
           </div>
           <div class="grid grid-cols-3 gap-2 text-center">
             <div class="fox-inset rounded-xl p-2">
@@ -1006,25 +1027,20 @@
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="font-broadcast text-xs font-medium uppercase tracking-widest text-slate-200">Projected Finish</div>
-                <div class="text-[10px] text-slate-200 mt-0.5">If you hit the plan from tomorrow</div>
+                <div class="text-[10px] text-slate-200 mt-0.5">If you hit the plan from now</div>
               </div>
               <span id="simDeltaBadge" class="rounded-full px-2.5 py-0.5 font-broadcast text-[11px] font-semibold tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0">ON TARGET</span>
             </div>
-            <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="grid grid-cols-2 gap-2 text-center">
               <div class="fox-inset rounded-xl p-2">
-                <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">Main</div>
+                <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">Lectures</div>
                 <div id="simFinishDate" class="font-broadcast text-base font-semibold text-white tabular-nums mt-0.5">—</div>
-                <div id="simMainHrs" class="text-[10px] text-sky-200 tabular-nums">246h</div>
-              </div>
-              <div class="fox-inset rounded-xl p-2">
-                <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">Full</div>
-                <div id="simFullFinishDate" class="font-broadcast text-base font-semibold text-sky-300 tabular-nums mt-0.5">—</div>
-                <div id="simFullHrs" class="text-[10px] text-slate-200 tabular-nums">260h</div>
+                <div id="simMainHrs" class="text-[10px] text-sky-200 tabular-nums">—</div>
               </div>
               <div class="fox-inset rounded-xl p-2">
                 <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">Revision</div>
                 <div id="simRevFinishDate" class="font-broadcast text-base font-semibold text-amber-300 tabular-nums mt-0.5">—</div>
-                <div id="simRevHrs" class="text-[10px] text-slate-200 tabular-nums">82h</div>
+                <div id="simRevHrs" class="text-[10px] text-slate-200 tabular-nums">—</div>
               </div>
             </div>
           </div>
@@ -1044,7 +1060,7 @@
                   <td class="py-2 pl-3 font-medium text-[#0f172a] whitespace-nowrap">Mon–Fri</td>
                   <td class="py-1.5 px-0.5 text-center"><div class="inline-flex items-center rounded-full border border-white/85 bg-white/80 shadow-sm px-1 py-0.5">
                     <button type="button" onclick="stepSch('schWdLec', -0.2)" class="flex h-5 w-5 items-center justify-center rounded-full text-xs font-semibold text-[#475569] hover:bg-white/80">−</button>
-                    <input id="schWdLec" aria-label="Weekday lecture hours" type="number" min="0" max="14" step="0.05" value="4.25" oninput="onScheduleEdited()" class="w-9 bg-transparent text-center text-xs font-semibold text-[#0b1526] tabular-nums focus:outline-none" inputmode="decimal" onfocus="this.select()" />
+                    <input id="schWdLec" aria-label="Weekday lecture hours" type="number" min="0" max="14" step="0.05" value="4" oninput="onScheduleEdited()" class="w-9 bg-transparent text-center text-xs font-semibold text-[#0b1526] tabular-nums focus:outline-none" inputmode="decimal" onfocus="this.select()" />
                     <button type="button" onclick="stepSch('schWdLec', 0.2)" class="flex h-5 w-5 items-center justify-center rounded-full text-xs font-semibold text-[#1d4ed8] hover:bg-white/80">+</button>
                   </div></td>
                   <td class="py-1.5 px-0.5 text-center"><div class="inline-flex items-center rounded-full border border-white/85 bg-white/80 shadow-sm px-1 py-0.5">
