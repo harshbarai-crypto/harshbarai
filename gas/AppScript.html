@@ -138,6 +138,7 @@
       const want = !!minimized;
       dockAnims_.forEach(a => { try { a.cancel(); } catch (e) {} });
       dockAnims_ = [];
+      if (typeof wrap._dockCleanup === 'function') { wrap._dockCleanup(); wrap._dockCleanup = undefined; }
       wrap._dockTarget = undefined;
       if (wrap.classList.contains('dock-minimized') === want) return;
       const pill = document.getElementById('mainTabPill');
@@ -149,10 +150,12 @@
       const icon = btn ? btn.querySelector('.dock-ico') : null;
       const fadeEls = [document.getElementById('dockSlider')].concat(Array.from(pill.querySelectorAll('.dock-lbl'))).filter(Boolean);
       const measure = () => ({
+        wrap: wrap.getBoundingClientRect(),
         pill: pill.getBoundingClientRect(),
         btn: btn ? btn.getBoundingClientRect() : null,
         icon: icon ? icon.getBoundingClientRect() : null,
-        sub: sub ? sub.getBoundingClientRect() : null
+        sub: sub ? sub.getBoundingClientRect() : null,
+        pillCs: (() => { const cs = getComputedStyle(pill); return { border: cs.borderTopWidth + ' solid ' + cs.borderTopColor, shadow: cs.boxShadow }; })()
       });
       wrap.classList.remove('dock-minimized'); const F = measure();
       wrap.classList.add('dock-minimized'); const M = measure();
@@ -165,11 +168,13 @@
       const dx = (M.pill.left + r) - (F.pill.left + cx);
       const dy = (M.pill.top + M.pill.height / 2) - (F.pill.top + cy);
       const ins = (v) => Math.max(0, v).toFixed(1) + 'px';
-      const clipFull = 'inset(0px 0px 0px 0px round 9999px)';
+      // v12.7.9: the full pose leaves room outside the bar so its shadow and thin edge stay visible (no pop at the start/end)
+      const clipFull = 'inset(-24px -24px -24px -24px round 9999px)';
       const clipCircle = 'inset(' + ins(cy - r) + ' ' + ins(F.pill.width - cx - r) + ' ' + ins(F.pill.height - cy - r) + ' ' + ins(cx - r) + ' round ' + r.toFixed(1) + 'px)';
       const fullPose = { transform: 'translate3d(0px, 0px, 0px)', clipPath: clipFull, webkitClipPath: clipFull };
       const circlePose = { transform: 'translate3d(' + dx.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px, 0px)', clipPath: clipCircle, webkitClipPath: clipCircle };
-      const timing = { duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' };
+      // v12.7.9: a little longer with an iOS sheet curve, so it glides instead of snapping
+      const timing = { duration: 420, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'both' };
       const seq = (a, b) => want ? [a, b] : [b, a];
 
       const anims = [pill.animate(seq(fullPose, circlePose), timing)];
@@ -180,18 +185,40 @@
         const k = M.icon.width / Math.max(1, F.icon.width);
         anims.push(icon.animate(seq({ transform: 'translate3d(0px, 0px, 0px) scale(1)' }, { transform: 'translate3d(' + ix.toFixed(1) + 'px, ' + iy.toFixed(1) + 'px, 0px) scale(' + k.toFixed(3) + ')' }), timing));
       }
+      const tmp = [];
       if (sub && F.sub && M.sub && F.sub.width && M.sub.width) {
-        const sx = M.sub.width / F.sub.width;
-        const sy = M.sub.height / Math.max(1, F.sub.height);
-        const subMin = { transformOrigin: '0 0', transform: 'translate3d(' + (M.sub.left - F.sub.left).toFixed(1) + 'px, ' + (M.sub.top - F.sub.top).toFixed(1) + 'px, 0px) scale(' + sx.toFixed(3) + ', ' + sy.toFixed(3) + ')' };
-        const subFull = { transformOrigin: '0 0', transform: 'translate3d(0px, 0px, 0px) scale(1, 1)' };
-        anims.push(sub.animate(seq(subFull, subMin), timing));
+        // v12.7.9: move the Form|Stats row as a real box (left / bottom / width), never scaled, so its text and corners don't squash
+        // and its last frame is exactly where the real layout puts it (no jump when the animation ends).
+        const box = (R) => ({ left: (R.sub.left - R.wrap.left).toFixed(1) + 'px', bottom: (R.wrap.bottom - R.sub.bottom).toFixed(1) + 'px', width: R.sub.width.toFixed(1) + 'px', height: R.sub.height.toFixed(1) + 'px' });
+        sub.style.setProperty('position', 'absolute', 'important');
+        sub.style.setProperty('margin', '0', 'important');
+        sub.style.setProperty('max-width', 'none', 'important');
+        tmp.push(() => { ['position', 'margin', 'max-width'].forEach(k => sub.style.removeProperty(k)); });
+        anims.push(sub.animate(seq(box(F), box(M)), timing));
       }
+      if (F.btn && M.pill.width) {
+        // v12.7.9: the circle's thin edge and shadow fade in with it instead of popping in on the last frame
+        const ring = document.createElement('div');
+        ring.setAttribute('aria-hidden', 'true');
+        ring.style.cssText = 'position:absolute;pointer-events:none;border-radius:9999px;box-sizing:border-box;z-index:3;' +
+          'left:' + (M.pill.left - M.wrap.left).toFixed(1) + 'px;bottom:' + (M.wrap.bottom - M.pill.bottom).toFixed(1) + 'px;' +
+          'width:' + M.pill.width.toFixed(1) + 'px;height:' + M.pill.height.toFixed(1) + 'px;border:' + M.pillCs.border + ';box-shadow:' + M.pillCs.shadow + ';';
+        wrap.appendChild(ring);
+        tmp.push(() => { ring.remove(); });
+        const away = 'translate3d(' + (-dx).toFixed(1) + 'px, ' + (-dy).toFixed(1) + 'px, 0px)', home = 'translate3d(0px, 0px, 0px)';
+        const ringIn = [{ transform: away, opacity: 0, offset: 0 }, { opacity: 0, offset: 0.55 }, { transform: home, opacity: 1, offset: 1 }];
+        const ringOut = [{ transform: home, opacity: 1, offset: 0 }, { opacity: 0, offset: 0.45 }, { transform: away, opacity: 0, offset: 1 }];
+        anims.push(ring.animate(want ? ringIn : ringOut, timing));
+      }
+      const cleanup = () => { tmp.forEach(fn => { try { fn(); } catch (e) {} }); };
+      wrap._dockCleanup = cleanup;
       dockAnims_ = anims;
       wrap._dockTarget = want;
       anims[0].onfinish = () => {
         if (dockAnims_ !== anims) return;
         wrap.classList.toggle('dock-minimized', want);
+        cleanup();
+        wrap._dockCleanup = undefined;
         anims.forEach(a => { try { a.cancel(); } catch (e) {} });
         dockAnims_ = [];
         wrap._dockTarget = undefined;

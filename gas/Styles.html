@@ -2494,8 +2494,8 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
     .ios-sub-pill {
       /* v12.7.7: more solid so labels stay readable over charts and text (was 0.34/0.20, 10px blur, 180% colour boost) */
       background: linear-gradient(180deg, rgba(255, 255, 255, 0.80) 0%, rgba(255, 255, 255, 0.70) 100%) !important;
-      -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
-      backdrop-filter: blur(20px) saturate(150%) !important;
+      -webkit-backdrop-filter: blur(16px) saturate(150%) !important;
+      backdrop-filter: blur(16px) saturate(150%) !important;
       border: 1px solid rgba(255, 255, 255, 0.70) !important;
       box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
     }
@@ -2764,11 +2764,24 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         transform: scale(0.96);
       }
     }
+    /* v12.7.9: Coach's Read lines use the full card width (Safari's "pretty" wrapping left a big gap on the right),
+       and the big card and the small cards line up on the same left/right edge */
+    .coach-hero-copy,
+    .coach-sub-copy,
+    .coach-msg,
+    .coach-why-text,
+    .paper-card p {
+      text-wrap: wrap !important;
+    }
+    .coach-hero-card,
+    .coach-sub-card {
+      padding: 12px 14px !important;
+    }
     /* dark-mode dock was still on the old 28px frost (an older rule won); match the clear light dock */
     body.dark-mode .ios-photos-pill.ios-dock,
     body.dark-mode .ios-sub-pill {
-      -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
-      backdrop-filter: blur(20px) saturate(150%) !important;
+      -webkit-backdrop-filter: blur(16px) saturate(150%) !important;
+      backdrop-filter: blur(16px) saturate(150%) !important;
     }
 
 </style>

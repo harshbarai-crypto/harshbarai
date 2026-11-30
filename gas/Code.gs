@@ -1,5 +1,5 @@
 /**
-- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.7.8)
+- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.7.9)
 - Bound to: AFM Daily Plan (1x) Google Sheet
  */
 
@@ -44,7 +44,7 @@ const PHASE_WEIGHTS = {
 };
 
 const CONFIG = {
-  VERSION: '12.7.8',
+  VERSION: '12.7.9',
   SUBJECT_ID: ACTIVE_SUBJECT.id,
   ACTIVE_PHASE: 'R1_LECTURES',
   DEADLINE_ISO: '2027-01-05',
