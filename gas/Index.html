@@ -268,33 +268,31 @@
 
       <!-- SUB-TAB 1: FORM (5-SECOND DAILY SCAN) -->
       <div id="card-panel-form" class="space-y-3">
-        <!-- Performance Index Hero (score out of 100) -->
-        <div onclick="showStatTip('perfIndex')" class="fox-bar cursor-pointer overflow-hidden">
-          <div class="p-3.5 space-y-3">
-            <div class="flex items-center justify-between gap-3">
-              <div class="min-w-0">
-                <div class="text-[10px] font-semibold uppercase tracking-widest text-sky-400">Performance Index&nbsp;<span class="normal-case">ⓘ</span></div>
-                <div id="perfTierLabel" class="text-lg font-semibold tracking-wider tracking-wider text-white mt-0.5">—</div>
-                <div id="statsDaysBadge" class="text-[11px] text-slate-300 tabular-nums mt-0.5">0 days logged</div>
-              </div>
-              <div class="relative h-16 w-16 shrink-0 flex items-center justify-center">
-                <svg aria-hidden="true" class="h-16 w-16 -rotate-90" viewBox="0 0 64 64">
-                  <defs>
-                    <linearGradient id="perfRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stop-color="#38bdf8"/>
-                      <stop offset="100%" stop-color="#34d399"/>
-                    </linearGradient>
-                  </defs>
-                  <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="5.5"/>
-                  <circle id="perfRingCircle" cx="32" cy="32" r="26" fill="none" stroke="url(#perfRingGrad)" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="163.36" style="transition: stroke-dashoffset 0.75s cubic-bezier(0.22, 1, 0.36, 1);"/>
-                </svg>
-                <div class="absolute inset-0 flex flex-col items-center justify-center leading-none">
-                  <span id="perfScoreBig" class="text-xl font-semibold text-white tabular-nums">0</span>
-                </div>
+        <!-- Performance Index (score out of 100). v12.8.3: same card, fonts and ring as Discipline Index -->
+        <div onclick="showStatTip('perfIndex')" class="paper-card cursor-pointer p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Performance Index&nbsp;<span class="normal-case">ⓘ</span></div>
+              <div id="perfTierLabel" class="text-lg font-semibold text-[#0b1526] mt-0.5">—</div>
+              <div id="statsDaysBadge" class="text-[10px] font-medium text-[#556070] tabular-nums mt-0.5">0 days logged</div>
+            </div>
+            <div class="relative h-16 w-16 shrink-0 flex items-center justify-center">
+              <svg aria-hidden="true" class="h-16 w-16 -rotate-90" viewBox="0 0 64 64">
+                <defs>
+                  <linearGradient id="perfRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#0ea5e9"/>
+                    <stop offset="100%" stop-color="#10b981"/>
+                  </linearGradient>
+                </defs>
+                <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(100,116,139,0.18)" stroke-width="5.5"/>
+                <circle id="perfRingCircle" cx="32" cy="32" r="26" fill="none" stroke="url(#perfRingGrad)" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="163.36" style="transition: stroke-dashoffset 0.75s cubic-bezier(0.22, 1, 0.36, 1);"/>
+              </svg>
+              <div class="absolute inset-0 flex items-center justify-center leading-none">
+                <span id="perfScoreBig" class="text-xl font-semibold text-[#0b1526] tabular-nums">0</span>
               </div>
             </div>
-            <div id="perfPtsStrip" class="grid grid-cols-4 gap-1.5 text-center text-[10px] tabular-nums"></div>
           </div>
+          <div id="perfPtsStrip" class="grid grid-cols-4 gap-2 text-center"></div>
         </div>
 
         <!-- Discipline Index v1 (Rolling 28 Study Days: 40*C + 35*D + 25*L) -->

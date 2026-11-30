@@ -1118,27 +1118,27 @@
         experiment: {
           title: 'Personal Experiment (Before vs After Test)',
           bullets: [
-            'Lets you test one concrete routine tweak (e.g. "Bedtime <11 PM" or "Phone away at 10 PM") over a 7–21 day window.',
-            'Automatically compares your real sheet hours & hit rate before vs after the start date using matching day types (All, Weekdays, or Weekends).',
-            'Tests each habit change against your own numbers.'
+            'What it does\nTests one routine tweak (e.g. "Bedtime <11 PM" or "Phone away at 10 PM") over a 7–21 day window.',
+            'How it compares\nYour real sheet hours & hit rate before vs after the start date, on matching day types (All, Weekdays, or Weekends).',
+            'Why it helps\nEach habit change is judged against your own numbers.'
           ],
           act: 'Run one habit tweak at a time for 14 days so you know for sure what actually moves your hours.'
         },
         coachRead: {
           title: "Coach's Read (Live Priority Advice)",
           bullets: [
-            'Combines your live sheet pace, revision aging queue, Monte Carlo deadline odds, and Apple Watch guardrails into 4–5 ranked actions.',
-            'Orders issues by priority: sleep guardrails, revision queue, time leaks, deadline pace, then bad-day floor.',
-            'Updates automatically every time you log progress or sync health data.'
+            'What it combines\nLive sheet pace, revision queue, Monte Carlo deadline odds, and Apple Watch guardrails, ranked into 4–5 actions.',
+            'Priority order\nSleep guardrails, revision queue, time leaks, deadline pace, then bad-day floor.',
+            'Always current\nUpdates every time you log progress or sync health data.'
           ],
           act: 'Follow the top 1 or 2 lines each morning before worrying about the rest.'
         },
         perfIndex: {
           title: `Performance Index (${st.perfScore || 0})`,
           bullets: [
-            `Lectures (${pb.lec || 0}/35) & On Schedule (${pb.sched || 0}/25): daily watched hours vs target and cumulative ahead/behind plan.`,
-            `Revision (${pb.rev || 0}/20): tracks whether your 3:1 revision pace is keeping up with watched lectures.`,
-            `Never Miss Twice (${pb.nmt || 0}/20): rewards bouncing back with a green day right after any short day.`
+            `Lectures (${pb.lec || 0}/35) & Schedule (${pb.sched || 0}/25)\nDaily watched hours vs target, and how far ahead or behind plan you are overall.`,
+            `Revision (${pb.rev || 0}/20)\nTracks whether your 3:1 revision pace keeps up with watched lectures.`,
+            `NMT (${pb.nmt || 0}/20)\nNever Miss Twice: rewards bouncing back with a green day right after any short day.`
           ],
           act: (function() {
             const ratios = [
@@ -1163,54 +1163,54 @@
         form: {
           title: 'Form (Last 6 Days, Today, Tomorrow)',
           bullets: [
-            'One dot per day: the 6 days before today, today, and tomorrow.',
-            'Green = 90%+ of lecture target (test days count as green). Red = short.',
-            'Hollow = not played yet, or a planned day off.'
+            'One dot per day\nThe 6 days before today, today, and tomorrow.',
+            'Green or red\nGreen = 90%+ of lecture target (test days count as green). Red = short.',
+            'Hollow\nNot played yet, or a planned day off.'
           ],
           act: 'Never miss twice: follow any red dot immediately with a green one.'
         },
         mc: {
           title: 'Monte Carlo Finish (500 Simulations)',
           bullets: [
-            `Simulates the rest of your syllabus 500 times by randomly drawing from your real past weekday (${(mc.poolN && mc.poolN.wd) || 0}d) and weekend (${(mc.poolN && mc.poolN.wknd) || 0}d) hours.`,
-            `Half the runs finish by ${mc.p50Label || fmtIsoHuman(mc.p50ISO)} (P50), conservative P80 is ${mc.p80Label || fmtIsoHuman(mc.p80ISO)}.`,
-            `${mc.probByDeadlinePct || 0}% of simulated runs beat ${dlShort}.`
+            `How it works\nSimulates the rest of your syllabus 500 times using your real past weekday (${(mc.poolN && mc.poolN.wd) || 0}d) and weekend (${(mc.poolN && mc.poolN.wknd) || 0}d) hours.`,
+            `Likely finish\nHalf the runs finish by ${mc.p50Label || fmtIsoHuman(mc.p50ISO)} (P50). Conservative P80: ${mc.p80Label || fmtIsoHuman(mc.p80ISO)}.`,
+            `Deadline odds\n${mc.probByDeadlinePct || 0}% of runs finish by ${dlShort}.`
           ],
           act: mcAct
         },
         whatif: {
           title: 'What-If Counterfactual Levers',
           bullets: [
-            `Weekend lever: hitting 85% of weekend targets pulls your median finish ${cf.fixedWkndDaysEarlier || 0} days earlier (to ${cf.fixedWkndLabel || fmtIsoHuman(cf.fixedWkndISO)}).`,
-            `Bad-day floor lever: never dropping below 50% on rough days would have saved +${cf.halfDayFloorSavedHrs || 0}h.`,
-            'Calculated from your logged calendar history.'
+            `Weekend lever\nHitting 85% of weekend targets pulls your median finish ${cf.fixedWkndDaysEarlier || 0} days earlier (to ${cf.fixedWkndLabel || fmtIsoHuman(cf.fixedWkndISO)}).`,
+            `Bad-day floor lever\nNever dropping below 50% on rough days would have saved +${cf.halfDayFloorSavedHrs || 0}h.`,
+            'Source\nCalculated from your logged calendar history.'
           ],
           act: 'Protect a 50% floor on low-energy days instead of dropping to zero.'
         },
         spi: {
           title: 'Pace Ratio & Needed Pace',
           bullets: [
-            `SPI (${q.spi || 0}): out of every 10 planned hours up to yesterday, you delivered ${((q.spi || 0) * 10).toFixed(1)}h (1.00 = dead on track).`,
-            `TCPI (${q.tcpiPct || 0}%): hitting ${q.tcpiPct || 0}% of your remaining planned hours finishes the main syllabus by ${dlShort}.`,
-            'Both update daily so you spot small drifts before they turn into big backlogs.'
+            `SPI (${q.spi || 0})\nOut of every 10 planned hours up to yesterday, you delivered ${((q.spi || 0) * 10).toFixed(1)}h (1.00 = dead on track).`,
+            `TCPI (${q.tcpiPct || 0}%)\nHitting ${q.tcpiPct || 0}% of your remaining planned hours finishes the main syllabus by ${dlShort}.`,
+            'Updated daily\nSo you spot small drifts before they turn into big backlogs.'
           ],
           act: spiAct
         },
         markov: {
           title: `Habit Loop (Markov ${mk.longRunHitPct || 0}% Long-Run Hit)`,
           bullets: [
-            `Stay-hit rate: after a green day, you follow up with another green day ${mk.pStayHitPct || 0}% of the time.`,
-            `Bounce-back rate: after a miss, you bounce back the very next day ${mk.pBouncePct || 0}% of the time.`,
-            `Together, those transition odds settle at a ${mk.longRunHitPct || 0}% long-run hit rate.`
+            `Stay-hit rate\nAfter a green day, you follow up with another green day ${mk.pStayHitPct || 0}% of the time.`,
+            `Bounce-back rate\nAfter a miss, you bounce back the very next day ${mk.pBouncePct || 0}% of the time.`,
+            `Long-run hit rate\nTogether, those odds settle at ${mk.longRunHitPct || 0}% of days hitting target.`
           ],
           act: 'Never miss twice: bouncing back the very next day lifts your long-run hit rate fastest.'
         },
         bayes: {
           title: `Weekend 90% Range (n = ${bw.n || 0} weekend days)`,
           bullets: [
-            `Observed: ${bw.hits || 0} of ${bw.n || 0} real weekend days hit target so far.`,
-            `Honest 90% range: because the sample is still small, your true weekend hit rate sits between ${bw.low90Pct || 0}% and ${bw.high90Pct || 0}%.`,
-            'Prevents overreacting to one great or one rough weekend.'
+            `Observed\n${bw.hits || 0} of ${bw.n || 0} real weekend days hit target so far.`,
+            `Honest 90% range\nBecause the sample is still small, your true weekend hit rate sits between ${bw.low90Pct || 0}% and ${bw.high90Pct || 0}%.`,
+            'Why a range\nPrevents overreacting to one great or one rough weekend.'
           ],
           act: 'Give it 3–4 more weekends while locking your first morning lecture before 10 AM.'
         },
@@ -1226,9 +1226,9 @@
         xmr: {
           title: `Downside Range & Volatility (${xm.downsideDev || 0}h)`,
           bullets: [
-            `Under-half days: ${underHalfCnt} ${underHalfCnt === 1 ? 'day' : 'days'} dropped below 50% of daily target.${Number(xm.lcl || 0) > 0 ? ' Lower control limit is ' + xm.lcl + 'h (' + belowLcl + ' below limit).' : ''}`,
-            `Downside volatility (${xm.downsideDev || 0}h): ignores upside surges and measures only how deep missed days drop (mean ${xm.mean || 0}h).`,
-            'Zero-hour crashes hurt far more than steady 3.5h days.'
+            `Under-half days\n${underHalfCnt} ${underHalfCnt === 1 ? 'day' : 'days'} dropped below 50% of daily target.${Number(xm.lcl || 0) > 0 ? ' Lower control limit is ' + xm.lcl + 'h (' + belowLcl + ' below limit).' : ''}`,
+            `Downside volatility (${xm.downsideDev || 0}h)\nIgnores upside surges and measures only how deep missed days drop (mean ${xm.mean || 0}h).`,
+            'Why it matters\nZero-hour crashes hurt far more than steady 3.5h days.'
           ],
           act: 'Shrink bad-day drops and avoid 0h days rather than chasing surge days.'
         },
@@ -1244,72 +1244,72 @@
         hitRate: {
           title: `Hit Rate (${st.hitRatePct || 0}%) & Streak`,
           bullets: [
-            `Share of past study days where you cleared at least 90% of your daily lecture target.`,
-            `Current streak: ${st.streak || 0}d (best so far: ${st.maxStreak || 0}d).`,
-            `Weekday baseline target is ${pc.wdLec}h/day.`
+            `What it counts\nShare of past study days where you cleared at least 90% of your daily lecture target.`,
+            `Current streak\n${st.streak || 0}d (best so far: ${st.maxStreak || 0}d).`,
+            `Weekday target\n${pc.wdLec}h/day baseline.`
           ],
           act: `Aim for 75%+ hit rate by locking your morning library block first.`
         },
         trend7d: {
           title: `7-Day Trend (${Number(st.trend7d || 0) >= 0 ? '+' : ''}${Number(st.trend7d || 0).toFixed(1)}h)`,
           bullets: [
-            'Compares your average daily hours over the last 7 study days against the 7 study days right before them.',
-            'Positive = accelerating pace; negative = recent week cooled off.',
-            'Acts as an early drift warning before backlog builds.'
+            'What it compares\nYour average daily hours over the last 7 study days vs the 7 study days before them.',
+            'Reading it\nPositive = pace is speeding up. Negative = the recent week cooled off.',
+            'Why it helps\nAn early drift warning before backlog builds.'
           ],
           act: 'Two solid target days flip a negative 7-day trend fast.'
         },
         bestLow: {
           title: `Best / Low Day (${st.bestDayHrs || 0}h / ${st.minDayHrs || 0}h)`,
           bullets: [
-            `Highest single study day (${st.bestDayHrs || 0}h) vs lowest logged study day (${st.minDayHrs || 0}h).`,
-            'Shows the full gap between your peak ceiling and your rough-day floor.',
-            'Narrowing that gap makes your finish date predictable.'
+            `Best vs low\nHighest study day (${st.bestDayHrs || 0}h) vs lowest logged study day (${st.minDayHrs || 0}h).`,
+            'The gap\nShows the distance between your peak ceiling and your rough-day floor.',
+            'Why it matters\nNarrowing that gap makes your finish date predictable.'
           ],
           act: 'Focus on lifting your lowest day.'
         },
         paceGap: {
           title: `Pace vs ${dlShort} Required`,
           bullets: [
-            `Recent 7-day average: ${r7H.toFixed(1)}h/day.`,
-            `Required pace from tomorrow to finish by ${dlShort}: ${reqH.toFixed(1)}h/day.`,
-            'Staying at or above the required line keeps the final stretch stress-free.'
+            `Recent 7-day average\n${r7H.toFixed(1)}h/day.`,
+            `Required pace\n${reqH.toFixed(1)}h/day from tomorrow to finish by ${dlShort}.`,
+            'Goal\nStaying at or above the required line keeps the final stretch stress-free.'
           ],
           act: 'Keep your 7-day average slightly above the required line.'
         },
         p25Floor: {
           title: `Bad-Day Floor P25 (${Number(st.p25Floor != null ? st.p25Floor : (ovSt.q1 || 0)).toFixed(1)}h)`,
           bullets: [
-            'Even on your toughest 25% of study days, this is the hour mark you still clear.',
-            'A higher P25 floor means bad days still move the syllabus forward.',
-            'Protects you from the boom-bust cycle seen in DT.'
+            'What it shows\nEven on your toughest 25% of study days, this is the hour mark you still clear.',
+            'Higher is better\nA higher floor means bad days still move the syllabus forward.',
+            'Why it matters\nProtects you from the boom-bust cycle seen in DT.'
           ],
           act: 'On low-energy days, protect at least half your target instead of shutting down.'
         },
         zeroDays: {
           title: `Zero Days (${st.zeroDayRate || 0}% Crash Rate)`,
           bullets: [
-            'Share of scheduled study days (excluding planned trips and rain days) where lectures dropped to 0h.',
-            'Zero days break streaks and create multi-day backlog drag.',
-            'Even 1 short lecture or 1h revision keeps momentum alive.'
+            'What it counts\nShare of scheduled study days (excluding planned trips and rain days) where lectures dropped to 0h.',
+            'The cost\nZero days break streaks and create multi-day backlog drag.',
+            'Easy fix\nEven 1 short lecture or 1h revision keeps momentum alive.'
           ],
           act: 'Keep Zero Days at 0% by treating 1 lecture as your absolute floor on rough days.'
         },
         wkndShare: {
           title: `Weekend Share (${st.weekendSharePct || 0}% of Total)`,
           bullets: [
-            `Slice of all watched lecture hours delivered on Saturdays and Sundays.`,
-            `Weekends carry heavy plan targets (${pc.satLec}h Sat / ${pc.sunLec}h Sun).`,
-            'A low weekend share flags where the biggest backlog leaks happen.'
+            `What it counts\nShare of all watched lecture hours done on Saturdays and Sundays.`,
+            `Weekend targets\nWeekends carry heavy plan targets (${pc.satLec}h Sat / ${pc.sunLec}h Sun).`,
+            'Why it matters\nA low weekend share flags where the biggest backlog leaks happen.'
           ],
           act: 'Start your first Saturday/Sunday lecture before 10 AM to lift this share.'
         },
         wkPace: {
           title: `Weekly Pace (${Math.round(st.weeklyAvgHrs || 0)}h / week)`,
           bullets: [
-            'Your average lecture hours watched per week across your logged history.',
-            `Your current plan targets ~${planWkLec}h of lectures in a full week.`,
-            'Weekly pace smooths out single-day weekday vs weekend swings.'
+            'What it shows\nYour average lecture hours per week across your logged history.',
+            `Plan target\n~${planWkLec}h of lectures in a full week.`,
+            'Why weekly\nSmooths out weekday vs weekend swings.'
           ],
           act: `Closing the gap between ${Math.round(st.weeklyAvgHrs || 0)}h and ${planWkLec}h/wk removes backlog pressure.`
         },
@@ -1760,19 +1760,21 @@
         hoursLost: { lib: 0, offHome: 0, wknd: 0, total: 0 }, dowHeatmap: []
       };
       const pb = st.ptsBreakdown || { lec: 0, sched: 0, rev: 0, nmt: 0 };
-      document.getElementById('perfTierLabel').textContent = st.perfTier || 'BUILDING';
+      // v12.8.3: "OFF PACE · 14d LATE" -> "Off pace · 14d late" (same look as Discipline's "Steady"); wraps only at the dot
+      const perfTierTxt = String(st.perfTier || 'BUILDING').replace(/\b[A-Z]{2,}\b/g, w => w.toLowerCase()).replace(/^./, c => c.toUpperCase());
+      document.getElementById('perfTierLabel').innerHTML = dotSegsHtml_(perfTierTxt);
       const pSc = Math.min(100, Math.max(0, st.perfScore || 0));
       document.getElementById('perfScoreBig').textContent = pSc;
       const rUsed = st.rainDaysUsed || 0;
       document.getElementById('statsDaysBadge').textContent = rUsed > 0 ? `${st.overall.n} days logged · ${rUsed} rain` : `${st.overall.n} days logged`;
       const ringEl = document.getElementById('perfRingCircle');
       if (ringEl) ringEl.style.strokeDashoffset = (163.36 * (1 - pSc / 100)).toFixed(2);
-      document.getElementById('perfPtsStrip').innerHTML = `
-        <div class="fox-inset rounded-xl py-1.5 px-1"><div class="text-slate-400">Lec</div><div class="font-semibold text-sky-300 mt-0.5">${pb.lec != null ? pb.lec : 0}/35</div></div>
-        <div class="fox-inset rounded-xl py-1.5 px-1"><div class="text-slate-400">Sched</div><div class="font-semibold text-emerald-400 mt-0.5">${pb.sched != null ? pb.sched : 0}/25</div></div>
-        <div class="fox-inset rounded-xl py-1.5 px-1"><div class="text-slate-400">Rev</div><div class="font-semibold text-amber-300 mt-0.5">${pb.rev != null ? pb.rev : 0}/20</div></div>
-        <div class="fox-inset rounded-xl py-1.5 px-1"><div class="text-slate-400">NMT</div><div class="font-semibold text-white mt-0.5">${pb.nmt != null ? pb.nmt : 0}/20</div></div>
-      `;
+      const perfTile = (k, v, max, cls) => `<div class="glass-sub rounded-xl px-1 py-2"><div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">${k}</div><div class="font-broadcast text-sm font-semibold ${cls} tabular-nums mt-0.5">${v != null ? v : 0}/${max}</div></div>`;
+      document.getElementById('perfPtsStrip').innerHTML =
+        perfTile('Lectures', pb.lec, 35, 'text-[#1d4ed8]') +
+        perfTile('Schedule', pb.sched, 25, 'text-emerald-800') +
+        perfTile('Revision', pb.rev, 20, 'text-amber-800') +
+        perfTile('NMT', pb.nmt, 20, 'text-[#0b1526]');
 
       // Distribution & Quant drawer
       document.getElementById('statVarBadge').textContent = `σ ${Number(st.overall.sd || 0).toFixed(2)}h`;
