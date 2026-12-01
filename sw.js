@@ -1,4 +1,4 @@
-const CACHE_NAME = 'afm-wc27-v12.6-65806b4f1c';
+const CACHE_NAME = 'afm-wc27-v12.6-ad6d28669c';
 const ASSETS = [
   './',
   './index.html',
@@ -28,15 +28,33 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  const cacheKey = req.mode === 'navigate' ? './index.html' : req;
-  const fetchReq = req.mode === 'navigate' ? './index.html' : req;
+  // v12.8.12: page loads (navigate) are NETWORK-FIRST, so the first open after a deploy gets the new index.html
+  // that matches the new Apps Script backend. A 200 refreshes the cache; offline / slow network (>4s) falls back
+  // to the cached copy.
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      caches.open(CACHE_NAME).then((cache) => {
+        const network = fetch(req, { cache: 'no-store' }).then((res) => {
+          if (res && res.ok && res.type === 'basic') cache.put('./index.html', res.clone());
+          return res;
+        });
+        const timeout = new Promise((resolve) => setTimeout(resolve, 4000, null));
+        return Promise.race([network.catch(() => null), timeout]).then((res) => {
+          if (res && res.ok) return res;
+          return cache.match('./index.html').then((cached) => cached || network.catch(() => cached));
+        });
+      })
+    );
+    return;
+  }
 
+  // Static files (icon, manifest): cache-first, refreshed in the background
   event.respondWith(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.match(cacheKey, { ignoreSearch: true }).then((cached) => {
-        const networkFetch = fetch(fetchReq).then((res) => {
+      return cache.match(req, { ignoreSearch: true }).then((cached) => {
+        const networkFetch = fetch(req).then((res) => {
           if (res && res.ok && res.type === 'basic') {
-            cache.put(cacheKey, res.clone());
+            cache.put(req, res.clone());
           }
           return res;
         });

@@ -1,5 +1,5 @@
 /**
-- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.8.11)
+- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.8.12)
 - Bound to: AFM Daily Plan (1x) Google Sheet
  */
 
@@ -48,7 +48,7 @@ const PHASE_WEIGHTS = {
 };
 
 const CONFIG = {
-  VERSION: '12.8.11',
+  VERSION: '12.8.12',
   SUBJECT_ID: ACTIVE_SUBJECT.id,
   ACTIVE_PHASE: 'R1_LECTURES',
   DEADLINE_ISO: ACTIVE_SUBJECT.goal.deadlineISO,        // lectures finish line (Summary "Hard deadline")
@@ -1610,6 +1610,37 @@ const OFFICE_DLS_ = {
 function dayFairTgtHrs_(d) {
   return (d && typeof d.fairTargetHrs === 'number' && isFinite(d.fairTargetHrs)) ? Math.max(0, d.fairTargetHrs) : dayTotTgtHrs_(d);
 }
+// v12.8.12: when Recovery / Chain-Breaker / Boom-Bust pulls tonight's cap earlier than the pace cap, today's Fair
+// Target uses that earlier cap for its evening runway, so obeying a guardrail never turns today red. Today only,
+// office days only (the runway needs a home arrival). Never raises a target, never below the 3h 45m morning floor.
+function applyGuardrailCapToFair_(facts, lifeData, guardrails, todayISO) {
+  const sp = sleepPlan_(lifeData);
+  const hard = (guardrails && typeof guardrails.hardCapMin === 'number' && isFinite(guardrails.hardCapMin)) ? guardrails.hardCapMin : sp.paceCapMin;
+  if (facts) facts.tonightCapMin = hard;
+  const d = (facts && facts.todayObj && facts.todayObj.iso === todayISO) ? facts.todayObj : null;
+  if (!d || !(hard < sp.paceCapMin) || typeof d.dlsHomeArrMin !== 'number') return facts;
+  const planT = dayTotTgtHrs_(d);
+  if (planT <= 0) return facts;
+  const K = OFFICE_DLS_;
+  const floor = Math.min(planT, K.MORNING_FLOOR_HRS);
+  const preCap = dayFairTgtHrs_(d);
+  const runway = Math.max(0, (hard - (d.dlsHomeArrMin + K.SETTLE_MIN)) / 60);
+  const capped = Math.round(Math.max(floor, Math.min(preCap, floor + runway)) * 100) / 100;
+  if (capped >= preCap - 0.005) return facts;
+  d.fairTargetHrs = capped;
+  d.fairCapMin = hard;
+  d.capLostHrs = Math.round((preCap - capped) * 100) / 100;
+  if (capped > planT + 0.05) d.fairMode = 'early_office';
+  else if (capped < planT - 0.05) d.fairMode = (d.fairMode === 'late_office') ? 'late_office' : 'guardrail_cap';
+  else { d.fairMode = null; d.fairTargetHrs = planT; }
+  return facts;
+}
+
+// v12.8.12: lecture hours with an unlogged gap shared across its days (same hours Form / Stats / v1146 use)
+function dayCreditLecHrs_(d) {
+  if (!d) return 0;
+  return (d.creditedWatchedHrs != null && isFinite(Number(d.creditedWatchedHrs))) ? Math.max(0, Number(d.creditedWatchedHrs)) : Math.max(0, Number(d.watchedHrs) || 0);
+}
 function dayFairPct_(d) { const t = dayFairTgtHrs_(d); return t > 0 ? (dayTotScoreHrs_(d) / t) * 100 : null; }
 
 // Stamps d.fairTargetHrs / d.fairMode / d.officeLostHrs on every Daily Plan row, once, right after buildDailyFacts_.
@@ -1636,8 +1667,12 @@ function applyOfficeFairTargets_(facts, lifeData) {
     if (!offArr && !offDep) return; // no office ping = no DLS (WFH / personal outing)
     const libArr = pick(h, 'libArr', 'libraryArrivalTime'), homeArr = pick(h, 'homeArr', 'homeArrivalTime');
     const offDepMin = lifeClockMin_(offDep), homeArrMin = lifeClockMin_(homeArr);
+    const offArrMin = lifeClockMin_(offArr), libArrMin = lifeClockMin_(libArr);
+    // v12.8.12: only a library visit AFTER office counts (your usual 6:30 AM library ping must not hide a late home)
+    const officeRefMin = offDepMin !== null ? offDepMin : offArrMin;
+    const postOfficeLib = libArrMin !== null && officeRefMin !== null && libArrMin > officeRefMin;
     let effHomeArr = null;
-    if (libArr) effHomeArr = offDepMin !== null ? offDepMin + K.NORMAL_COMMUTE_MIN : null; // post-office library is study, not office
+    if (postOfficeLib) effHomeArr = offDepMin !== null ? offDepMin + K.NORMAL_COMMUTE_MIN : null; // post-office library is study, not office
     else if (homeArrMin !== null) effHomeArr = homeArrMin;
     else if (offDepMin !== null) effHomeArr = offDepMin + K.NORMAL_COMMUTE_MIN;
     if (effHomeArr === null || !isFinite(effHomeArr)) return;
@@ -2236,6 +2271,7 @@ function computeV1146Analytics_(facts, studyStats, quant, lifeData, todayISO) {
       totalActual: Math.round((lecA + revA) * 10) / 10,
       totalTarget: Math.round((lecT + revT) * 10) / 10,
       fairTarget: isOff ? 0 : Math.round(dayFairTgtHrs_(r) * 100) / 100, // v12.8.11: crash / hit ratios use the Fair Target; backlog stays Plan
+      isTest: (Number(r.testHrs) || 0) > 0, // v12.8.12: a mock-test day is never a study-day hit or crash (same as Form / Crash Risk)
       lecBacklog: lecBk,
       revBacklog: unrevBk,
       totalBacklog: totBk,
@@ -2255,7 +2291,7 @@ function computeV1146Analytics_(facts, studyStats, quant, lifeData, todayISO) {
       cEwma = (2 / 29) * v + (27 / 29) * cEwma;
     }
     const ratio = cEwma > 0.05 ? Math.round((aEwma / cEwma) * 100) / 100 : 1.0;
-    const pct = (!row.isOff && row.totalTarget > 0) ? (row.totalActual / (row.fairTarget || row.totalTarget)) * 100 : null;
+    const pct = (!row.isOff && !row.isTest && row.totalTarget > 0) ? (row.totalActual / (row.fairTarget || row.totalTarget)) * 100 : null;
     acwrSeries.push({
       iso: row.iso,
       label: row.label,
@@ -2272,7 +2308,7 @@ function computeV1146Analytics_(facts, studyStats, quant, lifeData, todayISO) {
   // 3. Study-day distribution: Sortino (MAR 85%), MTBF (<50% crash), Rev Drought, Split SPI, Mon-Sun Bars
   // v12.8.6: today counts only once it is closed (a morning revision log is not a finished 0h lecture day)
   const todayClosedV = !!(facts && facts.todayObj && facts.todayObj.iso === todayISO && facts.todayObj.done);
-  const studyDays = ledger.filter(function(r) { return !r.isOff && r.totalTarget > 0 && (r.iso < todayISO || todayClosedV); });
+  const studyDays = ledger.filter(function(r) { return !r.isOff && !r.isTest && r.totalTarget > 0 && (r.iso < todayISO || todayClosedV); });
   const ratios = studyDays.map(function(r) { return r.totalActual / (r.fairTarget || r.totalTarget); });
   const mar = 0.85;
   const meanRatio = ratios.length ? ratios.reduce(function(s, x) { return s + x; }, 0) / ratios.length : 0;
@@ -2551,22 +2587,24 @@ function computeCoach_(facts, studyStats, quant, lifeData, guardrails, v1146) {
   const dlsFloorH = Math.min(dlsPlanH, OFFICE_DLS_.MORNING_FLOOR_HRS);
   const lateOfficeBanked = dlsMode === 'late_office' && dlsDoneH >= dlsFloorH - 0.01;
   // Recovery split for the hours the office ate: the rest of this week's study days (through Sunday)
-  const officeRecoveryLine_ = function(lostHrs) {
+  const officeRecoveryLine_ = function(lostHrs, who) {
     const lostMin = Math.round(lostHrs * 60);
+    const ate = (who || 'Cipla') + ' ate ';
     if (lostMin <= 0 || !todayIsoStr) return '';
     const dow = new Date(todayIsoStr + 'T12:00:00Z').getUTCDay();
     const sundayISO = addDaysISO_(todayIsoStr, (7 - dow) % 7);
     const rest = ((facts && facts.dailyRows) || []).filter(function(r) {
       return r.iso > todayIsoStr && r.iso <= sundayISO && !r.isDayOff && !((r.testHrs || 0) > 0) && dayTotTgtHrs_(r) > 0;
     });
-    if (!rest.length) return 'Cipla ate ' + fmtHm_(lostMin) + ': carry it into next week\'s first study day.';
+    if (!rest.length) return ate + fmtHm_(lostMin) + ': carry it into next week\'s first study day.';
     const perDay = Math.ceil(lostMin / rest.length);
     const hasSat = rest.some(function(r) { return r.dayShort === 'Sat'; });
-    return 'Cipla ate ' + fmtHm_(lostMin) + ': recover +' + fmtHm_(perDay) + '/day over the next ' + rest.length + ' day' + (rest.length === 1 ? '' : 's') + (hasSat ? ' or +' + fmtHm_(lostMin) + ' on Saturday' : '') + '.';
+    return ate + fmtHm_(lostMin) + ': recover +' + fmtHm_(perDay) + '/day over the next ' + rest.length + ' day' + (rest.length === 1 ? '' : 's') + (hasSat ? ' or +' + fmtHm_(lostMin) + ' on Saturday' : '') + '.';
   };
 
   if (lateOfficeBanked) {
-    const split = officeRecoveryLine_(todayObj.officeLostHrs || 0);
+    const capLost = Number(todayObj.capLostHrs || 0); // v12.8.12: hours tonight's earlier guardrail cap took
+    const split = officeRecoveryLine_((todayObj.officeLostHrs || 0) + capLost, capLost > 0.005 ? 'Cipla + tonight\'s ' + capLbl + ' cap' : 'Cipla');
     const msg = 'Late Cipla exit — 2:15 PM target banked, protect ' + capLbl + ' cap.';
     cards.push({
       id: 'late_office_dls', trigger: 'late office (home after 8:00 PM) + 3h 45m banked', priority: 1.15,
@@ -2683,7 +2721,7 @@ function computeCoach_(facts, studyStats, quant, lifeData, guardrails, v1146) {
 
   // P4. Surge Cap / Boom-Bust — Napoleon / Hannibal
   // v12.8.8: surge = lectures + revision over the day's lectures + revision target
-  const surgeDoneH = todayObj ? (Number(todayObj.watchedHrs || 0) + Number(todayObj.revDoneHrs || 0)) : 0;
+  const surgeDoneH = todayObj ? (dayCreditLecHrs_(todayObj) + Number(todayObj.revDoneHrs || 0)) : 0; // v12.8.12: shared gap hours
   const surgeTgtH = todayObj ? dayTotTgtHrs_(todayObj) : 0;
   if (todayObj && !todayObj.isDayOff && surgeTgtH > 0 && surgeDoneH >= surgeTgtH + CONFIG.SURGE_CAP_HRS) {
     const msg = 'The moment of greatest peril is the moment of victory. Bank the surplus and shut down at ' + capLbl + ' instead of crashing tomorrow.';
@@ -2735,9 +2773,11 @@ function computeCoach_(facts, studyStats, quant, lifeData, guardrails, v1146) {
         ? ('Late Cipla exit: today\'s fair target is banked. Protect ' + capLbl + ' and hit ' + nextCode + ' first thing tomorrow.')
         : (dlsMode === 'late_office'
           ? ('Late Cipla exit, no free pass: ' + fmtHm_((dlsFairH - dlsDoneH) * 60) + ' left of today\'s fair ' + fmtHm_(dlsFairH * 60) + '. Do it before ' + capLbl + '.')
+          : ((dlsMode === 'guardrail_cap' && !(todayObj && todayObj.done) && dlsDoneH < dlsFairH - 0.01)
+            ? ('Tonight\'s cap is ' + capLbl + ': ' + fmtHm_((dlsFairH - dlsDoneH) * 60) + ' left of today\'s fair ' + fmtHm_(dlsFairH * 60) + '. Stop at the cap.')
           : ((dlsMode === 'early_office' && !(todayObj && todayObj.done) && dlsDoneH < dlsFairH - 0.01)
             ? ('Early Cipla exit: ' + fmtHm_((dlsFairH - dlsDoneH) * 60) + ' left of today\'s fair ' + fmtHm_(dlsFairH * 60) + '. Use the extra runway before ' + capLbl + '.')
-            : kobeTodayOrder_(leftToday))));
+            : kobeTodayOrder_(leftToday)))));
     const msg = lead + ' ' + orderTxt;
     cards.push({
       id: 'tcpi_forecast', trigger: 'probByDeadline < 85% || tcpi > 100%', priority: 3.0,
@@ -2858,7 +2898,8 @@ function computeDisciplineIndex_(facts, todayISO) {
   let sumU = 0;
   for (let i = 0; i < n; i++) {
     const d = win[i];
-    const actual = d.logged ? Math.max(0, Number(d.watchedHrs) || 0) + Math.max(0, Number(d.revDoneHrs) || 0) : 0;
+    const lecH_ = dayCreditLecHrs_(d); // v12.8.12: shared gap hours; an unlogged gap day counts its share (else the hours vanish)
+    const actual = (d.logged || lecH_ > 0) ? lecH_ + Math.max(0, Number(d.revDoneHrs) || 0) : 0;
     const rt = dayFairTgtHrs_(d) > 0 ? (actual / dayFairTgtHrs_(d)) : 0; // v12.8.11: C on the Fair Target (capped at 1 below); D + L stay on Plan
     const ut = Math.min(1, Math.max(0, rt));
     u.push(ut);
@@ -2887,7 +2928,8 @@ function computeDisciplineIndex_(facts, todayISO) {
   let ewmaAct = 0;
   for (let i = 0; i < n; i++) {
     const d = win[i];
-    const actual = d.logged ? Math.max(0, Number(d.watchedHrs) || 0) + Math.max(0, Number(d.revDoneHrs) || 0) : 0;
+    const lecH_ = dayCreditLecHrs_(d); // v12.8.12: shared gap hours; an unlogged gap day counts its share (else the hours vanish)
+    const actual = (d.logged || lecH_ > 0) ? lecH_ + Math.max(0, Number(d.revDoneHrs) || 0) : 0;
     const surge = Math.max(0, actual - dayTotTgtHrs_(d));
     if (i === 0) {
       ewmaSurge = surge;
@@ -3215,7 +3257,8 @@ function computeLife_(facts, studyStats, lifeData, todayISO) {
   // ---- 1. Today's Time Audit (raw parts; the browser does the live clock maths) ----
   const t = byDate[todayISO] || {};
   const todayRow = rowByIso[todayISO] || null;
-  const studyMinToday = Math.round((facts.todayWatchedMins || 0) + (facts.todayRevDoneMins || 0));
+  // v12.8.12: shared gap hours (same as Form), so a catch-up log today never shows the Time Audit as done
+  const studyMinToday = todayRow ? Math.round((dayCreditLecHrs_(todayRow) + Math.max(0, todayRow.revDoneHrs || 0)) * 60) : Math.round((facts.todayWatchedMins || 0) + (facts.todayRevDoneMins || 0));
   // v12.8.11: today's need uses the Fair Target (late office lowers it, early office raises it)
   const targetMinToday = todayRow ? Math.round(fairHrsOf(todayRow) * 60) : Math.round((facts.todayTargetMins || 0) + (facts.todayRevTargetMins || 0));
   const lateExitMin = (typeof settings.lateExitMin === 'number') ? settings.lateExitMin : OFFICE_DLS_.NORMAL_OFF_DEP_MIN; // Settings late_exit_time (v12.8.11: 18:00 fallback)
@@ -3225,7 +3268,7 @@ function computeLife_(facts, studyStats, lifeData, todayISO) {
   const timeAudit = {
     date: todayISO,
     wakeMin: (typeof t.wakeMin === 'number') ? t.wakeMin : null,
-    capMin: sp.paceCapMin,
+    capMin: (facts && typeof facts.tonightCapMin === 'number') ? facts.tonightCapMin : sp.paceCapMin, // v12.8.12: tonight's active cap
     pings: { homeDep: t.homeDep || '', libArr: t.libArr || '', libDep: t.libDep || '', offArr: t.offArr || '', offDep: t.offDep || '', homeArr: t.homeArr || '' },
     studyMin: studyMinToday,
     targetMin: targetMinToday,
@@ -3287,8 +3330,12 @@ function computeLife_(facts, studyStats, lifeData, todayISO) {
   const wk = days.filter(isWkday);
   const pingOfficeDays = wk.filter(function(x) { return x.office; }).length;
   const usePings = pingOfficeDays >= MIN_N;
-  const isOfficeDay = function(x) { return usePings ? x.office : (x.office || (x.steps !== null && x.steps >= 4000)); };
-  const wkKnown = usePings ? wk : wk.filter(function(x) { return x.office || x.steps !== null; });
+  // v12.8.12: office pings only exist from the first pinged day (location shortcut went live 30 Nov 2026).
+  // Days before it keep the steps rule (>= 4000 steps = office), so old Cipla days never flip to "Home".
+  const firstOfficePingISO = wk.reduce(function(m, x) { return (x.office && (!m || x.iso < m)) ? x.iso : m; }, '');
+  const usePingsFor = function(x) { return usePings && !!firstOfficePingISO && x.iso >= firstOfficePingISO; };
+  const isOfficeDay = function(x) { return usePingsFor(x) ? x.office : (x.office || (x.steps !== null && x.steps >= 4000)); };
+  const wkKnown = wk.filter(function(x) { return usePingsFor(x) || x.office || x.steps !== null; });
   const todayOffice = !!t.offArr || (!usePings && typeof t.steps === 'number' && t.steps >= 4000);
   levers.push(lever('home', 'Home vs Office weekdays', 'Home', 'Office',
     wkKnown.filter(function(x) { return !isOfficeDay(x); }), wkKnown.filter(isOfficeDay),
@@ -3570,8 +3617,9 @@ function computeGuardrails_(facts, lifeData, todayISO, planConfig) {
     ? Number(todayObj.lecTargetHrs) : ((facts && facts.todayTargetMins ? facts.todayTargetMins : 0) / 60);
   const todayRevTgtH = (todayObj && todayObj.revTargetHrs !== undefined && todayObj.revTargetHrs !== null)
     ? Number(todayObj.revTargetHrs) : ((facts && facts.todayRevTargetMins ? facts.todayRevTargetMins : 0) / 60);
+  // v12.8.12: today too uses shared gap hours (a catch-up log today never fakes a Boom-Bust)
   const todayLecLogH = (todayObj && todayObj.watchedHrs !== undefined && todayObj.watchedHrs !== null)
-    ? Number(todayObj.watchedHrs) : ((facts && facts.todayWatchedMins ? facts.todayWatchedMins : 0) / 60);
+    ? dayCreditLecHrs_(todayObj) : ((facts && facts.todayWatchedMins ? facts.todayWatchedMins : 0) / 60);
   const todayRevLogH = (todayObj && todayObj.revDoneHrs !== undefined && todayObj.revDoneHrs !== null)
     ? Number(todayObj.revDoneHrs) : ((facts && facts.todayRevDoneMins ? facts.todayRevDoneMins : 0) / 60);
   const todayIsOff = Boolean(todayObj && todayObj.isDayOff);
@@ -3586,7 +3634,7 @@ function computeGuardrails_(facts, lifeData, todayISO, planConfig) {
     if (yRow) {
       const ySleepMin = yestLd ? yestLd.sleepMin : null;
       const bbYest = evalBoomBustDay_(
-        yRow.watchedHrs || 0,
+        dayCreditLecHrs_(yRow), // v12.8.12: shared gap hours, so a catch-up log never fakes a Boom-Bust
         yRow.revDoneHrs || 0,
         yRow.lecTargetHrs || 0,
         yRow.revTargetHrs || 0,
@@ -3740,13 +3788,16 @@ function computeAppState_(rawData, todayISO, tz) {
   const facts = buildDailyFacts_(lectures, dailyVals, todayISO, planConfig, tz || CONFIG.TZ);
   const lifeData = (rawData && rawData.lifeData) ? rawData.lifeData : null;
   applyOfficeFairTargets_(facts, lifeData); // v12.8.11: Fair Target (DLS) stamped once; Plan Target untouched
+  // v12.8.12: guardrails first (they read only facts + Life Data), then tonight's active cap re-clamps today's
+  // Fair Target, so Form, Stats, Discipline, Coach and Time Audit all see the same number for today.
+  const guardrails = computeGuardrails_(facts, lifeData, todayISO, planConfig);
+  applyGuardrailCapToFair_(facts, lifeData, guardrails, todayISO);
   const match = computeMatch_(facts, todayISO);
   const studyStats = computeStats_(facts, match, todayISO, planConfig);
   const quantStats = computeQuantStats_(facts, studyStats, todayISO, planConfig);
   const disciplineIndex = computeDisciplineIndex_(facts, todayISO);
   const activeExp = (rawData && rawData.activeExperiment) ? rawData.activeExperiment : null;
   const experiment = activeExp ? computeExperiment_(facts, activeExp, todayISO) : null;
-  const guardrails = computeGuardrails_(facts, lifeData, todayISO, planConfig);
   const v1146 = computeV1146Analytics_(facts, studyStats, quantStats, lifeData, todayISO);
   const coachCards = computeCoach_(facts, studyStats, quantStats, lifeData, guardrails, v1146);
   // v12.8.7: Life tab analytics (owner only) + worm chart (study progress, public like the rest of studyStats)
@@ -3912,6 +3963,12 @@ function sanitizePublicAppState_(state) {
   out.v1146.wakeLateAfterLabel = '';
   out.v1146.sleepDebt7dHrs = null;
   out.v1146.sleepNightsLogged = null;
+  // v12.8.12: friends see only that a day was adjusted, never why (office vs a health guardrail)
+  if (out.studyStats && Array.isArray(out.studyStats.last7Days)) {
+    out.studyStats.last7Days.forEach(function(x) { if (x && x.fairMode) x.fairMode = 'dls'; });
+  }
+  if (out.v1146 && Array.isArray(out.v1146.backlogLedger)) out.v1146.backlogLedger.forEach(function(x) { if (x) delete x.fairTarget; });
+  if (out.v1146 && Array.isArray(out.v1146.backlogTrend14)) out.v1146.backlogTrend14.forEach(function(x) { if (x) delete x.fairTarget; });
   out.warnings = (Array.isArray(src.warnings) ? src.warnings : [])
     .filter(function(w) { return w && String(w.code || '') !== 'onedit_error'; })
     .map(function(w) { return pickFields_(w, PUBLIC_WARNING_FIELDS_); });

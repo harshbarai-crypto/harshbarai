@@ -307,6 +307,10 @@ if (fs.existsSync(iconPath)) hash.update(fs.readFileSync(iconPath));
 const cacheVersion = `afm-wc27-v12.6-${hash.digest('hex').slice(0, 10)}`;
 
 const swSrc = fs.readFileSync(swPath, 'utf8');
+// v12.8.12 guard: page loads must stay network-first (an old index.html must never run against a new backend)
+if (!/req\.mode === 'navigate'\)\s*\{[\s\S]*?fetch\(req, \{ cache: 'no-store' \}\)/.test(swSrc)) {
+  throw new Error('sw.js: navigate requests must be network-first (fetch(req, { cache: \'no-store\' }) inside the navigate branch)');
+}
 const CACHE_NAME_RE = /const CACHE_NAME\s*=\s*['"][^'"]+['"]\s*;/;
 if (!CACHE_NAME_RE.test(swSrc)) {
   throw new Error('Could not find CACHE_NAME in sw.js');
