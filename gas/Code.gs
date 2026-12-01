@@ -1,5 +1,5 @@
 /**
-- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.8.10)
+- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.8.11)
 - Bound to: AFM Daily Plan (1x) Google Sheet
  */
 
@@ -48,7 +48,7 @@ const PHASE_WEIGHTS = {
 };
 
 const CONFIG = {
-  VERSION: '12.8.10',
+  VERSION: '12.8.11',
   SUBJECT_ID: ACTIVE_SUBJECT.id,
   ACTIVE_PHASE: 'R1_LECTURES',
   DEADLINE_ISO: ACTIVE_SUBJECT.goal.deadlineISO,        // lectures finish line (Summary "Hard deadline")
@@ -1555,7 +1555,7 @@ function computeMatch_(facts, todayISO) {
         // v12.8.6: no new fall of wicket once all 10 are down
         if (matchWickets > wkBeforeU) fow.push(matchWickets + '-' + Math.max(0, Math.round((d.cumHrs - liveMatch.startHrs) * 6)) + ' (' + d.dayShort + ', unlogged)');
       } else {
-        const totT = dayTotTgtHrs_(d);
+        const totT = dayFairTgtHrs_(d); // v12.8.11: Fair Target (DLS) judges the day; Plan Target stays for syllabus maths
         const pctDay = totT > 0 ? Math.round((dayTotCreditHrs_(d) / totT) * 100) : 100;
         if (totT <= 0) { badge = 'rest'; dismissal = 'rest (no target)'; }
         else if (pctDay >= 115) { badge = '6s 1'; dismissal = 'not out (' + pctDay + '%)'; }
@@ -1572,7 +1572,8 @@ function computeMatch_(facts, todayISO) {
       }
     }
     if (priorChapterRuns > 0 && prevChapter) dismissal += ' · ' + priorChapterRuns + ' runs in M' + prevChapter.id;
-    matchInnings.push({ day: d.label, badge: badge, dismissal: dismissal, runs: runs, balls: balls, isShort: isShort });
+    const dls = !!d.fairMode && !(d.iso === todayISO && !d.done); // v12.8.11: day judged on the office-adjusted target (shown as a small DLS tag)
+    matchInnings.push({ day: d.label, badge: badge, dismissal: dismissal, runs: runs, balls: balls, isShort: isShort, dls: dls });
   });
 
   const rawTodayIdx = dailyRows.findIndex(function(d) { return d.iso === todayISO; });
@@ -1581,9 +1582,9 @@ function computeMatch_(facts, todayISO) {
   const weekBalls = weekSlice.map(function(d) {
     if (d.iso > todayISO || (d.iso === todayISO && !d.done) || d.isDayOff) return { label: d.dayShort, status: 'pending' };
     if (d.testHrs > 0) return { label: d.dayShort, status: 'hit' };
-    const pctD = dayTotPct_(d);
+    const pctD = dayFairPct_(d);
     if (pctD === null) return { label: d.dayShort, status: 'pending' }; // no target = rest day, never a free hit
-    return { label: d.dayShort, status: pctD < CONFIG.HIT_THRESHOLD_PCT ? 'short' : 'hit' };
+    return { label: d.dayShort, status: pctD < CONFIG.HIT_THRESHOLD_PCT ? 'short' : 'hit', dls: !!d.fairMode };
   });
 
   return { liveChapterIdx: liveChapterIdx, liveMatch: liveMatch, wins: wins, matchInnings: matchInnings, fow: fow, matchWickets: matchWickets, matchOversDec: matchOversDec, weekBalls: weekBalls };
@@ -1594,6 +1595,72 @@ function dayTotTgtHrs_(d) { return Math.max(0, Number(d.lecTargetHrs) || 0) + Ma
 function dayTotCreditHrs_(d) { return Math.max(0, Number(d.creditedWatchedHrs) || 0) + Math.max(0, Number(d.revDoneHrs) || 0); }
 function dayTotScoreHrs_(d) { return Math.max(0, Number(d.scoreWatchedHrs) || 0) + Math.max(0, Number(d.revDoneHrs) || 0); }
 function dayTotPct_(d) { const t = dayTotTgtHrs_(d); return t > 0 ? (dayTotScoreHrs_(d) / t) * 100 : null; }
+
+// v12.8.11 Office DLS ("Fair Target"). The Plan Target (dayTotTgtHrs_) stays the syllabus truth: ahead/behind,
+// worm, Performance Index, Discipline D + L, goal maths and Monte Carlo never change. The Fair Target only judges
+// how a weekday was executed when the office day ran long (or short): hits, streaks, crashes, Form dots, Discipline C.
+const OFFICE_DLS_ = {
+  NORMAL_OFF_DEP_MIN: 1080,   // 6:00 PM normal office exit
+  NORMAL_COMMUTE_MIN: 120,    // 2h office -> home
+  NORMAL_HOME_ARR_MIN: 1200,  // 8:00 PM normal home arrival
+  SETTLE_MIN: 45,             // bath + dinner after reaching home (8:45 PM ready on a normal day)
+  MORNING_FLOOR_HRS: 3.75,    // 3h morning + 45m lunch (1:15-2:00 PM) = lectures + revision banked by 2:15 PM
+  MAX_EARLY_EXTRA_HRS: 3.0    // an early day adds at most 3h to the target
+};
+function dayFairTgtHrs_(d) {
+  return (d && typeof d.fairTargetHrs === 'number' && isFinite(d.fairTargetHrs)) ? Math.max(0, d.fairTargetHrs) : dayTotTgtHrs_(d);
+}
+function dayFairPct_(d) { const t = dayFairTgtHrs_(d); return t > 0 ? (dayTotScoreHrs_(d) / t) * 100 : null; }
+
+// Stamps d.fairTargetHrs / d.fairMode / d.officeLostHrs on every Daily Plan row, once, right after buildDailyFacts_.
+// DLS applies only to a weekday study day (not off, not a test day, plan target > 0) that has an office ping
+// in Life Data, so a WFH evening outing never earns a fake late-office pass.
+function applyOfficeFairTargets_(facts, lifeData) {
+  const rows = (facts && Array.isArray(facts.dailyRows)) ? facts.dailyRows : [];
+  const src = (lifeData && Array.isArray(lifeData.history) && lifeData.history.length) ? lifeData.history
+    : ((lifeData && Array.isArray(lifeData.recent)) ? lifeData.recent : []);
+  const byDate = {};
+  src.forEach(function(h) { if (h && h.date) byDate[h.date] = h; });
+  const pick = function(h, a, b) { return String((h && (h[a] || h[b])) || '').trim(); };
+  const capMin = sleepPlan_(lifeData).paceCapMin;
+  const K = OFFICE_DLS_;
+  rows.forEach(function(d) {
+    const planT = dayTotTgtHrs_(d);
+    d.fairTargetHrs = planT;
+    d.fairMode = null;
+    d.officeLostHrs = 0;
+    if (!d || d.dayType !== 'wd' || d.isDayOff || (d.testHrs || 0) > 0 || planT <= 0) return;
+    const h = byDate[d.iso];
+    if (!h) return;
+    const offArr = pick(h, 'offArr', 'officeArrivalTime'), offDep = pick(h, 'offDep', 'officeDepartureTime');
+    if (!offArr && !offDep) return; // no office ping = no DLS (WFH / personal outing)
+    const libArr = pick(h, 'libArr', 'libraryArrivalTime'), homeArr = pick(h, 'homeArr', 'homeArrivalTime');
+    const offDepMin = lifeClockMin_(offDep), homeArrMin = lifeClockMin_(homeArr);
+    let effHomeArr = null;
+    if (libArr) effHomeArr = offDepMin !== null ? offDepMin + K.NORMAL_COMMUTE_MIN : null; // post-office library is study, not office
+    else if (homeArrMin !== null) effHomeArr = homeArrMin;
+    else if (offDepMin !== null) effHomeArr = offDepMin + K.NORMAL_COMMUTE_MIN;
+    if (effHomeArr === null || !isFinite(effHomeArr)) return;
+    d.dlsHomeArrMin = effHomeArr; // server-only (dailyRows never go to the browser)
+    const morningFloor = Math.min(planT, K.MORNING_FLOOR_HRS);
+    const evRunwayHrs = Math.max(0, (capMin - (effHomeArr + K.SETTLE_MIN)) / 60);
+    if (effHomeArr > K.NORMAL_HOME_ARR_MIN) {
+      d.fairTargetHrs = Math.round(Math.max(morningFloor, Math.min(planT, morningFloor + evRunwayHrs)) * 100) / 100;
+      if (d.fairTargetHrs < planT - 0.05) {
+        d.fairMode = 'late_office';
+        d.officeLostHrs = Math.round((planT - d.fairTargetHrs) * 100) / 100;
+      } else {
+        d.fairTargetHrs = planT;
+      }
+    } else if (effHomeArr < K.NORMAL_HOME_ARR_MIN) {
+      const extraHrs = Math.min(K.MAX_EARLY_EXTRA_HRS, (K.NORMAL_HOME_ARR_MIN - effHomeArr) / 60);
+      d.fairTargetHrs = Math.round((planT + extraHrs) * 100) / 100;
+      if (d.fairTargetHrs > planT + 0.05) d.fairMode = 'early_office';
+      else d.fairTargetHrs = planT;
+    }
+  });
+  return facts;
+}
 
 function calcStats_(arr) {
   if (!arr.length) return { n: 0, avg: 0, median: 0, mode: 0, sd: 0, variance: 0, cv: 0, q1: 0, iqr: 0, min: 0, max: 0 };
@@ -1660,15 +1727,18 @@ function computeStats_(facts, matchResult, todayISO, planConfig) {
     const tL = d.lecTargetHrs || 0;
     const hT = dayTotCreditHrs_(d);                        // v12.8.8: lectures + revision
     const sT = dayTotScoreHrs_(d);
-    const tT = dayTotTgtHrs_(d);
+    const tT = dayTotTgtHrs_(d);   // Plan Target (syllabus)
+    const fT = dayFairTgtHrs_(d);  // v12.8.11 Fair Target (office DLS): judges hit / miss / bad-day depth
     if (tT <= 0) { if (!(d.testHrs > 0)) restStudy_(); continue; } // rest day: not a hit, not a miss (v12.8.9: hours still count)
-    const pct = Math.min(100, (sT / tT) * 100);
-    const rawPct = (sT / tT) * 100;
+    const pct = Math.min(100, (sT / tT) * 100);           // Plan: Recent Form -> Performance Index
+    const planRawPct = (sT / tT) * 100;
+    const rawPct = (sT / fT) * 100;                        // Fair
     const isHit = rawPct >= CONFIG.HIT_THRESHOLD_PCT;
     const isUnderHalf = d.dataTrust === 'unlogged' || (d.dataTrust === 'estimated' && rawPct < CONFIG.HIT_THRESHOLD_PCT) || rawPct < CONFIG.COLLAPSE_THRESHOLD_PCT;
+    const isUnderHalfPlan = d.dataTrust === 'unlogged' || (d.dataTrust === 'estimated' && planRawPct < CONFIG.HIT_THRESHOLD_PCT) || planRawPct < CONFIG.COLLAPSE_THRESHOLD_PCT;
 
     allVals.push(hT); targetVals.push(tL); lecVals.push(h);
-    evalList.push({ iso: d.iso, h: hT, sH: sT, tL: tT, pct: pct, rawPct: rawPct, isHit: isHit, isUnderHalf: isUnderHalf, rH: rH, dataTrust: d.dataTrust });
+    evalList.push({ iso: d.iso, h: hT, sH: sT, tL: tT, fT: fT, pct: pct, rawPct: rawPct, isHit: isHit, isUnderHalf: isUnderHalf, isUnderHalfPlan: isUnderHalfPlan, rH: rH, dataTrust: d.dataTrust });
     combAct += h + rH; combTgt += tL + tR;
 
     if (dowMap[dKey]) { dowMap[dKey].n++; dowMap[dKey].lA += h; dowMap[dKey].lT += tL; dowMap[dKey].rA += rH; dowMap[dKey].rT += tR; }
@@ -1688,15 +1758,15 @@ function computeStats_(facts, matchResult, todayISO, planConfig) {
       } else {
         curStreak = 0; curMissStreak++; if (curMissStreak > maxMissStreak) maxMissStreak = curMissStreak;
         prevWasMiss = true;
-        const shortH = Math.max(0, tT - hT);
+        const shortH = Math.max(0, fT - hT); // v12.8.11: hours lost vs the Fair Target (office time is not blamed on you)
         if (d.dayType === 'sat' || d.dayType === 'sun') lossWknd += shortH;
-        else { const libMiss = Math.max(0, Math.min(3.0, tT) - hT); lossLib += libMiss; lossOffHome += Math.max(0, shortH - libMiss); }
+        else { const libMiss = Math.max(0, Math.min(3.0, fT) - hT); lossLib += libMiss; lossOffHome += Math.max(0, shortH - libMiss); }
       }
       if (isUnderHalf) underHalfPcts.push(rawPct);
     }
     // v12.8.5: revHrs/revTarget added for the stacked chart. hrs/target stay lectures-only on purpose:
     // recent7Avg, Pace Gap and Scenario Finish compare against lecture pace (the finish date = lectures done).
-    last7.push({ label: d.dayShort ? d.dayShort.slice(0, 2) : d.iso.slice(-2), hrs: Math.round(h * 10) / 10, target: Math.round((tL || defWdLec) * 10) / 10, revHrs: Math.round(rH * 10) / 10, revTarget: Math.round(tR * 10) / 10, isToday: d.iso === todayISO, dataTrust: d.dataTrust });
+    last7.push({ label: d.dayShort ? d.dayShort.slice(0, 2) : d.iso.slice(-2), hrs: Math.round(h * 10) / 10, target: Math.round((tL || defWdLec) * 10) / 10, revHrs: Math.round(rH * 10) / 10, revTarget: Math.round(tR * 10) / 10, fairTarget: Math.round(fT * 100) / 100, fairMode: d.fairMode || null, isToday: d.iso === todayISO, dataTrust: d.dataTrust });
   }
 
   const ovStats = calcStats_(allVals), wdStats = calcStats_(wdVals), satStats = calcStats_(satVals), sunStats = calcStats_(sunVals);
@@ -1725,7 +1795,7 @@ function computeStats_(facts, matchResult, todayISO, planConfig) {
   const ptsRev = Math.round(Math.max(0, Math.min(1, (10 - revDebtHrs) / 9)) * CONFIG.WEIGHTS.rev);
   const recent14 = evalList.slice(-14);
   let consecUnderHalf = 0;
-  for (let i = 1; i < recent14.length; i++) { if (recent14[i].isUnderHalf && recent14[i - 1].isUnderHalf) consecUnderHalf++; }
+  for (let i = 1; i < recent14.length; i++) { if (recent14[i].isUnderHalfPlan && recent14[i - 1].isUnderHalfPlan) consecUnderHalf++; } // Plan: Performance Index
   const ptsNmt = evalList.length ? Math.max(0, CONFIG.WEIGHTS.nmt - consecUnderHalf * 6) : CONFIG.WEIGHTS.nmt;
 
   const perfScore = Math.min(100, ptsLec + ptsSched + ptsRev + ptsNmt);
@@ -1911,16 +1981,16 @@ function computeQuantStats_(facts, studyStats, todayISO, planConfig) {
   const xmrUcl = Math.round((meanH + 2.66 * avgMR) * 10) / 10;
   const xmrLcl = Math.round(Math.max(0, meanH - 2.66 * avgMR) * 10) / 10;
   const belowLclCount = evalRows.filter(function(d) { return dayTotCreditHrs_(d) < xmrLcl; }).length;
-  const underHalfCount = evalRows.filter(function(d) { return dayTotTgtHrs_(d) > 0 && dayTotCreditHrs_(d) < dayTotTgtHrs_(d) * 0.5; }).length;
+  const underHalfCount = evalRows.filter(function(d) { return dayFairTgtHrs_(d) > 0 && dayTotCreditHrs_(d) < dayFairTgtHrs_(d) * 0.5; }).length; // v12.8.11 Fair
 
   let ddSq = 0;
-  evalRows.forEach(function(d) { const sf = Math.max(0, dayTotTgtHrs_(d) - dayTotCreditHrs_(d)); ddSq += sf * sf; });
+  evalRows.forEach(function(d) { const sf = Math.max(0, dayFairTgtHrs_(d) - dayTotCreditHrs_(d)); ddSq += sf * sf; }); // v12.8.11 Fair
   const downsideDev = evalRows.length ? Math.round(Math.sqrt(ddSq / evalRows.length) * 100) / 100 : 0;
 
   let hh = 0, hm = 0, mh = 0, mm = 0;
-  const mkRows = evalRows.filter(function(d) { return dayTotPct_(d) !== null; });
+  const mkRows = evalRows.filter(function(d) { return dayFairPct_(d) !== null; }); // v12.8.11 Fair (same hit rule as Form)
   for (let i = 1; i < mkRows.length; i++) {
-    const pH = dayTotPct_(mkRows[i - 1]) >= CONFIG.HIT_THRESHOLD_PCT, cH = dayTotPct_(mkRows[i]) >= CONFIG.HIT_THRESHOLD_PCT;
+    const pH = dayFairPct_(mkRows[i - 1]) >= CONFIG.HIT_THRESHOLD_PCT, cH = dayFairPct_(mkRows[i]) >= CONFIG.HIT_THRESHOLD_PCT;
     if (pH && cH) hh++; else if (pH && !cH) hm++; else if (!pH && cH) mh++; else mm++;
   }
   const pStayHit = (hh + hm) > 0 ? hh / (hh + hm) : 0.7;
@@ -2066,8 +2136,8 @@ function computeQuantStats_(facts, studyStats, todayISO, planConfig) {
   const fixedWkndDaysEarlier = p50ISO ? Math.max(0, diffDaysISO_(fixedWkndISO, p50ISO)) : 0;
 
   // Weekend hit rate: Beta(1+hits, 1+misses) with exact 5% / 95% quantiles (not mean ± 1.645 sd)
-  const wkndEval = realPastRows.filter(function(d) { return d.dayType !== 'wd' && dayTotPct_(d) !== null; });
-  const wkndHits = wkndEval.filter(function(d) { return dayTotPct_(d) >= CONFIG.HIT_THRESHOLD_PCT; }).length;
+  const wkndEval = realPastRows.filter(function(d) { return d.dayType !== 'wd' && dayFairPct_(d) !== null; }); // weekends never get DLS (= Plan)
+  const wkndHits = wkndEval.filter(function(d) { return dayFairPct_(d) >= CONFIG.HIT_THRESHOLD_PCT; }).length;
   const wkndN = wkndEval.length;
   const alpha = 1 + wkndHits, beta = 1 + (wkndN - wkndHits);
   const bayesMean = alpha / (alpha + beta);
@@ -2165,6 +2235,7 @@ function computeV1146Analytics_(facts, studyStats, quant, lifeData, todayISO) {
       revActual: Math.round(revA * 10) / 10,
       totalActual: Math.round((lecA + revA) * 10) / 10,
       totalTarget: Math.round((lecT + revT) * 10) / 10,
+      fairTarget: isOff ? 0 : Math.round(dayFairTgtHrs_(r) * 100) / 100, // v12.8.11: crash / hit ratios use the Fair Target; backlog stays Plan
       lecBacklog: lecBk,
       revBacklog: unrevBk,
       totalBacklog: totBk,
@@ -2184,7 +2255,7 @@ function computeV1146Analytics_(facts, studyStats, quant, lifeData, todayISO) {
       cEwma = (2 / 29) * v + (27 / 29) * cEwma;
     }
     const ratio = cEwma > 0.05 ? Math.round((aEwma / cEwma) * 100) / 100 : 1.0;
-    const pct = (!row.isOff && row.totalTarget > 0) ? (row.totalActual / row.totalTarget) * 100 : null;
+    const pct = (!row.isOff && row.totalTarget > 0) ? (row.totalActual / (row.fairTarget || row.totalTarget)) * 100 : null;
     acwrSeries.push({
       iso: row.iso,
       label: row.label,
@@ -2202,7 +2273,7 @@ function computeV1146Analytics_(facts, studyStats, quant, lifeData, todayISO) {
   // v12.8.6: today counts only once it is closed (a morning revision log is not a finished 0h lecture day)
   const todayClosedV = !!(facts && facts.todayObj && facts.todayObj.iso === todayISO && facts.todayObj.done);
   const studyDays = ledger.filter(function(r) { return !r.isOff && r.totalTarget > 0 && (r.iso < todayISO || todayClosedV); });
-  const ratios = studyDays.map(function(r) { return r.totalActual / r.totalTarget; });
+  const ratios = studyDays.map(function(r) { return r.totalActual / (r.fairTarget || r.totalTarget); });
   const mar = 0.85;
   const meanRatio = ratios.length ? ratios.reduce(function(s, x) { return s + x; }, 0) / ratios.length : 0;
   const downSq = ratios.length ? ratios.reduce(function(s, x) { const d = Math.min(0, x - mar); return s + d * d; }, 0) / ratios.length : 0;
@@ -2246,7 +2317,7 @@ function computeV1146Analytics_(facts, studyStats, quant, lifeData, todayISO) {
   const dowOrder = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const dowBars = dowOrder.map(function(d) {
     const sub = studyDays.filter(function(r) { return r.dayShort === d; });
-    const pcts = sub.map(function(r) { return (r.totalActual / r.totalTarget) * 100; });
+    const pcts = sub.map(function(r) { return (r.totalActual / (r.fairTarget || r.totalTarget)) * 100; });
     const hrs = sub.map(function(r) { return r.totalActual; });
     const tgts = sub.map(function(r) { return r.totalTarget; });
     const meanPct = pcts.length ? Math.round(pcts.reduce(function(a, b) { return a + b; }, 0) / pcts.length) : 0;
@@ -2259,10 +2330,10 @@ function computeV1146Analytics_(facts, studyStats, quant, lifeData, todayISO) {
   const wkdaySubs = studyDays.filter(function(r) { return r.dayShort !== 'Sat' && r.dayShort !== 'Sun'; });
   const sunSubs = studyDays.filter(function(r) { return r.dayShort === 'Sun'; });
   const satSubs = studyDays.filter(function(r) { return r.dayShort === 'Sat'; });
-  const wkdayMedPct = Math.round(medianOf_(wkdaySubs.map(function(r) { return (r.totalActual / r.totalTarget) * 100; })));
-  const sunMedPct = Math.round(medianOf_(sunSubs.map(function(r) { return (r.totalActual / r.totalTarget) * 100; })));
-  const sunHits = sunSubs.filter(function(r) { return (r.totalActual / r.totalTarget) >= 0.9; }).length;
-  const wkdayHits = wkdaySubs.filter(function(r) { return (r.totalActual / r.totalTarget) >= 0.9; }).length;
+  const wkdayMedPct = Math.round(medianOf_(wkdaySubs.map(function(r) { return (r.totalActual / (r.fairTarget || r.totalTarget)) * 100; })));
+  const sunMedPct = Math.round(medianOf_(sunSubs.map(function(r) { return (r.totalActual / (r.fairTarget || r.totalTarget)) * 100; })));
+  const sunHits = sunSubs.filter(function(r) { return (r.totalActual / (r.fairTarget || r.totalTarget)) >= 0.9; }).length;
+  const wkdayHits = wkdaySubs.filter(function(r) { return (r.totalActual / (r.fairTarget || r.totalTarget)) >= 0.9; }).length;
 
   // 4. Crash Risk % (counted) + 7-Day Sleep Debt + Wake-Up Time
   const tdLife = (lifeData && lifeData.today) ? lifeData.today : null;
@@ -2299,22 +2370,24 @@ function computeV1146Analytics_(facts, studyStats, quant, lifeData, todayISO) {
   }
   const todayObj = facts && facts.todayObj;
   const isTodaySunday = todayObj ? (todayObj.dayShort === 'Sun') : false;
-  const wakeAfter730 = (wakeMin !== null && wakeMin > 450) ? 1 : 0;
+  // v12.8.11: one late-wake line for the whole app = wake target + 40 min (5:00 AM), same as Crash Risk
+  const wakeLateAfterMin = sleepPlan_(lifeData).wakeMin + 40;
+  const wakeLate = (wakeMin !== null && wakeMin > wakeLateAfterMin) ? 1 : 0;
   // v12.8.9 (B1): Crash Risk = your own crash rate (day under 50% of lectures + revision target) for today's
   // situation, counted from past study days: weekday vs weekend, and woke by (wake target + 40 min) or later.
   // Before today's wake is logged it uses the day type alone. Smoothed as (crashes + 1) / (days + 2).
   // Fewer than CRASH_MIN_N matching days = "too few days" (no number). No sleep / HRV add-ons: on your data
   // short nights were your early-wake days (0 crashes in 10), so they pointed the wrong way.
   const CRASH_MIN_N = 4;
-  const lateAfterMin = sleepPlan_(lifeData).wakeMin + 40;
+  const lateAfterMin = wakeLateAfterMin;
   const isWkndIso = function(iso) { const dw = new Date(iso + 'T12:00:00Z').getUTCDay(); return dw === 0 || dw === 6; };
   const wakeByIso = {};
   const wakeSrc = (lifeData && Array.isArray(lifeData.history) && lifeData.history.length) ? lifeData.history : dailyLife; // full history (server only)
   wakeSrc.forEach(function(it) { if (it && it.date && it.wakeMin != null && isFinite(Number(it.wakeMin))) wakeByIso[it.date] = Number(it.wakeMin); });
   const crashDays = allRows.filter(function(d) {
-    return d.iso < todayISO && !d.isDayOff && !((d.testHrs || 0) > 0) && dayTotTgtHrs_(d) > 0;
+    return d.iso < todayISO && !d.isDayOff && !((d.testHrs || 0) > 0) && dayFairTgtHrs_(d) > 0;
   }).map(function(d) {
-    return { wknd: isWkndIso(d.iso), wake: wakeByIso[d.iso] != null ? wakeByIso[d.iso] : null, crash: (dayTotPct_(d) || 0) < CONFIG.COLLAPSE_THRESHOLD_PCT };
+    return { wknd: isWkndIso(d.iso), wake: wakeByIso[d.iso] != null ? wakeByIso[d.iso] : null, crash: (dayFairPct_(d) || 0) < CONFIG.COLLAPSE_THRESHOLD_PCT }; // v12.8.11 Fair
   });
   const todayWknd = todayISO ? isWkndIso(todayISO) : false;
   const todayWakeKnown = wakeMin !== null && !wakeIsYesterday;
@@ -2393,7 +2466,8 @@ function computeV1146Analytics_(facts, studyStats, quant, lifeData, todayISO) {
     wakeLabel: wakeLabel,
     wakeIsYesterday: wakeIsYesterday,
     lastWakeISO: lastWakeISO,
-    wakeAfter730: wakeAfter730 === 1,
+    wakeLate: wakeLate === 1,
+    wakeLateAfterLabel: formatGuardrailClock_(wakeLateAfterMin),
     sleepDebt7dHrs: sleepDebt7dHrs,
     sleepNightsLogged: sleepNights.length,
     backlogLedger: ledger.slice(-14).reverse(),
@@ -2460,9 +2534,64 @@ function computeCoach_(facts, studyStats, quant, lifeData, guardrails, v1146) {
   // Circuit breaker flag: P1 Sleep / Recovery / Chain-Breaker overrides hero-marathon orders
   const isRecovery = !!(g.recovery && g.recovery.active);
   const isChainBreaker = !!(g.chainBreaker && g.chainBreaker.active);
-  const isSleepRedline = (v.sleepDebt7dHrs != null && v.sleepDebt7dHrs >= 5.0) || !!v.wakeAfter730;
+  const isSleepRedline = (v.sleepDebt7dHrs != null && v.sleepDebt7dHrs >= 5.0) || !!v.wakeLate;
   const sleepOverride = isRecovery || isChainBreaker || isSleepRedline;
   let sundaysIncludedInP1 = false;
+
+  // v12.8.11 Office DLS: today's Fair Target vs Plan Target (weekday with an office ping only)
+  const fmtHm_ = function(mins) {
+    const m = Math.max(0, Math.round(mins));
+    const hh = Math.floor(m / 60), mm = m % 60;
+    return hh ? (hh + 'h' + (mm ? ' ' + mm + 'm' : '')) : (mm + 'm');
+  };
+  const dlsMode = (todayObj && !todayObj.isDayOff) ? (todayObj.fairMode || null) : null;
+  const dlsPlanH = todayObj ? dayTotTgtHrs_(todayObj) : 0;
+  const dlsFairH = todayObj ? dayFairTgtHrs_(todayObj) : 0;
+  const dlsDoneH = todayObj ? dayTotScoreHrs_(todayObj) : 0;
+  const dlsFloorH = Math.min(dlsPlanH, OFFICE_DLS_.MORNING_FLOOR_HRS);
+  const lateOfficeBanked = dlsMode === 'late_office' && dlsDoneH >= dlsFloorH - 0.01;
+  // Recovery split for the hours the office ate: the rest of this week's study days (through Sunday)
+  const officeRecoveryLine_ = function(lostHrs) {
+    const lostMin = Math.round(lostHrs * 60);
+    if (lostMin <= 0 || !todayIsoStr) return '';
+    const dow = new Date(todayIsoStr + 'T12:00:00Z').getUTCDay();
+    const sundayISO = addDaysISO_(todayIsoStr, (7 - dow) % 7);
+    const rest = ((facts && facts.dailyRows) || []).filter(function(r) {
+      return r.iso > todayIsoStr && r.iso <= sundayISO && !r.isDayOff && !((r.testHrs || 0) > 0) && dayTotTgtHrs_(r) > 0;
+    });
+    if (!rest.length) return 'Cipla ate ' + fmtHm_(lostMin) + ': carry it into next week\'s first study day.';
+    const perDay = Math.ceil(lostMin / rest.length);
+    const hasSat = rest.some(function(r) { return r.dayShort === 'Sat'; });
+    return 'Cipla ate ' + fmtHm_(lostMin) + ': recover +' + fmtHm_(perDay) + '/day over the next ' + rest.length + ' day' + (rest.length === 1 ? '' : 's') + (hasSat ? ' or +' + fmtHm_(lostMin) + ' on Saturday' : '') + '.';
+  };
+
+  if (lateOfficeBanked) {
+    const split = officeRecoveryLine_(todayObj.officeLostHrs || 0);
+    const msg = 'Late Cipla exit — 2:15 PM target banked, protect ' + capLbl + ' cap.';
+    cards.push({
+      id: 'late_office_dls', trigger: 'late office (home after 8:00 PM) + 3h 45m banked', priority: 1.15,
+      severity: 'WATCH', tag: 'Office DLS', commander: 'Napoleon', sleepOverride: false,
+      number: 'Fair ' + fmtHm_(dlsFairH * 60) + ' of plan ' + fmtHm_(dlsPlanH * 60) + ' · ' + fmtHm_(dlsDoneH * 60) + ' banked',
+      copy: msg + (split ? ' ' + split : ''), tapeLine: msg,
+      rawMath: 'Fair target = 3h 45m morning floor + evening runway (home + 45m settle to ' + capLbl + '), capped at plan. Plan target stays for ahead/behind, worm and deadline maths.',
+      why: split || 'Office ate the evening; the morning floor is banked.',
+      action: 'Hard Call: Close books at ' + capLbl + '.' + (split ? ' ' + split : '')
+    });
+  }
+  if (dlsMode === 'early_office' && !(todayObj && todayObj.done) && dlsDoneH < dlsFairH - 0.01) {
+    const extraMin = Math.round((dlsFairH - dlsPlanH) * 60);
+    const homeLbl = (typeof todayObj.dlsHomeArrMin === 'number') ? formatGuardrailClock_(todayObj.dlsHomeArrMin) : 'early';
+    const msg = 'Early Cipla exit — home by ' + homeLbl + ', so you have ' + fmtHm_(extraMin) + ' of extra runway before ' + capLbl + '. Fair target today ' + fmtHm_(dlsFairH * 60) + ', ' + fmtHm_((dlsFairH - dlsDoneH) * 60) + ' left.';
+    cards.push({
+      id: 'early_office_runway', trigger: 'early office (home before 8:00 PM) + fair target not reached', priority: 1.7,
+      severity: 'HIGH', tag: 'Office DLS', commander: 'Kobe', sleepOverride: false,
+      number: 'Fair ' + fmtHm_(dlsFairH * 60) + ' (plan ' + fmtHm_(dlsPlanH * 60) + ' + ' + fmtHm_(extraMin) + ') · ' + fmtHm_(dlsDoneH * 60) + ' done',
+      copy: msg, tapeLine: msg,
+      rawMath: 'Early home = extra evening runway (up to +3h, 1h per hour before 8:00 PM). Missing it counts as a miss on Form and lowers Discipline C.',
+      why: 'The free runway is time you already have tonight.',
+      action: 'Hard Call: Use the extra ' + fmtHm_(extraMin) + ' before ' + capLbl + '.'
+    });
+  }
 
   // P1a. Recovery Lock (2-day HRV/RHR dip) — Hannibal
   if (isRecovery) {
@@ -2490,7 +2619,7 @@ function computeCoach_(facts, studyStats, quant, lifeData, guardrails, v1146) {
       action: 'Hard Call: Stop studying at ' + chainLbl + ' tonight to break Night 2.'
     });
   } else if (isSleepRedline) {
-    // P1c. Sleep Supply-Line Breaker (7d sleep debt >= 5h or wake > 7:30 AM) — Goggins / Napoleon
+    // P1c. Sleep Supply-Line Breaker (7d sleep debt >= 5h or wake after wake target + 40m) — Goggins / Napoleon
     const hasSunTrap = sunN >= 2 && sunMisses >= 2 && sunMedPct < 50;
     const debtPart = v.sleepDebt7dHrs != null ? (v.sleepDebt7dHrs + 'h sleep debt') : 'sleep debt';
     const wakePart = v.wakeLabel ? ('woke ' + v.wakeLabel + (v.wakeIsYesterday ? ' yesterday' : '')) : 'late wake';
@@ -2500,7 +2629,7 @@ function computeCoach_(facts, studyStats, quant, lifeData, guardrails, v1146) {
     if (hasSunTrap) sundaysIncludedInP1 = true;
     const msg = 'Deal with it at the Accountability Mirror: phone down at ' + capLbl + ' tonight so you\'re up at ' + wakeLbl + '.';
     cards.push({
-      id: 'wake_sunday_cliff', trigger: 'sleepDebt >= 5 || wakeAfter730', priority: 1.2,
+      id: 'wake_sunday_cliff', trigger: 'sleepDebt >= 5 || wakeLate (after wake target + 40m)', priority: 1.2,
       severity: 'CRITICAL', tag: 'Sleep Supply Line', commander: 'Goggins', sleepOverride: true,
       number: numLine,
       copy: msg, tapeLine: msg,
@@ -2583,7 +2712,7 @@ function computeCoach_(facts, studyStats, quant, lifeData, guardrails, v1146) {
   // P5. Late Weekday New 100% (post-Cipla mental fatigue, NOT sleep redline) — Goggins
   const isWeekday = todayObj ? (todayObj.dayShort !== 'Sat' && todayObj.dayShort !== 'Sun') : false;
   const todayLoggedHrs = todayObj ? (Number(todayObj.watchedHrs || 0) + Number(todayObj.revDoneHrs || 0)) : 0;
-  if (isWeekday && todayObj && !todayObj.isDayOff && !sleepOverride && istHour >= 20 && todayLoggedHrs <= 0.1) {
+  if (isWeekday && todayObj && !todayObj.isDayOff && !sleepOverride && !lateOfficeBanked && istHour >= 20 && todayLoggedHrs <= 0.1) {
     const msg = 'We\'re either getting better or we\'re getting worse. Full target is gone tonight, so do 45 clean minutes on ' + nextCode + ' and sleep by ' + capLbl + '.';
     cards.push({
       id: 'new_100', trigger: 'weekday_evening_zero_logged', priority: 1.8,
@@ -2602,7 +2731,13 @@ function computeCoach_(facts, studyStats, quant, lifeData, guardrails, v1146) {
     const commander = probPct < 60 ? 'Kobe' : 'Napoleon';
     const orderTxt = sleepOverride
       ? (isRecovery ? 'Recover tonight so tomorrow\'s full block actually sticks.' : ('Fix sleep tonight and hit ' + nextCode + ' first thing tomorrow.'))
-      : kobeTodayOrder_(leftToday);
+      : (lateOfficeBanked
+        ? ('Late Cipla exit: today\'s fair target is banked. Protect ' + capLbl + ' and hit ' + nextCode + ' first thing tomorrow.')
+        : (dlsMode === 'late_office'
+          ? ('Late Cipla exit, no free pass: ' + fmtHm_((dlsFairH - dlsDoneH) * 60) + ' left of today\'s fair ' + fmtHm_(dlsFairH * 60) + '. Do it before ' + capLbl + '.')
+          : ((dlsMode === 'early_office' && !(todayObj && todayObj.done) && dlsDoneH < dlsFairH - 0.01)
+            ? ('Early Cipla exit: ' + fmtHm_((dlsFairH - dlsDoneH) * 60) + ' left of today\'s fair ' + fmtHm_(dlsFairH * 60) + '. Use the extra runway before ' + capLbl + '.')
+            : kobeTodayOrder_(leftToday))));
     const msg = lead + ' ' + orderTxt;
     cards.push({
       id: 'tcpi_forecast', trigger: 'probByDeadline < 85% || tcpi > 100%', priority: 3.0,
@@ -2724,7 +2859,7 @@ function computeDisciplineIndex_(facts, todayISO) {
   for (let i = 0; i < n; i++) {
     const d = win[i];
     const actual = d.logged ? Math.max(0, Number(d.watchedHrs) || 0) + Math.max(0, Number(d.revDoneHrs) || 0) : 0;
-    const rt = dayTotTgtHrs_(d) > 0 ? (actual / dayTotTgtHrs_(d)) : 0;
+    const rt = dayFairTgtHrs_(d) > 0 ? (actual / dayFairTgtHrs_(d)) : 0; // v12.8.11: C on the Fair Target (capped at 1 below); D + L stay on Plan
     const ut = Math.min(1, Math.max(0, rt));
     u.push(ut);
     sumU += ut;
@@ -2857,7 +2992,7 @@ function computeExperiment_(facts, exp, todayISO) {
     const vals = rows.map(function(d) { return dayTotCreditHrs_(d); });
     const mean = vals.reduce(function(s, v) { return s + v; }, 0) / n;
     const varSum = n > 1 ? vals.reduce(function(s, v) { return s + Math.pow(v - mean, 2); }, 0) / (n - 1) : 0;
-    const hits = rows.filter(function(d) { return (dayTotPct_(d) || 0) >= CONFIG.HIT_THRESHOLD_PCT; }).length;
+    const hits = rows.filter(function(d) { return (dayFairPct_(d) || 0) >= CONFIG.HIT_THRESHOLD_PCT; }).length; // v12.8.11 Fair
     const revDays = rows.filter(function(d) { return (d.revDoneHrs || 0) > 0.01; }).length;
     const meanRevHrs = rows.reduce(function(s, d) { return s + (d.revDoneHrs || 0); }, 0) / n;
     return {
@@ -3075,13 +3210,15 @@ function computeLife_(facts, studyStats, lifeData, todayISO) {
   const phoneOn = function(iso) { const nx = byDate[lifeAddDaysIso_(iso, 1)]; return (nx && typeof nx.phonePrevMin === 'number') ? nx.phonePrevMin : null; };
   const afmHrsOf = function(d) { return Math.max(0, d.creditedWatchedHrs || 0) + Math.max(0, d.revDoneHrs || 0); };
   const tgtHrsOf = function(d) { return (d.lecTargetHrs || 0) + (d.revTargetHrs || 0); };
+  const fairHrsOf = function(d) { return dayFairTgtHrs_(d); }; // v12.8.11 Fair Target (office DLS)
 
   // ---- 1. Today's Time Audit (raw parts; the browser does the live clock maths) ----
   const t = byDate[todayISO] || {};
   const todayRow = rowByIso[todayISO] || null;
   const studyMinToday = Math.round((facts.todayWatchedMins || 0) + (facts.todayRevDoneMins || 0));
-  const targetMinToday = Math.round((facts.todayTargetMins || 0) + (facts.todayRevTargetMins || 0));
-  const lateExitMin = (typeof settings.lateExitMin === 'number') ? settings.lateExitMin : 1140; // Settings late_exit_time (19:00 fallback)
+  // v12.8.11: today's need uses the Fair Target (late office lowers it, early office raises it)
+  const targetMinToday = todayRow ? Math.round(fairHrsOf(todayRow) * 60) : Math.round((facts.todayTargetMins || 0) + (facts.todayRevTargetMins || 0));
+  const lateExitMin = (typeof settings.lateExitMin === 'number') ? settings.lateExitMin : OFFICE_DLS_.NORMAL_OFF_DEP_MIN; // Settings late_exit_time (v12.8.11: 18:00 fallback)
   const offDepMin = lifeClockMin_(t.offDep);
   const libPlanStart = lifeClockMin_(settings.libraryPlanStart || ''), libPlanEnd = lifeClockMin_(settings.libraryPlanEnd || '');
   const la = lifeClockMin_(t.libArr), ld = lifeClockMin_(t.libDep), oa = lifeClockMin_(t.offArr);
@@ -3100,7 +3237,10 @@ function computeLife_(facts, studyStats, lifeData, todayISO) {
     libPlanMin: (libPlanStart !== null && libPlanEnd !== null && libPlanEnd > libPlanStart) ? libPlanEnd - libPlanStart : null,
     libDeltaMin: (la !== null && libPlanStart !== null) ? la - libPlanStart : null,
     lateExitMin: lateExitMin,
-    lateByMin: (offDepMin !== null && lateExitMin !== null && offDepMin > lateExitMin) ? offDepMin - lateExitMin : 0
+    lateByMin: (offDepMin !== null && lateExitMin !== null && offDepMin > lateExitMin) ? offDepMin - lateExitMin : 0,
+    settleMin: OFFICE_DLS_.SETTLE_MIN,
+    planMin: todayRow ? Math.round(tgtHrsOf(todayRow) * 60) : targetMinToday,
+    fairMode: todayRow ? (todayRow.fairMode || null) : null
   };
 
   // ---- 2. Study days joined with Life Data (one row per finished, non-off, non-test plan day) ----
@@ -3109,7 +3249,7 @@ function computeLife_(facts, studyStats, lifeData, todayISO) {
     if (d.iso > todayISO) return;
     if (d.iso === todayISO && !d.done) return;
     if (d.isDayOff || (d.testHrs || 0) > 0) return;
-    const tgt = tgtHrsOf(d);
+    const tgt = fairHrsOf(d); // v12.8.11: crash = under 50% of the Fair Target
     if (tgt <= 0) return;
     const h = byDate[d.iso] || {};
     const hrs = afmHrsOf(d);
@@ -3184,6 +3324,8 @@ function computeLife_(facts, studyStats, lifeData, todayISO) {
       travelMin: lifeTravelMin_(h),
       afmHrs: d ? Math.round(afmHrsOf(d) * 10) / 10 : null,
       tgtHrs: d ? Math.round(tgtHrsOf(d) * 10) / 10 : null,
+      fairTgtHrs: d ? Math.round(fairHrsOf(d) * 10) / 10 : null, // v12.8.11: AFM cell tint matches Form
+      dls: !!(d && d.fairMode),
       isOff: !!(d && d.isDayOff)
     });
   }
@@ -3383,8 +3525,18 @@ function computeGuardrails_(facts, lifeData, todayISO, planConfig) {
 
   // 3. Night-2 Chain-Breaker + Genuine Late Exit Filter (Fix 4: strict todayISO sleep_onset_at only, no stale fallback)
   const lastSleepRow = (todayLd && todayLd.bedtimeRelMin !== null && todayLd.bedtimeRelMin !== undefined) ? todayLd : null;
-  const todayGenuineLateOffice = Boolean(todayLd && todayLd.isLateOfficeExit === true);
-  const wasGenuineLateOffice = Boolean(yestLd && yestLd.isLateOfficeExit === true);
+  // v12.8.11: a late office exit = the sheet's flag OR office leave after the late-exit line
+  // (Life Data Settings late_exit_time when set, else 6:00 PM)
+  const lateExitLineMin = (lifeData && lifeData.settings && typeof lifeData.settings.lateExitMin === 'number')
+    ? lifeData.settings.lateExitMin : OFFICE_DLS_.NORMAL_OFF_DEP_MIN;
+  const isLateExitRow_ = function(ld) {
+    if (!ld) return false;
+    if (ld.isLateOfficeExit === true) return true;
+    const dep = lifeClockMin_(ld.officeDepartureTime);
+    return dep !== null && dep > lateExitLineMin;
+  };
+  const todayGenuineLateOffice = isLateExitRow_(todayLd);
+  const wasGenuineLateOffice = isLateExitRow_(yestLd);
 
   // Strict consecutive calendar-day short-night streak (<300m); starts at todayISO if present else yestISO
   let shortNightStreak = 0;
@@ -3586,13 +3738,14 @@ function computeAppState_(rawData, todayISO, tz) {
   const healthMeta = (rawData && rawData.healthMeta) ? rawData.healthMeta : { version: CONFIG.VERSION, autoCloseInstalled: false, weeklyBackupInstalled: false, apiKeyEnabled: false, lastBackupISO: '' };
 
   const facts = buildDailyFacts_(lectures, dailyVals, todayISO, planConfig, tz || CONFIG.TZ);
+  const lifeData = (rawData && rawData.lifeData) ? rawData.lifeData : null;
+  applyOfficeFairTargets_(facts, lifeData); // v12.8.11: Fair Target (DLS) stamped once; Plan Target untouched
   const match = computeMatch_(facts, todayISO);
   const studyStats = computeStats_(facts, match, todayISO, planConfig);
   const quantStats = computeQuantStats_(facts, studyStats, todayISO, planConfig);
   const disciplineIndex = computeDisciplineIndex_(facts, todayISO);
   const activeExp = (rawData && rawData.activeExperiment) ? rawData.activeExperiment : null;
   const experiment = activeExp ? computeExperiment_(facts, activeExp, todayISO) : null;
-  const lifeData = (rawData && rawData.lifeData) ? rawData.lifeData : null;
   const guardrails = computeGuardrails_(facts, lifeData, todayISO, planConfig);
   const v1146 = computeV1146Analytics_(facts, studyStats, quantStats, lifeData, todayISO);
   const coachCards = computeCoach_(facts, studyStats, quantStats, lifeData, guardrails, v1146);
@@ -3755,7 +3908,8 @@ function sanitizePublicAppState_(state) {
   out.v1146.wakeLabel = '';
   out.v1146.wakeIsYesterday = null;
   out.v1146.lastWakeISO = '';
-  out.v1146.wakeAfter730 = null;
+  out.v1146.wakeLate = null;
+  out.v1146.wakeLateAfterLabel = '';
   out.v1146.sleepDebt7dHrs = null;
   out.v1146.sleepNightsLogged = null;
   out.warnings = (Array.isArray(src.warnings) ? src.warnings : [])

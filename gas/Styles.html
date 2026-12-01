@@ -2883,6 +2883,10 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
     .ta-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
     .ta-late { display: inline-block; margin-top: 2px; padding: 0 6px; border-radius: 9999px; font-weight: 600; color: #92400e; background: rgba(251, 191, 36, 0.22); white-space: nowrap; }
     body.dark-mode .ta-late { color: #fcd34d; background: rgba(251, 191, 36, 0.16); }
+    /* v12.8.11: office-adjusted (DLS) days: thin sky ring on Form dots, small tag in the innings table */
+    .dls-dot { box-shadow: 0 0 0 1.5px rgba(14, 165, 233, 0.85); }
+    .dls-tag { display: inline-block; margin-left: 2px; padding: 0 5px; border-radius: 9999px; font-size: 9px; font-weight: 600; letter-spacing: 0.02em; color: #0369a1; background: rgba(14, 165, 233, 0.12); white-space: nowrap; vertical-align: 1px; }
+    body.dark-mode .dls-tag { color: #7dd3fc; background: rgba(56, 189, 248, 0.16); }
     .ta-timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
     .ta-tl-row { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 8px; font-size: 12px; color: #0b1526; }
     .ta-tl-row.is-miss { color: #8a94a6; }

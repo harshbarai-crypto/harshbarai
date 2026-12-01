@@ -2918,6 +2918,10 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
     .ta-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
     .ta-late { display: inline-block; margin-top: 2px; padding: 0 6px; border-radius: 9999px; font-weight: 600; color: #92400e; background: rgba(251, 191, 36, 0.22); white-space: nowrap; }
     body.dark-mode .ta-late { color: #fcd34d; background: rgba(251, 191, 36, 0.16); }
+    /* v12.8.11: office-adjusted (DLS) days: thin sky ring on Form dots, small tag in the innings table */
+    .dls-dot { box-shadow: 0 0 0 1.5px rgba(14, 165, 233, 0.85); }
+    .dls-tag { display: inline-block; margin-left: 2px; padding: 0 5px; border-radius: 9999px; font-size: 9px; font-weight: 600; letter-spacing: 0.02em; color: #0369a1; background: rgba(14, 165, 233, 0.12); white-space: nowrap; vertical-align: 1px; }
+    body.dark-mode .dls-tag { color: #7dd3fc; background: rgba(56, 189, 248, 0.16); }
     .ta-timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
     .ta-tl-row { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 8px; font-size: 12px; color: #0b1526; }
     .ta-tl-row.is-miss { color: #8a94a6; }
@@ -6471,8 +6475,10 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       if (oppBar) oppBar.style.width = `${oppPct}%`;
 
       document.getElementById('weekBallsContainer').innerHTML = lm.weekBalls.map(b => {
-        if (b.status === 'hit') return `<span title="${b.label}" class="h-2 w-2 rounded-full bg-emerald-500"></span>`;
-        if (b.status === 'short') return `<span title="${b.label}" class="h-2 w-2 rounded-full bg-red-500/85"></span>`;
+        const dlsCls = b.dls ? ' dls-dot' : ''; // v12.8.11: office-adjusted (DLS) day gets a thin sky ring
+        const dlsTitle = b.dls ? ' · DLS' : '';
+        if (b.status === 'hit') return `<span title="${b.label}${dlsTitle}" class="h-2 w-2 rounded-full bg-emerald-500${dlsCls}"></span>`;
+        if (b.status === 'short') return `<span title="${b.label}${dlsTitle}" class="h-2 w-2 rounded-full bg-red-500/85${dlsCls}"></span>`;
         return `<span title="${b.label}" class="h-2 w-2 rounded-full border border-slate-400/70 bg-white/50"></span>`;
       }).join('');
 
@@ -6491,7 +6497,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           <td class="py-2 pr-1 font-medium text-[#0f172a] whitespace-nowrap align-top">
             <span class="inline-block h-1.5 w-1.5 rounded-full ${dot} mr-1 align-middle"></span>${r.day}
           </td>
-          <td class="py-2 px-1 align-top leading-snug break-words ${r.isShort ? 'text-rose-700 font-medium' : 'text-[#556070]'}">${dotLinesHtml_(String(r.dismissal || '').replace(/\((\d+%) · (\d+W)\)/, '($1,\u00a0$2)'))}</td>
+          <td class="py-2 px-1 align-top leading-snug break-words ${r.isShort ? 'text-rose-700 font-medium' : 'text-[#556070]'}">${dotLinesHtml_(String(r.dismissal || '').replace(/\((\d+%) · (\d+W)\)/, '($1,\u00a0$2)'))}${r.dls ? ' <span class="dls-tag" title="Judged on the office-adjusted (DLS) target">DLS</span>' : ''}</td>
           <td class="py-2 pl-1 text-right font-medium text-[#334155] tabular-nums whitespace-nowrap align-top">${hrsWhole}h</td>
           <td class="py-2 pl-1 text-right font-semibold text-[#0b1526] tabular-nums whitespace-nowrap align-top">${r.runs} <span class="text-[10px] font-normal text-[#556070]">(${r.balls})</span></td>
         </tr>`;
@@ -6628,7 +6634,8 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         const rPct = Math.max(0, Math.min(100 - hPct, ((revH / maxH) * 100)));
         const pcS = getPlanConfig();
         const tDef = (pcS.wdLec || 4) + (pcS.wdRev || 0);
-        const totT = d.isRest ? 0 : (((d.target || 0) + (d.revTarget || 0)) || tDef); // v12.8.9: rest-day study has no target
+        // v12.8.9: rest-day study has no target · v12.8.11: Fair Target (office DLS) for the line + colour when present
+        const totT = d.isRest ? 0 : ((typeof d.fairTarget === 'number' && d.fairTarget > 0) ? d.fairTarget : (((d.target || 0) + (d.revTarget || 0)) || tDef));
         const tPct = Math.max(0, Math.min(100, Math.round((totT / maxH) * 100)));
         const hit = totT > 0 ? ((lecH + revH) / totT) >= 0.9 : true;
         const barCls = (d.isToday || d.isRest) ? 'glass-bar-blue' : (hit ? 'glass-bar-green' : 'bg-gradient-to-t from-rose-500/80 to-rose-300/90');
@@ -8236,7 +8243,8 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       }
       // Tonight's runway: clock time left before the cap vs today's remaining target
       const ha = lifeHm_(P.p.homeArr);
-      const runStart = P.isToday ? Math.max(P.end, ha !== null ? ha : P.end) : P.cap;
+      const settle = (typeof ta.settleMin === 'number') ? ta.settleMin : 45; // v12.8.11: bath + dinner after reaching home
+      const runStart = P.isToday ? Math.max(P.end, ha !== null ? ha + settle : P.end) : P.cap;
       const runway = Math.max(0, P.cap - runStart);
       const need = Math.max(0, ta.leftMin || 0);
       const diff = runway - need;
@@ -8254,7 +8262,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         if (P.office) bits.push(`Office ${fmtLifeMins(P.office)}`);
         if (ta.libMin != null) bits.push(ta.libPlanMin ? `Lib ${Math.round(100 * ta.libMin / ta.libPlanMin)}%` : `Lib ${fmtLifeMins(ta.libMin)}`);
         let html = escapeHtml_(bits.length ? bits.join(' · ') : (P.pingCount ? 'No office pings' : 'No pings'));
-        if (ta.lateByMin > 0) html += `<br><span class="ta-late">Late +${fmtLifeMins(ta.lateByMin)}</span>`;
+        if (ta.lateByMin > 0) html += `<br><span class="ta-late">Late &gt;${escapeHtml_(fmtClockTime(ta.lateExitMin))} +${fmtLifeMins(ta.lateByMin)}</span>`;
         tSub.innerHTML = html;
       }
       const hint = document.getElementById('taTapHint');
@@ -8286,7 +8294,8 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           `Waking day\n${P.wakeLogged ? 'Your wake' : 'Planned wake'} ${fmtClockTime(P.wake)} to the ${fmtClockTime(P.cap)} books-closed cap = ${fmtLifeMins(P.windowMin)}.`,
           `Split so far\nStudy ${fmtLifeMins(P.study)} (logged lectures + revision) · Office ${fmtLifeMins(P.office)} · Commute ${fmtLifeMins(P.commute)} · Free/Leak ${fmtLifeMins(P.free)} (time not covered by the other three).`,
           'Morning\nLogged AFM as a share of the Wake → Home leave window. The sheet stores daily totals, not times, so this assumes the study happened before you left.',
-          `Runway\nClock time left before ${fmtClockTime(P.cap)} (from now, or from Home arrive if later) minus what is left of today's target.`
+          `Runway\nClock time left before ${fmtClockTime(P.cap)} (from now, or from Home arrive + ${(typeof ta.settleMin === 'number') ? ta.settleMin : 45}m settle for bath + dinner, if later) minus what is left of today's target.${ta.fairMode ? (ta.fairMode === 'late_office' ? ' Today uses the office-adjusted (DLS) target: late Cipla exit lowers it, never below the 3h 45m morning floor.' : ' Today uses the office-adjusted (DLS) target: early Cipla exit adds the extra evening runway (up to 3h).') : ''}`,
+          `Late exit\nOffice leave after ${fmtClockTime(ta.lateExitMin)} shows the amber Late pill (Life Data Settings late_exit_time, 6:00 PM if blank).`
         ],
         act: (ta.leftMin || 0) > 0 ? `Need ${fmtLifeMins(ta.leftMin)} more today — start the next block before ${fmtClockTime(Math.max(P.wake, P.cap - ta.leftMin))}.` : 'Target done — close the books by ' + fmtClockTime(P.cap) + ' to protect the ' + sleepPlanLbl_('wakeMin') + ' wake-up.'
       });
@@ -8337,9 +8346,10 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         let afmTxt = r.afmHrs == null ? '—' : r.afmHrs.toFixed(1) + 'h';
         let afmCls = '';
         if (r.isOff) { afmTxt = 'Off'; afmCls = 'tint-muted'; }
-        else if (r.afmHrs != null && r.tgtHrs > 0 && !(r.isToday && r.afmHrs < r.tgtHrs)) {
-          if (r.afmHrs >= r.tgtHrs) afmCls = 'tint-green';
-          else if (r.afmHrs < r.tgtHrs * 0.5) afmCls = 'tint-red';
+        else if (r.afmHrs != null && (r.fairTgtHrs != null ? r.fairTgtHrs : r.tgtHrs) > 0 && !(r.isToday && r.afmHrs < (r.fairTgtHrs != null ? r.fairTgtHrs : r.tgtHrs))) {
+          const tg = r.fairTgtHrs != null ? r.fairTgtHrs : r.tgtHrs; // v12.8.11: Fair Target (office DLS), same as Form
+          if (r.afmHrs >= tg) afmCls = 'tint-green';
+          else if (r.afmHrs < tg * 0.5) afmCls = 'tint-red';
         }
         const day = `${DOW[r.dow]} ${Number(r.iso.slice(8))}`;
         return `<tr class="${r.isToday ? 'is-today' : ''}">
@@ -8479,15 +8489,15 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
             // v12.8.4: yesterday's wake says so; an older one is never shown as today's
             const wkTgt = sleepPlanMin_('wakeMin');
             const wkLate = typeof v11s.wakeMin === 'number' && v11s.wakeMin > wkTgt;
-            const wkState = v11s.wakeAfter730 ? 'Past 7:30 cliff' : (wkLate ? `Later than ${sleepPlanLbl_('wakeMin').replace(' AM', '')} target` : `On time (≤${sleepPlanLbl_('wakeMin').replace(' AM', '')})`);
+            const wkState = v11s.wakeLate ? `Past ${String(v11s.wakeLateAfterLabel || '5:00 AM').replace(' AM', '')} cliff` : (wkLate ? `Later than ${sleepPlanLbl_('wakeMin').replace(' AM', '')} target` : `On time (≤${sleepPlanLbl_('wakeMin').replace(' AM', '')})`);
             const wkLblEl = document.getElementById('sigWakeLbl');
             if (wkLblEl) wkLblEl.textContent = `Wake (≤${sleepPlanLbl_('wakeMin')})`;
             wkSub.textContent = v11s.wakeLabel
               ? (v11s.wakeIsYesterday ? `Yesterday · ${wkState.charAt(0).toLowerCase()}${wkState.slice(1)}` : wkState)
               : (v11s.lastWakeISO ? `No wake log since ${fmtIsoDayMon(v11s.lastWakeISO)}` : 'No wake log');
-            wkSub.className = !v11s.wakeLabel ? 'text-[9px] text-[#556070] tabular-nums' : (v11s.wakeAfter730 ? 'text-[9px] font-semibold text-rose-700 tabular-nums' : (wkLate ? 'text-[9px] font-semibold text-amber-800 tabular-nums' : 'text-[9px] text-emerald-800 tabular-nums'));
+            wkSub.className = !v11s.wakeLabel ? 'text-[9px] text-[#556070] tabular-nums' : (v11s.wakeLate ? 'text-[9px] font-semibold text-rose-700 tabular-nums' : (wkLate ? 'text-[9px] font-semibold text-amber-800 tabular-nums' : 'text-[9px] text-emerald-800 tabular-nums'));
           }
-          if (wkCard) wkCard.classList.toggle('drift-warn-card', Boolean(v11s.wakeAfter730));
+          if (wkCard) wkCard.classList.toggle('drift-warn-card', Boolean(v11s.wakeLate));
           const crVal = document.getElementById('sigCrashVal');
           const crSub = document.getElementById('sigCrashSub');
           const crCard = document.getElementById('sigCrashCard');
