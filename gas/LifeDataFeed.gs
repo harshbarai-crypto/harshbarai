@@ -653,7 +653,7 @@ function parseLifeSettings_(values, todayISO, tz) {
   };
 }
 
-function readLifeDataFeed_(todayISO, tz) {
+function readLifeDataFeed_(todayISO, tz, forceFresh) {
   const unconfigured = {
     configured: false, rowsRead: 0, latestDate: '', ageDays: null, isStale: false,
     today: null, yesterdayHrv: null, latestMovement: null, latestHr: null,
@@ -671,7 +671,7 @@ function readLifeDataFeed_(todayISO, tz) {
     try {
       if (typeof CacheService !== 'undefined' && CacheService && CacheService.getScriptCache) {
         cache = CacheService.getScriptCache();
-        const cached = cache.get(cacheKey);
+        const cached = forceFresh ? null : cache.get(cacheKey); // v12.8.14: pull-to-refresh skips the cached feed (then refreshes it)
         if (cached) return JSON.parse(cached);
       }
     } catch (e) {}

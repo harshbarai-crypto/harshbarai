@@ -410,6 +410,14 @@
       return splitDots_(s).map(x => `<span class="whitespace-nowrap">${escapeHtml_(x)}</span>`).join(' · ');
     }
 
+    // v12.8.14: the DLS tag rides on the last word of the status ("(33%, 2W) DLS"), never alone on its own line
+    function dlsInlineTail_(html, dls) {
+      if (!dls) return html;
+      const tag = '<span class="dls-tag" title="Judged on the adjusted (DLS) target">DLS</span>';
+      const i = html.lastIndexOf(' ');
+      return i < 0 ? `<span class="whitespace-nowrap">${html} ${tag}</span>` : `${html.slice(0, i + 1)}<span class="whitespace-nowrap">${html.slice(i + 1)} ${tag}</span>`;
+    }
+
     function dotLinesHtml_(s) {
       return splitDots_(s).map(escapeHtml_).join('<br>');
     }
@@ -656,7 +664,10 @@
           lastSyncTs = Date.now();
           saveLocalCache(appState);
           try {
-            if (!isLogDirty) populateDropdowns();
+            if (!isLogDirty) {
+              populateDropdowns();
+              if (pendingBootDraft_) restoreEodDraftIfValid_(pendingBootDraft_); // v12.8.14: first load had no local cache
+            }
             renderAll();
           } finally {
             const ov = document.getElementById('loadingOverlay');
@@ -1900,7 +1911,7 @@
           <td class="py-2 pr-1 font-medium text-[#0f172a] whitespace-nowrap align-top">
             <span class="inline-block h-1.5 w-1.5 rounded-full ${dot} mr-1 align-middle"></span>${r.day}
           </td>
-          <td class="py-2 px-1 align-top leading-snug break-words ${r.isShort ? 'text-rose-700 font-medium' : 'text-[#556070]'}">${dotLinesHtml_(String(r.dismissal || '').replace(/\((\d+%) · (\d+W)\)/, '($1,\u00a0$2)'))}${r.dls ? ' <span class="dls-tag" title="Judged on the adjusted (DLS) target">DLS</span>' : ''}</td>
+          <td class="py-2 px-1 align-top leading-snug break-words ${r.isShort ? 'text-rose-700 font-medium' : 'text-[#556070]'}">${dlsInlineTail_(dotLinesHtml_(String(r.dismissal || '').replace(/\((\d+%) · (\d+W)\)/, '($1,\u00a0$2)')), r.dls)}</td>
           <td class="py-2 pl-1 text-right font-medium text-[#334155] tabular-nums whitespace-nowrap align-top">${hrsWhole}h</td>
           <td class="py-2 pl-1 text-right font-semibold text-[#0b1526] tabular-nums whitespace-nowrap align-top">${r.runs} <span class="text-[10px] font-normal text-[#556070]">(${r.balls})</span></td>
         </tr>`;
@@ -2423,14 +2434,6 @@
       const recentSave = !!(lastSavedSnapshot && lastSavedSnapshot.savedAt && (Date.now() - lastSavedSnapshot.savedAt) < 12 * 3600 * 1000);
       const valid = !!(lastSavedSnapshot && appState && (recentSave || !lastSavedSnapshot.targetISO || lastSavedSnapshot.targetISO === getIstStudyDayISO() || lastSavedSnapshot.targetISO === appState.todayISO));
       uBtn.classList.toggle('hidden', !valid);
-    }
-
-    function jumpToBoardLog() {
-      switchScreen('tournament');
-      setTimeout(() => {
-        const el = document.getElementById('boardLogCard');
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 120);
     }
 
     function copyCheckInPosition() {
@@ -5219,8 +5222,8 @@
         if (!isLogDirty || !appState || !appState.todayISO) return;
         const draft = {
           iso: appState.todayISO,
-          lec: (document.getElementById('eodLecSelect') || {}).value || '',
-          rev: (document.getElementById('eodRevSelect') || {}).value || '',
+          lec: (document.getElementById('eodLectureSelect') || {}).value || '', // v12.8.14: real IDs (were eodLecSelect / eodRevSelect)
+          rev: (document.getElementById('eodRevisedSelect') || {}).value || '',
           time: (document.getElementById('eodTimeInput') || {}).value || '',
           notes: (document.getElementById('eodNotesInput') || {}).value || '',
           rain: !!(document.getElementById('eodRainToggle') || {}).checked,
@@ -5231,23 +5234,34 @@
       } catch (e) {}
     }
 
-    function restoreEodDraftIfValid_() {
+    // v12.8.14: read the draft BEFORE boot fills the dropdowns, because populateDropdowns() ends with
+    // markLogDirty(false), which clears the stored draft. The boot then hands this copy back to restore.
+    let pendingBootDraft_ = null; // v12.8.14: draft read at boot, restored once by whichever data arrives first
+    function readEodDraft_() {
+      try { const raw = localStorage.getItem(EOD_DRAFT_KEY_); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+    }
+
+    function restoreEodDraftIfValid_(preRead) {
       try {
-        const raw = localStorage.getItem(EOD_DRAFT_KEY_);
-        if (!raw || !appState || !appState.todayISO) return false;
-        const d = JSON.parse(raw);
-        if (!d || d.iso !== appState.todayISO) {
+        const d = (preRead && typeof preRead === 'object') ? preRead : readEodDraft_();
+        if (!d || !appState || !appState.todayISO) return false;
+        if (preRead && preRead === pendingBootDraft_) pendingBootDraft_ = null;
+        if (d.iso !== appState.todayISO) {
           localStorage.removeItem(EOD_DRAFT_KEY_);
           return false;
         }
-        const setVal = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== '') el.value = v; };
-        setVal('eodLecSelect', d.lec);
-        setVal('eodRevSelect', d.rev);
-        setVal('eodTimeInput', d.time);
-        setVal('eodNotesInput', d.notes);
+        const hasOpt = (sel, v) => !!(sel && v && Array.prototype.some.call(sel.options, o => o.value === v));
+        const lecSel = document.getElementById('eodLectureSelect');
+        const revSel = document.getElementById('eodRevisedSelect');
+        if (hasOpt(lecSel, d.lec)) lecSel.value = d.lec;
+        if (hasOpt(revSel, d.rev)) revSel.value = d.rev;
+        const tEl = document.getElementById('eodTimeInput'); if (tEl && d.time) tEl.value = d.time;
+        const nEl = document.getElementById('eodNotesInput'); if (nEl && d.notes !== undefined) nEl.value = d.notes;
         const rEl = document.getElementById('eodRainToggle'); if (rEl) rEl.checked = !!d.rain;
         const dEl = document.getElementById('eodDoneToggle'); if (dEl) dEl.checked = !!d.done;
-        isLogDirty = true;
+        if (lecSel && lecSel.value) setTimeUnlocked(true);
+        onRainToggle();
+        markLogDirty(true); // shows the unsaved dot and stores the draft again
         return true;
       } catch (e) { return false; }
     }
@@ -5590,6 +5604,8 @@
         if (scEl) scEl.style.overflowY = 'auto';
       });
       initV112Polish_();
+      const bootDraft_ = readEodDraft_(); // v12.8.14: before any populateDropdowns() can clear it
+      pendingBootDraft_ = bootDraft_;
       let hadCache = false;
       if (window.__BOOTSTRAP_STATE__ && typeof window.__BOOTSTRAP_STATE__ === 'object' && window.__BOOTSTRAP_STATE__.todayISO) {
         try {
@@ -5597,7 +5613,7 @@
           lastSyncTs = Date.now();
           saveLocalCache(appState);
           populateDropdowns();
-          restoreEodDraftIfValid_();
+          restoreEodDraftIfValid_(bootDraft_);
           renderAll();
           const ov = document.getElementById('loadingOverlay');
           if (ov) ov.classList.add('hidden');
@@ -5605,7 +5621,7 @@
         } catch (e) { hadCache = hydrateFromCache(); }
       } else {
         hadCache = hydrateFromCache();
-        if (hadCache) restoreEodDraftIfValid_();
+        if (hadCache) restoreEodDraftIfValid_(bootDraft_);
       }
       if (typeof flushPendingUiModes_ === 'function') flushPendingUiModes_(true);
       loadFromSheet(hadCache);
@@ -5615,17 +5631,8 @@
       const info = window.__lastGuardrailInfo || { title: 'Pace Guardrail', body: 'Cap study on time to protect sleep and tomorrow\'s morning block.' };
       // v12.8.0: open the readable explainer popup. The old fallback was a toast that passed 'info' as its
       // second argument, which showToast reads as "show Undo", so an info tap offered to undo the last save.
-      if (typeof openTipModal_ === 'function') { openTipModal_({ title: info.title, bullets: [info.body] }); return; }
-      const titleEl = document.getElementById('statTipTitle');
-      const bodyEl = document.getElementById('statTipBody');
-      const modalEl = document.getElementById('statTipModal');
-      if (titleEl && bodyEl && modalEl) {
-        titleEl.textContent = info.title;
-        bodyEl.textContent = info.body;
-        modalEl.classList.remove('hidden');
-        return;
-      }
-      if (typeof showToast === 'function') showToast(info.title + ': ' + info.body);
+      // v12.8.14: openTipModal_ is declared in this script, so it always exists (old #statTip* fallback removed)
+      openTipModal_({ title: info.title, bullets: [info.body] });
     };
 
 

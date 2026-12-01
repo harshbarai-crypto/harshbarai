@@ -1,5 +1,5 @@
 /**
-- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.8.12)
+- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.8.14)
 - Bound to: AFM Daily Plan (1x) Google Sheet
  */
 
@@ -48,7 +48,7 @@ const PHASE_WEIGHTS = {
 };
 
 const CONFIG = {
-  VERSION: '12.8.12',
+  VERSION: '12.8.14',
   SUBJECT_ID: ACTIVE_SUBJECT.id,
   ACTIVE_PHASE: 'R1_LECTURES',
   DEADLINE_ISO: ACTIVE_SUBJECT.goal.deadlineISO,        // lectures finish line (Summary "Hard deadline")
@@ -1002,7 +1002,7 @@ function readHealthMeta_() {
   return { version: CONFIG.VERSION, autoCloseInstalled: autoCloseInstalled, weeklyBackupInstalled: weeklyBackupInstalled, apiKeyEnabled: isApiKeyEnabled_(), lastBackupISO: lastBackupISO, lastOnEditError: lastOnEditError, lastAutoCloseTs: lastAutoCloseTs };
 }
 
-function readSheetData_(ss, tz) {
+function readSheetData_(ss, tz, forceFresh) {
   let planConfig = Object.assign({}, CONFIG.DEFAULT_PLAN);
   try {
     const sumSheet = getSheet_(ss, SHEET_NAMES.SUMMARY);
@@ -1034,7 +1034,8 @@ function readSheetData_(ss, tz) {
   const dailySheet = getSheet_(ss, SHEET_NAMES.DAILY);
   const dailyVals = dailySheet.getRange(1, 1, Math.min(dailySheet.getLastRow(), CONFIG.MAX_DAILY_ROWS), Math.min(dailySheet.getLastColumn(), 36)).getValues();
   const todayISO = getCurrentStudyDayISO_(Date.now(), tz || CONFIG.TZ);
-  const lifeData = (typeof readLifeDataFeed_ === 'function') ? readLifeDataFeed_(todayISO, tz || CONFIG.TZ) : null;
+  // v12.8.14: pull-to-refresh (forceFresh) also skips the Life Data feed cache, so a new office / home ping shows at once
+  const lifeData = (typeof readLifeDataFeed_ === 'function') ? readLifeDataFeed_(todayISO, tz || CONFIG.TZ, !!forceFresh) : null;
   return {
     planConfig: planConfig,
     lectures: lectures,
@@ -3859,6 +3860,9 @@ function computeAppState_(rawData, todayISO, tz) {
 }
 
 
+// v12.8.14: 3 min (was 10), so new iOS Shortcut office / home pings show within ~3 min without a pull-to-refresh
+const APP_STATE_CACHE_TTL_SEC_ = 180;
+
 function getAppStateCacheKey_(studyISO) {
   return 'AFM_APPSTATE_' + CONFIG.VERSION + '_' + String(studyISO || 'today');
 }
@@ -4006,11 +4010,11 @@ function getAppState(authArg) {
     } catch (e) {}
   }
   const ss = getAfmSpreadsheet_();
-  const state = computeAppState_(readSheetData_(ss, tz), studyISO, tz);
+  const state = computeAppState_(readSheetData_(ss, tz, forceFresh), studyISO, tz);
   try {
     const serialized = JSON.stringify(state);
     if (serialized && serialized.length <= 95000) {
-      CacheService.getScriptCache().put(cacheKey, serialized, 600);
+      CacheService.getScriptCache().put(cacheKey, serialized, APP_STATE_CACHE_TTL_SEC_);
     }
   } catch (e) {}
   return isAuthed ? state : sanitizePublicAppState_(state);

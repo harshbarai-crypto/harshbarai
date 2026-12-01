@@ -595,7 +595,6 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     .nav-btn.active { color: #0b1526; border-bottom-color: #1d63dc; }
     .mobile-nav-btn { color: #475569; border-radius: 12px; padding: 3px 2px; border: 1px solid transparent; transition: color 180ms var(--ease-apple), transform 140ms var(--ease-apple); }
     .mobile-nav-btn.active { color: #0b1526; }
-    .mobile-nav-btn.active .mob-dot { background: #1d63dc; }
     .glass-track {
       background: rgba(15, 23, 42, 0.16);
       border: 1px solid rgba(255, 255, 255, 0.72);
@@ -695,8 +694,6 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   
-.glass-card{background:rgba(255,255,255,0.72);
-border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06)}
 .bg-amber-100\/90{background-color:rgba(254,243,199,0.9)}
 .bg-amber-400{background-color:#fbbf24}
 .bg-amber-50\/55{background-color:rgba(255,251,235,0.55)}
@@ -844,43 +841,6 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
     }
 
     /* v11.1.5 Guide Tab, Structured (i) Modal & Coach Advice Polish */
-    .coach-advice-row {
-      display: flex;
-      align-items: flex-start;
-      gap: 0.375rem;
-      padding-top: 0.25rem;
-      border-top: 1px dashed rgba(148, 163, 184, 0.35);
-      font-size: 11px;
-      line-height: 1.45;
-      color: #1e40af;
-    }
-    .coach-advice-tag {
-      flex-shrink: 0;
-      display: inline-block;
-      padding: 1px 6px;
-      border-radius: 9999px;
-      background: rgba(29, 78, 216, 0.11);
-      color: #1d4ed8;
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.02em;
-    }
-    body.dark-mode .coach-advice-row {
-      border-top-color: rgba(148, 163, 184, 0.2);
-      color: #93c5fd !important;
-    }
-    body.dark-mode .coach-advice-tag {
-      background: rgba(56, 189, 248, 0.18);
-      color: #7dd3fc !important;
-    }
-    .guide-bullets {
-      list-style: disc;
-      padding-left: 1rem;
-      margin: 0;
-    }
-    .guide-bullets li {
-      line-height: 1.45;
-    }
     .guide-pill {
       flex-shrink: 0;
       border-radius: 9999px;
@@ -970,7 +930,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
     h1, h2, h3, .paper-card h3, .font-broadcast {
       text-wrap-style: balance; /* v12.8.9: style only, so whitespace-nowrap still wins */
     }
-    .coach-advice-row, .tip-advice-box, .guardrail-strip-amber, .guardrail-strip-rose, .guardrail-strip-indigo {
+    .tip-advice-box, .guardrail-strip-amber, .guardrail-strip-rose, .guardrail-strip-indigo {
       text-wrap-style: pretty;
     }
 
@@ -1384,14 +1344,6 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       border-radius: var(--radius-card) !important;
       contain: layout style;
     }
-    .glass-card {
-      background: linear-gradient(155deg, rgba(255, 255, 255, 0.44) 0%, rgba(255, 255, 255, 0.36) 100%);
-      -webkit-backdrop-filter: blur(28px) saturate(210%);
-      backdrop-filter: blur(28px) saturate(210%);
-      border: 1px solid rgba(255, 255, 255, 0.72);
-      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08), inset 0 1.5px 0 rgba(255, 255, 255, 0.92);
-      border-radius: var(--radius-card) !important;
-    }
     .glass-sub {
       background: rgba(255, 255, 255, 0.36);
       -webkit-backdrop-filter: blur(18px) saturate(190%);
@@ -1536,12 +1488,6 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         radial-gradient(circle at 82% 86%, rgba(251, 191, 36, 0.08) 0%, transparent 44%),
         #05070B !important;
     }
-    body.dark-mode .glass-card {
-      background: linear-gradient(155deg, rgba(24, 32, 52, 0.46) 0%, rgba(14, 19, 32, 0.40) 100%) !important;
-      -webkit-backdrop-filter: blur(28px) saturate(210%) !important;
-      backdrop-filter: blur(28px) saturate(210%) !important;
-      border: 1px solid rgba(255, 255, 255, 0.14) !important;
-    }
     body.dark-mode .health-hdr-pill {
       background: rgba(255, 255, 255, 0.09) !important;
       border: 1px solid rgba(255, 255, 255, 0.16) !important;
@@ -1632,23 +1578,23 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
 
     /* Apple Accessibility: Reduced Transparency & High Contrast Fallbacks */
     @media (prefers-reduced-transparency: reduce) {
-      .paper-card, .glass-card, .glass-sub, .ios-header, .ios-dock, .crystal-menu, .health-sheet, .tip-sheet, .health-hdr-pill {
+      .paper-card, .glass-sub, .ios-header, .ios-dock, .crystal-menu, .health-sheet, .tip-sheet, .health-hdr-pill {
         -webkit-backdrop-filter: none !important;
         backdrop-filter: none !important;
         background: rgba(255, 255, 255, 0.96) !important;
       }
-      body.dark-mode .paper-card, body.dark-mode .glass-card, body.dark-mode .glass-sub,
+      body.dark-mode .paper-card, body.dark-mode .glass-sub,
       body.dark-mode .ios-header, body.dark-mode .ios-dock, body.dark-mode .crystal-menu,
       body.dark-mode .health-sheet, body.dark-mode .tip-sheet, body.dark-mode .health-hdr-pill {
         background: #121722 !important;
       }
     }
     @media (prefers-contrast: more) {
-      .paper-card, .glass-card, .glass-sub, .ios-dock {
+      .paper-card, .glass-sub, .ios-dock {
         border-color: rgba(15, 23, 42, 0.35) !important;
         background: rgba(255, 255, 255, 0.92) !important;
       }
-      body.dark-mode .paper-card, body.dark-mode .glass-card, body.dark-mode .glass-sub, body.dark-mode .ios-dock {
+      body.dark-mode .paper-card, body.dark-mode .glass-sub, body.dark-mode .ios-dock {
         border-color: rgba(255, 255, 255, 0.45) !important;
         background: #0d121c !important;
       }
@@ -1747,41 +1693,6 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       color: #94a3b8;
     }
 
-    /* Executive Mentor Severity Pills */
-    .mentor-sev {
-      display: inline-flex;
-      align-items: center;
-      border-radius: 9999px;
-      padding: 2px 7px;
-      font-size: 9px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-    }
-    .mentor-sev-critical {
-      background: rgba(220, 38, 38, 0.14);
-      color: #b91c1c;
-    }
-    .mentor-sev-high {
-      background: rgba(217, 119, 6, 0.15);
-      color: #b45309;
-    }
-    .mentor-sev-watch {
-      background: rgba(29, 78, 216, 0.12);
-      color: #1d4ed8;
-    }
-    body.dark-mode .mentor-sev-critical {
-      background: rgba(248, 113, 113, 0.18);
-      color: #fca5a5;
-    }
-    body.dark-mode .mentor-sev-high {
-      background: rgba(251, 191, 36, 0.18);
-      color: #fcd34d;
-    }
-    body.dark-mode .mentor-sev-watch {
-      background: rgba(96, 165, 250, 0.18);
-      color: #93c5fd;
-    }
 
     /* Apple Health / Screen Time SVG Charts */
     .apple-chart-svg {
@@ -2292,8 +2203,6 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
     .paper-card .coach-sub-card {
       border-radius: 12px !important;
     }
-    .coach-msg,
-    .coach-why-text,
     .paper-card p {
       text-wrap-style: pretty;
     }
@@ -2810,8 +2719,6 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
        and the big card and the small cards line up on the same left/right edge */
     .coach-hero-copy,
     .coach-sub-copy,
-    .coach-msg,
-    .coach-why-text,
     .paper-card p {
       text-wrap: wrap !important;
     }
@@ -5007,6 +4914,14 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       return splitDots_(s).map(x => `<span class="whitespace-nowrap">${escapeHtml_(x)}</span>`).join(' · ');
     }
 
+    // v12.8.14: the DLS tag rides on the last word of the status ("(33%, 2W) DLS"), never alone on its own line
+    function dlsInlineTail_(html, dls) {
+      if (!dls) return html;
+      const tag = '<span class="dls-tag" title="Judged on the adjusted (DLS) target">DLS</span>';
+      const i = html.lastIndexOf(' ');
+      return i < 0 ? `<span class="whitespace-nowrap">${html} ${tag}</span>` : `${html.slice(0, i + 1)}<span class="whitespace-nowrap">${html.slice(i + 1)} ${tag}</span>`;
+    }
+
     function dotLinesHtml_(s) {
       return splitDots_(s).map(escapeHtml_).join('<br>');
     }
@@ -5253,7 +5168,10 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           lastSyncTs = Date.now();
           saveLocalCache(appState);
           try {
-            if (!isLogDirty) populateDropdowns();
+            if (!isLogDirty) {
+              populateDropdowns();
+              if (pendingBootDraft_) restoreEodDraftIfValid_(pendingBootDraft_); // v12.8.14: first load had no local cache
+            }
             renderAll();
           } finally {
             const ov = document.getElementById('loadingOverlay');
@@ -6497,7 +6415,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           <td class="py-2 pr-1 font-medium text-[#0f172a] whitespace-nowrap align-top">
             <span class="inline-block h-1.5 w-1.5 rounded-full ${dot} mr-1 align-middle"></span>${r.day}
           </td>
-          <td class="py-2 px-1 align-top leading-snug break-words ${r.isShort ? 'text-rose-700 font-medium' : 'text-[#556070]'}">${dotLinesHtml_(String(r.dismissal || '').replace(/\((\d+%) · (\d+W)\)/, '($1,\u00a0$2)'))}${r.dls ? ' <span class="dls-tag" title="Judged on the adjusted (DLS) target">DLS</span>' : ''}</td>
+          <td class="py-2 px-1 align-top leading-snug break-words ${r.isShort ? 'text-rose-700 font-medium' : 'text-[#556070]'}">${dlsInlineTail_(dotLinesHtml_(String(r.dismissal || '').replace(/\((\d+%) · (\d+W)\)/, '($1,\u00a0$2)')), r.dls)}</td>
           <td class="py-2 pl-1 text-right font-medium text-[#334155] tabular-nums whitespace-nowrap align-top">${hrsWhole}h</td>
           <td class="py-2 pl-1 text-right font-semibold text-[#0b1526] tabular-nums whitespace-nowrap align-top">${r.runs} <span class="text-[10px] font-normal text-[#556070]">(${r.balls})</span></td>
         </tr>`;
@@ -7020,14 +6938,6 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       const recentSave = !!(lastSavedSnapshot && lastSavedSnapshot.savedAt && (Date.now() - lastSavedSnapshot.savedAt) < 12 * 3600 * 1000);
       const valid = !!(lastSavedSnapshot && appState && (recentSave || !lastSavedSnapshot.targetISO || lastSavedSnapshot.targetISO === getIstStudyDayISO() || lastSavedSnapshot.targetISO === appState.todayISO));
       uBtn.classList.toggle('hidden', !valid);
-    }
-
-    function jumpToBoardLog() {
-      switchScreen('tournament');
-      setTimeout(() => {
-        const el = document.getElementById('boardLogCard');
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 120);
     }
 
     function copyCheckInPosition() {
@@ -9816,8 +9726,8 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         if (!isLogDirty || !appState || !appState.todayISO) return;
         const draft = {
           iso: appState.todayISO,
-          lec: (document.getElementById('eodLecSelect') || {}).value || '',
-          rev: (document.getElementById('eodRevSelect') || {}).value || '',
+          lec: (document.getElementById('eodLectureSelect') || {}).value || '', // v12.8.14: real IDs (were eodLecSelect / eodRevSelect)
+          rev: (document.getElementById('eodRevisedSelect') || {}).value || '',
           time: (document.getElementById('eodTimeInput') || {}).value || '',
           notes: (document.getElementById('eodNotesInput') || {}).value || '',
           rain: !!(document.getElementById('eodRainToggle') || {}).checked,
@@ -9828,23 +9738,34 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       } catch (e) {}
     }
 
-    function restoreEodDraftIfValid_() {
+    // v12.8.14: read the draft BEFORE boot fills the dropdowns, because populateDropdowns() ends with
+    // markLogDirty(false), which clears the stored draft. The boot then hands this copy back to restore.
+    let pendingBootDraft_ = null; // v12.8.14: draft read at boot, restored once by whichever data arrives first
+    function readEodDraft_() {
+      try { const raw = localStorage.getItem(EOD_DRAFT_KEY_); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+    }
+
+    function restoreEodDraftIfValid_(preRead) {
       try {
-        const raw = localStorage.getItem(EOD_DRAFT_KEY_);
-        if (!raw || !appState || !appState.todayISO) return false;
-        const d = JSON.parse(raw);
-        if (!d || d.iso !== appState.todayISO) {
+        const d = (preRead && typeof preRead === 'object') ? preRead : readEodDraft_();
+        if (!d || !appState || !appState.todayISO) return false;
+        if (preRead && preRead === pendingBootDraft_) pendingBootDraft_ = null;
+        if (d.iso !== appState.todayISO) {
           localStorage.removeItem(EOD_DRAFT_KEY_);
           return false;
         }
-        const setVal = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== '') el.value = v; };
-        setVal('eodLecSelect', d.lec);
-        setVal('eodRevSelect', d.rev);
-        setVal('eodTimeInput', d.time);
-        setVal('eodNotesInput', d.notes);
+        const hasOpt = (sel, v) => !!(sel && v && Array.prototype.some.call(sel.options, o => o.value === v));
+        const lecSel = document.getElementById('eodLectureSelect');
+        const revSel = document.getElementById('eodRevisedSelect');
+        if (hasOpt(lecSel, d.lec)) lecSel.value = d.lec;
+        if (hasOpt(revSel, d.rev)) revSel.value = d.rev;
+        const tEl = document.getElementById('eodTimeInput'); if (tEl && d.time) tEl.value = d.time;
+        const nEl = document.getElementById('eodNotesInput'); if (nEl && d.notes !== undefined) nEl.value = d.notes;
         const rEl = document.getElementById('eodRainToggle'); if (rEl) rEl.checked = !!d.rain;
         const dEl = document.getElementById('eodDoneToggle'); if (dEl) dEl.checked = !!d.done;
-        isLogDirty = true;
+        if (lecSel && lecSel.value) setTimeUnlocked(true);
+        onRainToggle();
+        markLogDirty(true); // shows the unsaved dot and stores the draft again
         return true;
       } catch (e) { return false; }
     }
@@ -10187,6 +10108,8 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         if (scEl) scEl.style.overflowY = 'auto';
       });
       initV112Polish_();
+      const bootDraft_ = readEodDraft_(); // v12.8.14: before any populateDropdowns() can clear it
+      pendingBootDraft_ = bootDraft_;
       let hadCache = false;
       if (window.__BOOTSTRAP_STATE__ && typeof window.__BOOTSTRAP_STATE__ === 'object' && window.__BOOTSTRAP_STATE__.todayISO) {
         try {
@@ -10194,7 +10117,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
           lastSyncTs = Date.now();
           saveLocalCache(appState);
           populateDropdowns();
-          restoreEodDraftIfValid_();
+          restoreEodDraftIfValid_(bootDraft_);
           renderAll();
           const ov = document.getElementById('loadingOverlay');
           if (ov) ov.classList.add('hidden');
@@ -10202,7 +10125,7 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
         } catch (e) { hadCache = hydrateFromCache(); }
       } else {
         hadCache = hydrateFromCache();
-        if (hadCache) restoreEodDraftIfValid_();
+        if (hadCache) restoreEodDraftIfValid_(bootDraft_);
       }
       if (typeof flushPendingUiModes_ === 'function') flushPendingUiModes_(true);
       loadFromSheet(hadCache);
@@ -10212,17 +10135,8 @@ border:1px solid rgba(255,255,255,0.85);box-shadow:0 8px 28px rgba(15,23,42,0.06
       const info = window.__lastGuardrailInfo || { title: 'Pace Guardrail', body: 'Cap study on time to protect sleep and tomorrow\'s morning block.' };
       // v12.8.0: open the readable explainer popup. The old fallback was a toast that passed 'info' as its
       // second argument, which showToast reads as "show Undo", so an info tap offered to undo the last save.
-      if (typeof openTipModal_ === 'function') { openTipModal_({ title: info.title, bullets: [info.body] }); return; }
-      const titleEl = document.getElementById('statTipTitle');
-      const bodyEl = document.getElementById('statTipBody');
-      const modalEl = document.getElementById('statTipModal');
-      if (titleEl && bodyEl && modalEl) {
-        titleEl.textContent = info.title;
-        bodyEl.textContent = info.body;
-        modalEl.classList.remove('hidden');
-        return;
-      }
-      if (typeof showToast === 'function') showToast(info.title + ': ' + info.body);
+      // v12.8.14: openTipModal_ is declared in this script, so it always exists (old #statTip* fallback removed)
+      openTipModal_({ title: info.title, bullets: [info.body] });
     };
 
 
