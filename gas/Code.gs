@@ -1,5 +1,5 @@
 /**
-- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.8.14)
+- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.8.15)
 - Bound to: AFM Daily Plan (1x) Google Sheet
  */
 
@@ -48,7 +48,7 @@ const PHASE_WEIGHTS = {
 };
 
 const CONFIG = {
-  VERSION: '12.8.14',
+  VERSION: '12.8.15',
   SUBJECT_ID: ACTIVE_SUBJECT.id,
   ACTIVE_PHASE: 'R1_LECTURES',
   DEADLINE_ISO: ACTIVE_SUBJECT.goal.deadlineISO,        // lectures finish line (Summary "Hard deadline")
@@ -3270,6 +3270,7 @@ function computeLife_(facts, studyStats, lifeData, todayISO) {
     date: todayISO,
     wakeMin: (typeof t.wakeMin === 'number') ? t.wakeMin : null,
     capMin: (facts && typeof facts.tonightCapMin === 'number') ? facts.tonightCapMin : sp.paceCapMin, // v12.8.12: tonight's active cap
+    sleepMin: (typeof t.sleepMin === 'number' && isFinite(t.sleepMin) && t.sleepMin > 0) ? Math.round(t.sleepMin) : null, // v12.8.15: last night, for the 24h bar
     pings: { homeDep: t.homeDep || '', libArr: t.libArr || '', libDep: t.libDep || '', offArr: t.offArr || '', offDep: t.offDep || '', homeArr: t.homeArr || '' },
     studyMin: studyMinToday,
     targetMin: targetMinToday,

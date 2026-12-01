@@ -2074,12 +2074,20 @@
       if (gl) {
         const lecDl = fmtIsoDayMon(gl.lecDeadlineISO), revDl = fmtIsoDayMon(gl.revDeadlineISO);
         setTxt_('goalHdrSub', (revDl && revDl !== lecDl) ? `${lecDl} + ${revDl}` : lecDl);
-        setTxt_('goalLecPace', gl.lecPerDay == null ? 'Past' : `${Number(gl.lecPerDay || 0).toFixed(1)}h/day`);
-        setTxt_('goalLecSub', `${Math.round(gl.lecLeftHrs || 0)}h by ${lecDl}`);
-        setTxt_('goalRevPace', gl.revPerDay == null ? 'Past' : `${Number(gl.revPerDay || 0).toFixed(1)}h/day`);
-        setTxt_('goalRevSub', `${Math.round(gl.revLeftHrs || 0)}h by ${revDl}`);
-        setTxt_('goalWkndNeed', gl.weekendNeedHrs == null ? '—' : `${Number(gl.weekendNeedHrs).toFixed(1)}h/day`);
-        setTxt_('goalWkndSub', `Weekdays ${Number(gl.wdTargetHrs || 0).toFixed(gl.wdTargetHrs % 1 ? 1 : 0)}h`);
+        // v12.8.15: row 1 = what each day type needs (lectures + revision) to finish both goals. Weekdays run at plan;
+        // the weekend need is shared between Sat and Sun in the same ratio as their plan hours.
+        const pcG = getPlanConfig();
+        const satPlan = (Number(pcG.satLec) || 0) + (Number(pcG.satRev) || 0), sunPlan = (Number(pcG.sunLec) || 0) + (Number(pcG.sunRev) || 0);
+        const weAvgPlan = (satPlan + sunPlan) / 2;
+        const weF = (gl.weekendNeedHrs != null && weAvgPlan > 0) ? Number(gl.weekendNeedHrs) / weAvgPlan : null;
+        const hTxt = (v) => `${Number(v).toFixed(1)}h`;
+        const pTxt = (v) => `plan ${Number(v).toFixed(v % 1 ? 1 : 0)}h`;
+        setTxt_('goalLecPace', hTxt(gl.wdTargetHrs || 0));
+        setTxt_('goalLecSub', 'at plan');
+        setTxt_('goalRevPace', weF === null ? '—' : hTxt(satPlan * weF));
+        setTxt_('goalRevSub', pTxt(satPlan));
+        setTxt_('goalWkndNeed', weF === null ? '—' : hTxt(sunPlan * weF));
+        setTxt_('goalWkndSub', pTxt(sunPlan));
       }
       // 3-Scenario Finish of everything (lectures + revision) using per-day-type rates (excl. today)
       const totSt = st.tot || {};
@@ -3484,6 +3492,7 @@
           <td class="py-2 text-right text-amber-800">${fmtCell(totRev, false)}</td>
           <td class="py-2 pr-3 text-right text-rose-700">${fmtCell(totAll, false)}</td>
         </tr>
+        ${totLec >= 0.05 ? `<tr><td colspan="4" class="pt-2 pb-1 pl-3 pr-3 text-[10px] text-[#556070] tabular-nums">(+${(totLec / ((appState && appState.config && Number(appState.config.revRatio)) || 3)).toFixed(1)}h rev once watched)</td></tr>` : ''}
       `;
     }
 
@@ -3605,7 +3614,32 @@
       const free = Math.max(0, elapsed - study - office - commute);
       const left = Math.max(0, cap - end);
       const pingCount = ['homeDep', 'libArr', 'libDep', 'offArr', 'offDep', 'homeArr'].filter(k => p[k]).length;
-      return { ta, now, wake, wakeLogged: typeof ta.wakeMin === 'number', cap, end, isToday, study, office, commute, free, left, windowMin, elapsed, pingCount, p };
+      // v12.8.15: 24h bar = last night's sleep + the day so far + what is left, in that order, summing to 24h.
+      // The day runs from sleep onset (wake - sleep) for 24h; overlaps (e.g. study at office) are scaled to fit.
+      const sleepLogged = typeof ta.sleepMin === 'number' && ta.sleepMin > 0;
+      const sleep24 = Math.min(1440, sleepLogged ? ta.sleepMin : (sleepPlanMin_('sleepMin') || 360));
+      const dayEnd = wake - sleep24 + 1440;
+      const nowAdj = now < wake ? now + 1440 : now; // after midnight, still the same study day
+      const end24 = !isToday ? dayEnd : Math.min(Math.max(nowAdj, wake), dayEnd);
+      const elapsed24 = Math.max(0, end24 - wake);
+      const busy = study + office + commute;
+      const k24 = busy > elapsed24 && busy > 0 ? elapsed24 / busy : 1;
+      const parts24 = [
+        { k: 'sleep', lbl: sleepLogged ? 'Sleep' : 'Sleep (plan)', v: sleep24 },
+        { k: 'study', lbl: 'Study', v: study * k24 },
+        { k: 'commute', lbl: 'Commute', v: commute * k24 },
+        { k: 'office', lbl: 'Office', v: office * k24 },
+        { k: 'free', lbl: 'Free/Leak', v: Math.max(0, elapsed24 - busy * k24) },
+        { k: 'left', lbl: 'Left', v: Math.max(0, dayEnd - end24) }
+      ];
+      // whole-number % that always add up to exactly 100 (largest remainder)
+      const tot24 = parts24.reduce((a, x) => a + x.v, 0) || 1440;
+      const raw = parts24.map(x => 100 * x.v / tot24);
+      const fl = raw.map(Math.floor);
+      let rem = 100 - fl.reduce((a, b) => a + b, 0);
+      raw.map((r, i) => ({ i, f: r - fl[i] })).sort((a, b) => b.f - a.f).forEach(x => { if (rem > 0) { fl[x.i]++; rem--; } });
+      parts24.forEach((x, i) => { x.pct = fl[i]; });
+      return { ta, now, wake, wakeLogged: typeof ta.wakeMin === 'number', cap, end, isToday, study, office, commute, free, left, windowMin, elapsed, pingCount, p, parts24, tot24, sleepLogged };
     }
 
     function renderTimeAudit_() {
@@ -3616,23 +3650,14 @@
       if (!P) return;
       const ta = P.ta;
       lifeSetTxt_('taWindowBadge', `${P.wakeLogged ? '' : 'Plan '}${fmtClockTime(P.wake)} → ${fmtClockTime(P.cap)}`);
-      // stacked bar: Study | Office | Commute | Free/Leak, then the untouched rest of the day
-      const segs = [
-        { k: 'study', lbl: 'Study', v: P.study },
-        { k: 'office', lbl: 'Office', v: P.office },
-        { k: 'commute', lbl: 'Commute', v: P.commute },
-        { k: 'free', lbl: 'Free/Leak', v: P.free }
-      ];
-      const used = segs.reduce((a, x) => a + x.v, 0);
-      const scale = used > P.windowMin ? P.windowMin / used : 1; // overlaps (e.g. study at office) never overflow the bar
+      // v12.8.15: 24h stacked bar, in order: Sleep | Study | Commute | Office | Free/Leak | Left (legend % adds up to 100)
       const bar = document.getElementById('taBar');
       if (bar) {
-        bar.innerHTML = segs.filter(x => x.v > 0).map(x => `<span class="ta-seg ta-${x.k}" style="width:${(100 * x.v * scale / P.windowMin).toFixed(2)}%"></span>`).join('');
+        bar.innerHTML = P.parts24.filter(x => x.v > 0).map(x => `<span class="ta-seg ta-${x.k}" style="width:${(100 * x.v / P.tot24).toFixed(2)}%"></span>`).join('');
       }
       const leg = document.getElementById('taLegend');
       if (leg) {
-        leg.innerHTML = segs.map(x => `<span class="ta-key"><span class="ta-dot ta-${x.k}"></span>${x.lbl} ${fmtLifeMins(x.v)}</span>`).join('')
-          + `<span class="ta-key"><span class="ta-dot ta-left"></span>Left ${fmtLifeMins(P.left)}</span>`;
+        leg.innerHTML = P.parts24.map(x => `<span class="ta-key"><span class="ta-dot ta-${x.k}"></span>${x.lbl} ${fmtLifeMins(x.v)} · ${x.pct}%</span>`).join('');
       }
       // Morning conversion: logged AFM vs the Wake -> Home Leave window
       const hd = lifeHm_(P.p.homeDep);
@@ -3659,7 +3684,8 @@
         rVal.textContent = ta.isPlannedOff ? 'Day off' : (diff >= 0 ? `Fits ${lifeSigned_(diff)}` : `Short ${lifeSigned_(diff)}`);
         rVal.className = `font-broadcast text-sm font-semibold tabular-nums mt-0.5 whitespace-nowrap ${ta.isPlannedOff ? 'text-[#0b1526]' : (diff >= 0 ? 'text-emerald-800' : 'text-rose-700')}`;
       }
-      if (rSub) rSub.textContent = need > 0 ? `${fmtLifeMins(runway)} left · need ${fmtLifeMins(need)}` : `Target done · ${fmtLifeMins(runway)} left`;
+      // v12.8.15: always two clean lines (no mid-phrase wrap at 375px)
+      if (rSub) rSub.innerHTML = need > 0 ? `${fmtLifeMins(runway)} left<br>need ${fmtLifeMins(need)}` : `Target done<br>${fmtLifeMins(runway)} left`;
       // Commute / Office / Library tax
       const tVal = document.getElementById('taTaxVal'), tSub = document.getElementById('taTaxSub');
       if (tVal) tVal.textContent = ta.travelMin != null ? fmtLifeMins(ta.travelMin) : '—';
@@ -3697,8 +3723,9 @@
         title: `Today's Time Audit · ${fmtIsoHuman(ta.date)}`,
         html: html,
         bullets: [
+          `24h bar\nLast night's ${P.sleepLogged ? 'sleep' : 'sleep (no log, plan used)'} + today so far + what is left = 24h, from sleep onset. ${P.parts24.map(x => x.lbl + ' ' + x.pct + '%').join(' · ')}.`,
           `Waking day\n${P.wakeLogged ? 'Your wake' : 'Planned wake'} ${fmtClockTime(P.wake)} to the ${fmtClockTime(P.cap)} books-closed cap = ${fmtLifeMins(P.windowMin)}.`,
-          `Split so far\nStudy ${fmtLifeMins(P.study)} (logged lectures + revision) · Office ${fmtLifeMins(P.office)} · Commute ${fmtLifeMins(P.commute)} · Free/Leak ${fmtLifeMins(P.free)} (time not covered by the other three).`,
+          `Split so far\nStudy ${fmtLifeMins(P.study)} (logged lectures + revision) · Commute ${fmtLifeMins(P.commute)} · Office ${fmtLifeMins(P.office)} · Free/Leak ${fmtLifeMins(P.free)} (time not covered by the other three).`,
           'Morning\nLogged AFM as a share of the Wake → Home leave window. The sheet stores daily totals, not times, so this assumes the study happened before you left.',
           `Runway\nClock time left before ${fmtClockTime(P.cap)} (from now, or from Home arrive + ${(typeof ta.settleMin === 'number') ? ta.settleMin : 45}m settle for bath + dinner, if later) minus what is left of today's target.${ta.fairMode === 'late_office' ? ' Today uses the office-adjusted (DLS) target: late Cipla exit lowers it, never below the 3h 45m morning floor.' : (ta.fairMode === 'early_office' ? ' Today uses the office-adjusted (DLS) target: early Cipla exit adds the extra evening runway (up to 3h).' : (ta.fairMode === 'guardrail_cap' ? ` Today uses the adjusted (DLS) target: tonight's guardrail cap ${fmtClockTime(P.cap)} shortens the evening runway (never below the 3h 45m morning floor).` : ''))}`,
           `Late exit\nOffice leave after ${fmtClockTime(ta.lateExitMin)} shows the amber Late pill (Life Data Settings late_exit_time, 6:00 PM if blank).`
