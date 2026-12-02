@@ -2787,7 +2787,12 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     body.dark-mode .ta-commute { background: #f59e0b; }
     body.dark-mode .ta-free { background: #fb7185; }
     body.dark-mode .ta-left { background: rgba(148, 163, 184, 0.3); }
-    .ta-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+    .ta-legend { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } /* v12.8.16: 6 boxes */
+    .ta-box { padding: 7px 4px; text-align: center; }
+    .ta-box-val { font-size: 14px; font-weight: 600; color: #0b1526; white-space: nowrap; }
+    body.dark-mode .ta-box-val { color: #f1f5f9; }
+    .ta-box-lbl { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 9px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #556070; white-space: nowrap; margin-top: 1px; }
+    body.dark-mode .ta-box-lbl { color: #cbd5e1; }
     .ta-key { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
     .ta-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
     .ta-late { display: inline-block; margin-top: 2px; padding: 0 6px; border-radius: 9999px; font-weight: 600; color: #92400e; background: rgba(251, 191, 36, 0.22); white-space: nowrap; }

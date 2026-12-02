@@ -3665,7 +3665,8 @@
       }
       const leg = document.getElementById('taLegend');
       if (leg) {
-        leg.innerHTML = P.parts24.map(x => `<span class="ta-key"><span class="ta-dot ta-${x.k}"></span>${x.lbl} ${fmtLifeMins(x.v)} · ${x.pct}%</span>`).join('');
+        // v12.8.16: 6 glanceable boxes (time only, big); the % split stays in the ⓘ sheet
+        leg.innerHTML = P.parts24.map(x => `<div class="ta-box glass-sub rounded-xl"><div class="ta-box-val font-broadcast tabular-nums">${fmtLifeMins(x.v)}</div><div class="ta-box-lbl"><span class="ta-dot ta-${x.k}"></span>${escapeHtml_(x.lbl)}</div></div>`).join('');
       }
       // Morning conversion: logged AFM vs the Wake -> Home Leave window
       const hd = lifeHm_(P.p.homeDep);
