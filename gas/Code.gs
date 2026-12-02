@@ -3290,6 +3290,23 @@ function computeLife_(facts, studyStats, lifeData, todayISO) {
     planMin: todayRow ? Math.round(tgtHrsOf(todayRow) * 60) : targetMinToday,
     fairMode: todayRow ? (todayRow.fairMode || null) : null
   };
+  // v12.8.16: Life tab overhaul inputs (display only). Library plan end (Train Ping leave when sent), weekday flag,
+  // and usual weekday ping times = median of the last 10 earlier weekdays that have that ping (pings began 30 Nov 2026,
+  // so n is small at first; the browser shows an upcoming stop only when n >= 2).
+  timeAudit.libPlanStartMin = libPlanStart;
+  timeAudit.libPlanEndMin = libPlanEnd;
+  timeAudit.isWeekday = (function(dw) { return dw >= 1 && dw <= 5; })(dowOf(todayISO));
+  timeAudit.normalHomeMin = OFFICE_DLS_.NORMAL_HOME_ARR_MIN;
+  timeAudit.usual = (function() {
+    const prior = hist.filter(function(h) { const dw = dowOf(h.date); return h && h.date && h.date < todayISO && dw >= 1 && dw <= 5; });
+    const out = {};
+    ['libArr', 'offArr', 'offDep', 'homeArr'].forEach(function(k) {
+      const vals = prior.map(function(h) { return lifeClockMin_(h[k] || ''); }).filter(function(v) { return v !== null; }).slice(-10);
+      const med = lifeMedian_(vals);
+      out[k] = med === null ? null : { min: Math.round(med), n: vals.length };
+    });
+    return out;
+  })();
 
   // ---- 2. Study days joined with Life Data (one row per finished, non-off, non-test plan day) ----
   const days = [];

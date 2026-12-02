@@ -2805,7 +2805,12 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     .seg-rev { background: linear-gradient(180deg, rgba(255, 179, 64, 0.95), rgba(255, 149, 0, 0.85)); }
 
     /* ===== v12.8.7: Life tab (Time Audit · Body & Focus · What Moves Your AFM · Last 7 Days) + worm chart ===== */
-    .ta-bar { display: flex; width: 100%; height: 12px; border-radius: 9999px; overflow: hidden; background: rgba(100, 116, 139, 0.16); }
+    .ta-bar { position: relative; display: flex; width: 100%; height: 10px; border-radius: 9999px; background: rgba(100, 116, 139, 0.16); margin-top: 12px; } /* v12.8.16: overflow visible for the now marker */
+    .ta-bar .ta-seg:first-child { border-radius: 9999px 0 0 9999px; }
+    .ta-now { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 2px; background: #0b1526; }
+    body.dark-mode .ta-now { background: #f1f5f9; }
+    .ta-prep { background: #94a3b8; }
+    body.dark-mode .ta-prep { background: #64748b; }
     body.dark-mode .ta-bar { background: rgba(148, 163, 184, 0.18); }
     .ta-seg { height: 100%; flex: 0 0 auto; }
     .ta-seg + .ta-seg { box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.75); }
@@ -2822,38 +2827,126 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     body.dark-mode .ta-commute { background: #f59e0b; }
     body.dark-mode .ta-free { background: #fb7185; }
     body.dark-mode .ta-left { background: rgba(148, 163, 184, 0.3); }
-    .ta-legend { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } /* v12.8.16: 6 boxes */
-    .ta-box { padding: 7px 4px; text-align: center; }
-    .ta-box-val { font-size: 14px; font-weight: 600; color: #0b1526; white-space: nowrap; }
-    body.dark-mode .ta-box-val { color: #f1f5f9; }
-    .ta-box-lbl { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 9px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #556070; white-space: nowrap; margin-top: 1px; }
-    body.dark-mode .ta-box-lbl { color: #cbd5e1; }
-    .ta-key { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-    .ta-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+    .ta-dot { display: inline-block; width: 8px; height: 8px; border-radius: 9999px; flex-shrink: 0; }
     .ta-late { display: inline-block; margin-top: 2px; padding: 0 6px; border-radius: 9999px; font-weight: 600; color: #92400e; background: rgba(251, 191, 36, 0.22); white-space: nowrap; }
     body.dark-mode .ta-late { color: #fcd34d; background: rgba(251, 191, 36, 0.16); }
     /* v12.8.11: office-adjusted (DLS) days: thin sky ring on Form dots, small tag in the innings table */
     .dls-dot { box-shadow: 0 0 0 1.5px rgba(14, 165, 233, 0.85); }
     .dls-tag { display: inline-block; margin-left: 2px; padding: 0 5px; border-radius: 9999px; font-size: 9px; font-weight: 600; letter-spacing: 0.02em; color: #0369a1; background: rgba(14, 165, 233, 0.12); white-space: nowrap; vertical-align: 1px; }
     body.dark-mode .dls-tag { color: #7dd3fc; background: rgba(56, 189, 248, 0.16); }
-    .ta-timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-    .ta-tl-row { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 8px; font-size: 12px; color: #0b1526; }
-    .ta-tl-row.is-miss { color: #8a94a6; }
-    body.dark-mode .ta-tl-row { color: #f1f5f9; }
-    body.dark-mode .ta-tl-row.is-miss { color: #7c8799; }
-    .ta-tl-dot { width: 8px; height: 8px; border-radius: 9999px; background: #1d63dc; }
-    .ta-tl-row.is-miss .ta-tl-dot { background: transparent; border: 1.5px solid #94a3b8; }
-    .ta-tl-name { font-weight: 600; white-space: nowrap; }
-    .ta-tl-time { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
-    .ta-tl-note { font-size: 11px; color: #475569; margin-left: 4px; }
-    body.dark-mode .ta-tl-note { color: #cbd5e1; }
-    /* v12.8.16: clock-by-clock blocks + live status */
-    .ta-tl-sub { grid-column: 2 / -1; font-size: 11px; color: #475569; margin-top: -3px; }
-    body.dark-mode .ta-tl-sub { color: #cbd5e1; }
-    .ta-tl-row.is-live .ta-tl-dot { background: #059669; box-shadow: 0 0 0 3px rgba(5,150,105,0.18); }
-    .ta-tl-misshdr { font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #8a94a6; margin-top: 4px; }
-    .ta-status { font-size: 12px; color: #0b1526; margin-bottom: 8px; }
-    body.dark-mode .ta-status { color: #f1f5f9; }
+    /* ===== v12.8.16: Life tab overhaul (Today · Timeline · Where Today Went) ===== */
+    .ta-card { padding: 16px 16px 14px; }
+    .ta-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .ta-meta { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 500; color: #556070; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    body.dark-mode .ta-meta { color: #94a3b8; }
+    .ta-pulse { width: 7px; height: 7px; border-radius: 9999px; background: #94a3b8; flex-shrink: 0; }
+    .ta-pulse.ta-st-transit, .ta-pulse.ta-st-lib, .ta-pulse.ta-st-off { background: #059669; box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.18); }
+    .ta-pulse.ta-st-home { background: #1d63dc; }
+    .ta-pulse.ta-st-away { background: #d97706; }
+    body.dark-mode .ta-pulse.ta-st-transit, body.dark-mode .ta-pulse.ta-st-lib, body.dark-mode .ta-pulse.ta-st-off { background: #34d399; }
+    .ta-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: 14px; }
+    .ta-big { font-size: 32px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; color: #0b1526; white-space: nowrap; }
+    .ta-big small { font-size: 15px; font-weight: 600; letter-spacing: 0; color: #556070; margin-left: 6px; }
+    body.dark-mode .ta-big { color: #f1f5f9; }
+    body.dark-mode .ta-big small { color: #94a3b8; }
+    .ta-verdict { font-size: 13px; font-weight: 700; white-space: nowrap; padding-bottom: 3px; }
+    .ta-tone-good { color: #047857; }
+    .ta-tone-bad { color: #be123c; }
+    .ta-tone-mute { color: #556070; }
+    body.dark-mode .ta-tone-good { color: #34d399; }
+    body.dark-mode .ta-tone-bad { color: #fb7185; }
+    body.dark-mode .ta-tone-mute { color: #94a3b8; }
+    .ta-sub { font-size: 12.5px; color: #556070; margin: 6px 0 12px; white-space: nowrap; }
+    .ta-sub b { color: #334155; font-weight: 600; }
+    body.dark-mode .ta-sub { color: #94a3b8; }
+    body.dark-mode .ta-sub b { color: #cbd5e1; }
+    .ta-prog { display: flex; gap: 2px; height: 10px; border-radius: 9999px; overflow: hidden; background: rgba(100, 116, 139, 0.13); }
+    body.dark-mode .ta-prog { background: rgba(148, 163, 184, 0.13); }
+    .ta-prog span { height: 100%; flex: 0 0 auto; }
+    .ta-p-done { background: #1d63dc; }
+    .ta-p-win { background: rgba(29, 99, 220, 0.35); }
+    .ta-p-gap { background: repeating-linear-gradient(135deg, rgba(190, 18, 60, 0.55) 0 3px, transparent 3px 6px); }
+    body.dark-mode .ta-p-done { background: #3b82f6; }
+    body.dark-mode .ta-p-win { background: rgba(59, 130, 246, 0.35); }
+    body.dark-mode .ta-p-gap { background: repeating-linear-gradient(135deg, rgba(251, 113, 133, 0.6) 0 3px, transparent 3px 6px); }
+    .ta-plab { display: flex; justify-content: space-between; gap: 6px; font-size: 11px; color: #556070; margin-top: 7px; white-space: nowrap; }
+    .ta-plab b { color: #334155; font-weight: 600; }
+    body.dark-mode .ta-plab { color: #94a3b8; }
+    body.dark-mode .ta-plab b { color: #cbd5e1; }
+    .ta-hr { height: 1px; background: rgba(15, 23, 42, 0.07); margin: 12px 0 4px; }
+    body.dark-mode .ta-hr { background: rgba(255, 255, 255, 0.07); }
+    .ta-win { display: flex; align-items: baseline; gap: 8px; font-size: 13px; padding: 6px 0; white-space: nowrap; }
+    .ta-win + .ta-win { border-top: 1px solid rgba(15, 23, 42, 0.07); }
+    body.dark-mode .ta-win + .ta-win { border-top-color: rgba(255, 255, 255, 0.07); }
+    .ta-win-k { width: 92px; flex-shrink: 0; font-size: 12px; font-weight: 600; color: #556070; }
+    .ta-win-t { font-weight: 600; color: #0b1526; font-variant-numeric: tabular-nums; }
+    .ta-win-v { margin-left: auto; font-weight: 700; color: #0b1526; font-variant-numeric: tabular-nums; }
+    body.dark-mode .ta-win-k { color: #94a3b8; }
+    body.dark-mode .ta-win-t, body.dark-mode .ta-win-v { color: #f1f5f9; }
+    .ta-hint { font-size: 12px; color: #556070; margin-top: 6px; }
+    .ta-hint b { color: #0b1526; font-weight: 700; }
+    body.dark-mode .ta-hint { color: #94a3b8; }
+    body.dark-mode .ta-hint b { color: #f1f5f9; }
+    /* timeline rail */
+    .ta-tl { list-style: none; margin: 14px 0 0; padding: 0; }
+    .ta-it { display: grid; grid-template-columns: 58px 18px minmax(0, 1fr); column-gap: 8px; position: relative; padding-bottom: 13px; }
+    .ta-it:last-child { padding-bottom: 0; }
+    .ta-tm { font-size: 11.5px; font-weight: 600; color: #556070; text-align: right; padding-top: 2px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    body.dark-mode .ta-tm { color: #94a3b8; }
+    .ta-rail { position: relative; display: flex; justify-content: center; }
+    .ta-rail::after { content: ""; position: absolute; top: 15px; bottom: -13px; width: 3px; border-radius: 3px; background: var(--ta-seg, rgba(15, 23, 42, 0.08)); }
+    body.dark-mode .ta-rail::after { background: var(--ta-seg, rgba(255, 255, 255, 0.08)); }
+    .ta-it:last-child .ta-rail::after { display: none; }
+    .ta-nd { width: 11px; height: 11px; margin-top: 4px; border-radius: 9999px; position: relative; z-index: 1; background: var(--ta-c, #94a3b8); box-shadow: 0 0 0 3px #fff; }
+    body.dark-mode .ta-nd { box-shadow: 0 0 0 3px #111827; }
+    .ta-k-home_am, .ta-k-home_pm { --ta-c: #94a3b8; --ta-seg: rgba(148, 163, 184, 0.45); }
+    .ta-k-transit { --ta-c: #d97706; --ta-seg: rgba(217, 119, 6, 0.45); }
+    .ta-k-lib { --ta-c: #1d63dc; --ta-seg: rgba(29, 99, 220, 0.45); }
+    .ta-k-off { --ta-c: #64748b; --ta-seg: rgba(100, 116, 139, 0.45); }
+    .ta-body { display: block; min-width: 0; }
+    .ta-nm { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 600; color: #0b1526; white-space: nowrap; }
+    .ta-du { font-weight: 600; color: #334155; font-variant-numeric: tabular-nums; }
+    body.dark-mode .ta-nm { color: #f1f5f9; }
+    body.dark-mode .ta-du { color: #cbd5e1; }
+    .ta-ds { display: block; font-size: 12px; line-height: 1.45; color: #556070; margin-top: 2px; white-space: normal; font-variant-numeric: tabular-nums; }
+    .ta-f { white-space: nowrap; }
+    body.dark-mode .ta-ds { color: #94a3b8; }
+    .ta-ok { color: #047857; font-weight: 600; }
+    .ta-lk { color: #be123c; font-weight: 600; }
+    body.dark-mode .ta-ok { color: #34d399; }
+    body.dark-mode .ta-lk { color: #fb7185; }
+    .ta-it.is-live { --ta-seg: rgba(217, 119, 6, 0.22); }
+    .ta-it.is-live .ta-nd { background: #059669; box-shadow: 0 0 0 3px #fff, 0 0 0 6px rgba(5, 150, 105, 0.2); }
+    body.dark-mode .ta-it.is-live .ta-nd { background: #34d399; box-shadow: 0 0 0 3px #111827, 0 0 0 6px rgba(52, 211, 153, 0.2); }
+    .ta-it.is-live .ta-nm > span:first-child { color: #047857; }
+    body.dark-mode .ta-it.is-live .ta-nm > span:first-child { color: #34d399; }
+    .ta-it.is-stale .ta-nd { background: #d97706; }
+    .ta-it.is-ghost .ta-nm, .ta-it.is-ghost .ta-tm, .ta-it.is-ghost .ta-du { color: #a0abbb; font-weight: 500; }
+    body.dark-mode .ta-it.is-ghost .ta-nm, body.dark-mode .ta-it.is-ghost .ta-tm, body.dark-mode .ta-it.is-ghost .ta-du { color: #5b6678; }
+    .ta-it.is-ghost .ta-nd { background: #fff; box-shadow: inset 0 0 0 2px #a0abbb, 0 0 0 3px #fff; }
+    body.dark-mode .ta-it.is-ghost .ta-nd { background: #111827; box-shadow: inset 0 0 0 2px #5b6678, 0 0 0 3px #111827; }
+    .ta-it.is-win .ta-nd { background: #fff; box-shadow: inset 0 0 0 2.5px #1d63dc, 0 0 0 3px #fff; }
+    body.dark-mode .ta-it.is-win .ta-nd { background: #111827; box-shadow: inset 0 0 0 2.5px #3b82f6, 0 0 0 3px #111827; }
+    .ta-it.is-win .ta-nm > span:first-child { color: #1d63dc; }
+    body.dark-mode .ta-it.is-win .ta-nm > span:first-child { color: #60a5fa; }
+    /* where today went */
+    .ta-ticks { position: relative; height: 15px; font-size: 10.5px; color: #8a94a6; margin: 6px 0 6px; white-space: nowrap; }
+    .ta-tick { position: absolute; top: 0; }
+    .ta-tick.is-now { color: #334155; font-weight: 600; }
+    body.dark-mode .ta-tick.is-now { color: #cbd5e1; }
+    body.dark-mode .ta-ticks { color: #64748b; }
+    .ta-legend { display: block; }
+    .ta-row { display: flex; align-items: center; gap: 10px; font-size: 13.5px; padding: 7px 0; white-space: nowrap; }
+    .ta-row + .ta-row { border-top: 1px solid rgba(15, 23, 42, 0.07); }
+    body.dark-mode .ta-row + .ta-row { border-top-color: rgba(255, 255, 255, 0.07); }
+    .ta-row-n { color: #334155; }
+    .ta-row-v { margin-left: auto; font-weight: 700; color: #0b1526; }
+    .ta-row-p { width: 40px; text-align: right; font-size: 12px; font-weight: 500; color: #8a94a6; }
+    body.dark-mode .ta-row-n { color: #cbd5e1; }
+    body.dark-mode .ta-row-v { color: #f1f5f9; }
+    body.dark-mode .ta-row-p { color: #64748b; }
+    .ta-row.is-leak .ta-row-v, .ta-row.is-leak .ta-row-p { color: #be123c; }
+    body.dark-mode .ta-row.is-leak .ta-row-v, body.dark-mode .ta-row.is-leak .ta-row-p { color: #fb7185; }
     .tip-html-block { margin: 2px 0 6px; padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.55); border: 1px solid rgba(255, 255, 255, 0.85); }
     body.dark-mode .tip-html-block { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.12); }
     .jetlag-pill { color: #92400e; background: rgba(251, 191, 36, 0.22); }
@@ -3645,32 +3738,37 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       <!-- SUB-TAB 3: GUIDE (PERSONAL PLAYBOOK, LIVE GUARDRAILS & HEALTH RESEARCH) -->
       <!-- SUB-TAB 3: LIFE (v12.8.7 · owner only: Time Audit · Body & Focus · What Moves Your AFM · Last 7 Days) -->
       <div id="card-panel-life" class="hidden space-y-3">
-        <!-- 1. Today's Time Audit (tap = every location ping in order) -->
-        <div id="timeAuditCard" onclick="openTimeAuditSheet()" class="paper-card cursor-pointer p-3.5 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
+        <!-- 1. Today's Time Audit (v12.8.16 overhaul: what is left of the plan + study windows ahead; tap = ⓘ) -->
+        <div id="timeAuditCard" onclick="openTimeAuditSheet()" class="paper-card cursor-pointer ta-card">
+          <div class="ta-hd">
             <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Today's Time Audit&nbsp;<span class="normal-case">ⓘ</span></div>
-            <span id="taWindowBadge" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums whitespace-nowrap">—</span>
+            <span id="taStatus" class="ta-meta">—</span>
+          </div>
+          <div class="ta-hero"><div class="ta-big font-broadcast tabular-nums"><span id="taLeftVal">—</span><small id="taLeftUnit">to go</small></div><div id="taVerdict" class="ta-verdict">—</div></div>
+          <div id="taLeftSub" class="ta-sub">—</div>
+          <div id="taProg" class="ta-prog" role="img" aria-label="Plan progress: done, study windows left, gap"></div>
+          <div id="taProgLbl" class="ta-plab tabular-nums"></div>
+          <div id="taWins"></div>
+        </div>
+
+        <!-- 1b. Timeline (v12.8.16: always visible, clock order, live leg, usual upcoming stops, study windows) -->
+        <div id="taTimelineCard" class="paper-card ta-card">
+          <div class="ta-hd">
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Timeline</div>
+            <span id="taPingCount" class="ta-meta">—</span>
+          </div>
+          <ul id="taTimeline" class="ta-tl"></ul>
+        </div>
+
+        <!-- 1c. Where today went (v12.8.16: 24h split, time + %) -->
+        <div id="taSplitCard" onclick="openTimeAuditSheet()" class="paper-card cursor-pointer ta-card">
+          <div class="ta-hd">
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Where Today Went</div>
+            <span class="ta-meta">of 24h</span>
           </div>
           <div id="taBar" class="ta-bar" role="img" aria-label="24-hour day split"></div>
-          <div id="taLegend" class="ta-legend text-[10px] text-[#475569] tabular-nums"></div>
-          <div class="grid grid-cols-3 gap-2 text-center">
-            <div id="taMornCard" class="glass-sub rounded-xl px-1.5 py-2">
-              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070] whitespace-nowrap">Morning</div>
-              <div id="taMornVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5 whitespace-nowrap">—</div>
-              <div id="taMornSub" class="text-[9px] text-[#556070] tabular-nums whitespace-nowrap">—</div>
-            </div>
-            <div id="taRunCard" class="glass-sub rounded-xl px-1.5 py-2">
-              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070] whitespace-nowrap">Runway</div>
-              <div id="taRunVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5 whitespace-nowrap">—</div>
-              <div id="taRunSub" class="text-[9px] leading-tight text-[#556070] tabular-nums whitespace-nowrap">—</div>
-            </div>
-            <div id="taTaxCard" class="glass-sub rounded-xl px-1.5 py-2">
-              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070] whitespace-nowrap">Commute</div>
-              <div id="taTaxVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5 whitespace-nowrap">—</div>
-              <div id="taTaxSub" class="text-[9px] text-[#556070] tabular-nums whitespace-nowrap">—</div>
-            </div>
-          </div>
-          <div id="taTapHint" class="text-[10px] text-[#556070]">Tap for every location ping in order</div>
+          <div id="taTicks" class="ta-ticks tabular-nums"></div>
+          <div id="taLegend" class="ta-legend tabular-nums"></div>
         </div>
 
         <!-- 2. Body & Focus (v12.8.7: was Daily Signals on Form; Library tile -> HRV & RHR, Screen -> iPhone Total) -->
@@ -8110,6 +8208,20 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       renderLife7_();
     }
 
+    // ===== v12.8.16: Life tab overhaul — Today (act) · Timeline (story) · Where today went (stats) =====
+    // Display only: nothing here feeds Form, Fair Target, DLS or study maths.
+    // The sheet stores daily study totals, not times, so study is placed by estimate:
+    // library first, then morning at home, then evening at home. The first 50m at home in the morning is Prep and the
+    // first 45m after reaching home is Settle (bath + dinner); only time beyond study + prep/settle counts as Free/Leak.
+    const TA_PREP_MIN_ = 50;
+    const TA_STALE_TRANSIT_MIN_ = 180;
+    function taClock_(m) { return (m === null || m === undefined || !isFinite(m)) ? '—' : fmtClockTime(m); }
+    function taRange_(a, b) {
+      const pa = fmtClockTime(a), pb = fmtClockTime(b);
+      const sa = pa.slice(-2), sb = pb.slice(-2);
+      return `${sa === sb ? pa.slice(0, -3) : pa}–${pb}`;
+    }
+
     function timeAuditParts_() {
       const L = appState && appState.life;
       const ta = L && L.timeAudit;
@@ -8119,234 +8231,273 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       const wake = (typeof ta.wakeMin === 'number') ? ta.wakeMin : plannedWake;
       const cap = ta.capMin || sleepPlanMin_('paceCapMin');
       const isToday = ta.date === getIstStudyDayISO();
-      // after midnight (still the same study day) or a past day: the waking window is over
       const end = (!isToday || now < wake) ? cap : Math.min(Math.max(now, wake), cap);
       const p = ta.pings || {};
-      const offArr = lifeHm_(p.offArr), offDep = lifeHm_(p.offDep);
-      let office = ta.officeMin || 0;
-      if (!office && offArr !== null && offDep === null && end > offArr) office = end - offArr; // still at office
       const study = Math.max(0, ta.studyMin || 0);
-      // v12.8.16: an open leg (left a place, no next ping yet) counts as live commute, not Free/Leak (3h cap -> Away / Out)
-      let liveLeg = 0;
-      if (isToday) {
-        const seq = [['d', lifeHm_(p.homeDep)], ['a', lifeHm_(p.libArr)], ['d', lifeHm_(p.libDep)], ['a', lifeHm_(p.offArr)], ['d', lifeHm_(p.offDep)], ['a', lifeHm_(p.homeArr)]]
-          .filter(x => x[1] !== null && x[1] <= end).sort((x, y) => x[1] - y[1]);
-        const lastP = seq.length ? seq[seq.length - 1] : null;
-        if (lastP && lastP[0] === 'd' && end - lastP[1] <= 180) liveLeg = end - lastP[1];
-      }
-      const commute = Math.max(0, ta.travelMin || 0) + liveLeg;
-      const windowMin = Math.max(1, cap - wake);
-      const elapsed = Math.max(0, end - wake);
-      const free = Math.max(0, elapsed - study - office - commute);
-      const left = Math.max(0, cap - end);
       const pingCount = ['homeDep', 'libArr', 'libDep', 'offArr', 'offDep', 'homeArr'].filter(k => p[k]).length;
-      // v12.8.15: 24h bar = last night's sleep + the day so far + what is left, in that order, summing to 24h.
-      // The day runs from sleep onset (wake - sleep) for 24h; overlaps (e.g. study at office) are scaled to fit.
       const sleepLogged = typeof ta.sleepMin === 'number' && ta.sleepMin > 0;
+      const P = { ta, now, wake, wakeLogged: typeof ta.wakeMin === 'number', cap, end, isToday, study, pingCount, p, sleepLogged };
+      const T = timeAuditTimeline_(P);
+      P.T = T;
+      const sum = (k, pred) => T.blocks.filter(pred).reduce((a, b) => a + (b[k] || 0), 0);
+      const commute = sum('dur', b => b.kind === 'transit');
+      const office = sum('dur', b => b.kind === 'off');
+      const prep = sum('prep', () => true);
+      P.commute = commute; P.office = office; P.prep = prep;
+      // 24h bar = last night's sleep + the day so far + what is left, from sleep onset (overlaps scaled to fit)
       const sleep24 = Math.min(1440, sleepLogged ? ta.sleepMin : (sleepPlanMin_('sleepMin') || 360));
       const dayEnd = wake - sleep24 + 1440;
-      const nowAdj = now < wake ? now + 1440 : now; // after midnight, still the same study day
+      const nowAdj = now < wake ? now + 1440 : now;
       const end24 = !isToday ? dayEnd : Math.min(Math.max(nowAdj, wake), dayEnd);
       const elapsed24 = Math.max(0, end24 - wake);
-      const busy = study + office + commute;
+      const busy = study + office + commute + prep;
       const k24 = busy > elapsed24 && busy > 0 ? elapsed24 / busy : 1;
       const parts24 = [
         { k: 'sleep', lbl: sleepLogged ? 'Sleep' : 'Sleep (plan)', v: sleep24 },
         { k: 'study', lbl: 'Study', v: study * k24 },
         { k: 'commute', lbl: 'Commute', v: commute * k24 },
         { k: 'office', lbl: 'Office', v: office * k24 },
+        { k: 'prep', lbl: 'Prep & settle', v: prep * k24 },
         { k: 'free', lbl: 'Free/Leak', v: Math.max(0, elapsed24 - busy * k24) },
         { k: 'left', lbl: 'Left', v: Math.max(0, dayEnd - end24) }
       ];
-      // whole-number % that always add up to exactly 100 (largest remainder)
       const tot24 = parts24.reduce((a, x) => a + x.v, 0) || 1440;
       const raw = parts24.map(x => 100 * x.v / tot24);
       const fl = raw.map(Math.floor);
       let rem = 100 - fl.reduce((a, b) => a + b, 0);
       raw.map((r, i) => ({ i, f: r - fl[i] })).sort((a, b) => b.f - a.f).forEach(x => { if (rem > 0) { fl[x.i]++; rem--; } });
       parts24.forEach((x, i) => { x.pct = fl[i]; });
-      return { ta, now, wake, wakeLogged: typeof ta.wakeMin === 'number', cap, end, isToday, study, office, commute, free, left, windowMin, elapsed, pingCount, p, parts24, tot24, sleepLogged };
+      Object.assign(P, { parts24, tot24, sleep24, sleepStart: wake - sleep24, end24, dayEnd });
+      return P;
     }
 
-    function renderTimeAudit_() {
-      const card = document.getElementById('timeAuditCard');
-      const P = timeAuditParts_();
-      if (!card) return;
-      card.classList.toggle('hidden', !P);
-      if (!P) return;
-      const ta = P.ta;
-      lifeSetTxt_('taWindowBadge', `${P.wakeLogged ? '' : 'Plan '}${fmtClockTime(P.wake)} → ${fmtClockTime(P.cap)}`);
-      // v12.8.15: 24h stacked bar, in order: Sleep | Study | Commute | Office | Free/Leak | Left (legend % adds up to 100)
-      const bar = document.getElementById('taBar');
-      if (bar) {
-        bar.innerHTML = P.parts24.filter(x => x.v > 0).map(x => `<span class="ta-seg ta-${x.k}" style="width:${(100 * x.v / P.tot24).toFixed(2)}%"></span>`).join('');
-      }
-      const leg = document.getElementById('taLegend');
-      if (leg) {
-        // v12.8.16: 6 glanceable boxes (time only, big); the % split stays in the ⓘ sheet
-        leg.innerHTML = P.parts24.map(x => `<div class="ta-box glass-sub rounded-xl"><div class="ta-box-val font-broadcast tabular-nums">${fmtLifeMins(x.v)}</div><div class="ta-box-lbl"><span class="ta-dot ta-${x.k}"></span>${escapeHtml_(x.lbl)}</div></div>`).join('');
-      }
-      // Morning conversion: logged AFM vs the Wake -> Home Leave window
-      const hd = lifeHm_(P.p.homeDep);
-      const mVal = document.getElementById('taMornVal'), mSub = document.getElementById('taMornSub');
-      if (hd !== null && P.wakeLogged && hd > P.wake) {
-        const win = hd - P.wake;
-        const conv = Math.min(P.study, win);
-        const pct = Math.round(100 * conv / win);
-        if (mVal) { mVal.textContent = `${pct}%`; mVal.className = `font-broadcast text-sm font-semibold tabular-nums mt-0.5 whitespace-nowrap ${pct >= 60 ? 'text-emerald-800' : (pct >= 30 ? 'text-amber-800' : 'text-rose-700')}`; }
-        if (mSub) mSub.textContent = `${fmtLifeMins(conv)} / ${fmtLifeMins(win)}`;
-      } else {
-        if (mVal) { mVal.textContent = '—'; mVal.className = 'font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5 whitespace-nowrap'; }
-        if (mSub) mSub.textContent = !P.wakeLogged ? 'No wake log' : 'No home exit';
-      }
-      // Tonight's runway: clock time left before the cap vs today's remaining target
-      const ha = lifeHm_(P.p.homeArr);
-      const settle = (typeof ta.settleMin === 'number') ? ta.settleMin : 45; // v12.8.11: bath + dinner after reaching home
-      const runStart = P.isToday ? Math.max(P.end, ha !== null ? ha + settle : P.end) : P.cap;
-      const runway = Math.max(0, P.cap - runStart);
-      const need = Math.max(0, ta.leftMin || 0);
-      const diff = runway - need;
-      const rVal = document.getElementById('taRunVal'), rSub = document.getElementById('taRunSub');
-      if (rVal) {
-        rVal.textContent = ta.isPlannedOff ? 'Day off' : (diff >= 0 ? `Fits ${lifeSigned_(diff)}` : `Short ${lifeSigned_(diff)}`);
-        rVal.className = `font-broadcast text-sm font-semibold tabular-nums mt-0.5 whitespace-nowrap ${ta.isPlannedOff ? 'text-[#0b1526]' : (diff >= 0 ? 'text-emerald-800' : 'text-rose-700')}`;
-      }
-      // v12.8.15: always two clean lines (no mid-phrase wrap at 375px)
-      if (rSub) rSub.innerHTML = need > 0 ? `${fmtLifeMins(runway)} left<br>need ${fmtLifeMins(need)}` : `Target done<br>${fmtLifeMins(runway)} left`;
-      // Commute / Office / Library tax
-      const tVal = document.getElementById('taTaxVal'), tSub = document.getElementById('taTaxSub');
-      if (tVal) tVal.textContent = ta.travelMin != null ? fmtLifeMins(ta.travelMin) : '—';
-      if (tSub) {
-        const bits = [];
-        if (P.office) bits.push(`Office ${fmtLifeMins(P.office)}`);
-        if (ta.libMin != null) bits.push(ta.libPlanMin ? `Lib ${Math.round(100 * ta.libMin / ta.libPlanMin)}%` : `Lib ${fmtLifeMins(ta.libMin)}`);
-        let html = escapeHtml_(bits.length ? bits.join(' · ') : (P.pingCount ? 'No office pings' : 'No pings'));
-        if (ta.lateByMin > 0) html += `<br><span class="ta-late">Late &gt;${escapeHtml_(fmtClockTime(ta.lateExitMin))} +${fmtLifeMins(ta.lateByMin)}</span>`;
-        tSub.innerHTML = html;
-      }
-      const hint = document.getElementById('taTapHint');
-      const T0 = timeAuditTimeline_(P);
-      const nowLbl = T0.status ? `${TA_STATUS_[T0.status.kind]} now · ` : '';
-      if (hint) hint.textContent = nowLbl + (P.pingCount ? `${P.pingCount} ping${P.pingCount === 1 ? '' : 's'} · tap for the timeline` : 'No pings yet · tap for the timeline');
-    }
-
-    // v12.8.16: clock-by-clock day timeline + live "where am I" status (display only: never feeds DLS, Form or study maths).
-    // The sheet stores daily study totals, not times, so study is placed as an estimate:
-    // library block first, then morning prep, then the evening at home. Free/Leak = block time not covered by that study.
-    const TA_STALE_TRANSIT_MIN_ = 180;
     function timeAuditTimeline_(P) {
+      const ta = P.ta || {};
       const p = P.p || {};
+      const U = ta.usual || {};
       const hd = lifeHm_(p.homeDep), la = lifeHm_(p.libArr), ld = lifeHm_(p.libDep);
       const oa = lifeHm_(p.offArr), od = lifeHm_(p.offDep), ha = lifeHm_(p.homeArr);
-      const tl = lifeHm_(P.ta && P.ta.trainLeave);
+      const tl = lifeHm_(ta.trainLeave);
+      const settleAllow = (typeof ta.settleMin === 'number') ? ta.settleMin : 45;
       const live = P.isToday;
       const nowM = live ? Math.max(P.now, P.wake) : P.cap;
+      const isWd = !!ta.isWeekday;
       const blocks = [];
-      const add = (kind, start, end, open) => {
+      const add = (kind, start, end, open, to) => {
         if (start === null || end === null || end < start || (end === start && !open)) return;
-        blocks.push({ kind, start, end, open: !!open, dur: end - start });
+        blocks.push({ kind, start, end, open: !!open, dur: end - start, to: to || '' });
       };
-      // ordered stops after leaving home; each leg ends at the next ping that exists
       const stops = [];
       if (la !== null) stops.push({ kind: 'lib', a: la, d: ld });
       if (oa !== null) stops.push({ kind: 'off', a: oa, d: od });
-      const wakeStart = P.wake;
       if (hd === null) {
-        add('home_am', wakeStart, Math.min(Math.max(nowM, wakeStart), P.cap), live);
+        add('home_am', P.wake, Math.min(Math.max(nowM, P.wake), P.cap), live);
       } else {
-        add('home_am', wakeStart, hd, false);
-        let from = hd;
-        let openLeg = false;
+        add('home_am', P.wake, hd, false);
+        let from = hd, openLeg = false;
         for (let i = 0; i < stops.length; i++) {
           const s = stops[i];
-          add('transit', from, s.a, false);
-          if (s.d !== null) { add(s.kind, s.a, s.d, false); from = s.d; }
-          else {
-            const nextA = i + 1 < stops.length ? stops[i + 1].a : (ha !== null ? ha : null);
-            if (nextA !== null) { add(s.kind, s.a, nextA, false); from = nextA; if (i + 1 < stops.length) { continue; } }
-            else { add(s.kind, s.a, live ? nowM : s.a, live); from = null; openLeg = true; break; }
-          }
+          add('transit', from, s.a, false, s.kind);
+          if (s.d !== null) { add(s.kind, s.a, s.d, false); from = s.d; continue; }
+          const nextA = i + 1 < stops.length ? stops[i + 1].a : ha;
+          if (nextA !== null) { add(s.kind, s.a, nextA, false); from = nextA; if (i + 1 < stops.length) continue; }
+          else { add(s.kind, s.a, live ? nowM : s.a, live); from = null; openLeg = true; break; }
         }
         if (!openLeg && from !== null) {
-          if (ha !== null) { add('transit', from, ha, false); add('home_pm', ha, live ? Math.max(ha, Math.min(nowM, P.cap)) : P.cap, live); }
-          else if (live) add('transit', from, Math.max(from, nowM), true);
+          if (ha !== null) { add('transit', from, ha, false, 'home'); add('home_pm', ha, live ? Math.max(ha, Math.min(nowM, P.cap)) : P.cap, live); }
+          else if (live) {
+            const lastKind = stops.length ? stops[stops.length - 1].kind : '';
+            const to = lastKind === 'off' ? 'home' : (lastKind === 'lib' && isWd ? 'off' : '');
+            add('transit', from, Math.max(from, nowM), true, to);
+          }
         }
       }
-      // place logged study (estimate): library -> morning -> evening
+      // study placement (estimate): library -> morning -> evening, leaving room for prep / settle; overflow fills the rest
+      const roomOf = b => b.kind === 'lib' ? b.dur : (b.kind === 'home_am' ? Math.max(0, b.dur - TA_PREP_MIN_) : (b.kind === 'home_pm' ? Math.max(0, b.dur - settleAllow) : 0));
       let left = Math.max(0, P.study || 0);
-      const order = ['lib', 'home_am', 'home_pm'];
-      blocks.forEach(b => { b.study = 0; });
-      order.forEach(k => blocks.filter(b => b.kind === k).forEach(b => { const u = Math.min(left, b.dur); b.study = u; left -= u; }));
-      blocks.forEach(b => { b.leak = (b.kind === 'lib' || b.kind === 'home_am' || b.kind === 'home_pm') ? Math.max(0, b.dur - b.study) : 0; });
-      // live status from the latest ping of today
+      blocks.forEach(b => { b.study = 0; b.prep = 0; b.leak = 0; });
+      ['lib', 'home_am', 'home_pm'].forEach(k => blocks.filter(b => b.kind === k).forEach(b => { const u = Math.min(left, roomOf(b)); b.study += u; left -= u; }));
+      ['home_am', 'home_pm'].forEach(k => blocks.filter(b => b.kind === k).forEach(b => { const u = Math.min(left, b.dur - b.study); b.study += u; left -= u; }));
+      blocks.forEach(b => {
+        if (b.kind === 'home_am') b.prep = Math.min(TA_PREP_MIN_, b.dur - b.study);
+        if (b.kind === 'home_pm') b.prep = Math.min(settleAllow, b.dur - b.study);
+        if (b.kind === 'lib' || b.kind === 'home_am' || b.kind === 'home_pm') b.leak = Math.max(0, b.dur - b.study - b.prep);
+        b.stale = b.open && b.kind === 'transit' && b.dur > TA_STALE_TRANSIT_MIN_;
+      });
+      // live status from the latest ping at or before now
       let status = null;
-      if (live) {
+      if (live && nowM < P.cap + 1) {
         const pings = [['homeDep', hd], ['libArr', la], ['libDep', ld], ['offArr', oa], ['offDep', od], ['homeArr', ha]]
           .filter(x => x[1] !== null && x[1] <= nowM).sort((a, b) => a[1] - b[1]);
         const last = pings.length ? pings[pings.length - 1] : null;
         const map = { homeDep: 'transit', libArr: 'lib', libDep: 'transit', offArr: 'off', offDep: 'transit', homeArr: 'home' };
         let k = last ? map[last[0]] : 'home';
-        let since = last ? last[1] : null;
+        const since = last ? last[1] : null;
         if (k === 'transit' && since !== null && nowM - since > TA_STALE_TRANSIT_MIN_) k = 'away';
         status = { kind: k, since };
       }
-      return { blocks, status, trainLeave: tl };
+      // study windows still ahead (office break and train are not study time)
+      const wins = [];
+      if (live && !ta.isPlannedOff && nowM < P.cap) {
+        const ps = (typeof ta.libPlanStartMin === 'number') ? ta.libPlanStartMin : null;
+        const pe = tl !== null ? tl : ((typeof ta.libPlanEndMin === 'number') ? ta.libPlanEndMin : null);
+        if (isWd) {
+          if (la !== null && ld === null && oa === null && pe !== null && pe > nowM) wins.push({ kind: 'lib', lbl: 'Library', start: nowM, end: Math.min(pe, P.cap) });
+          else if (la === null && oa === null && ps !== null && pe !== null && pe > nowM && (hd === null || hd < pe - 30)) wins.push({ kind: 'lib_plan', lbl: 'Library (plan)', start: Math.max(nowM, ps), end: Math.min(pe, P.cap) });
+          const homeAt = ha !== null ? ha : (U.homeArr && U.homeArr.n >= 2 ? U.homeArr.min : ta.normalHomeMin);
+          if (typeof homeAt === 'number') {
+            const st = Math.max(nowM, homeAt + settleAllow);
+            if (st < P.cap) wins.push({ kind: 'tonight', lbl: 'Tonight', start: st, end: P.cap, projected: ha === null, homeAt });
+          }
+        } else {
+          const st = Math.max(nowM, ha !== null ? ha + settleAllow : nowM);
+          if (st < P.cap) wins.push({ kind: 'rest', lbl: 'Rest of today', start: st, end: P.cap });
+        }
+        wins.forEach(w => { w.dur = Math.max(0, w.end - w.start); });
+      }
+      // upcoming usual stops (weekdays, n >= 2 earlier pinged days)
+      const ghosts = [];
+      if (live && isWd && !ta.isPlannedOff) {
+        const g = (k, lbl) => { const u = U[k]; if (u && u.n >= 2 && u.min > nowM) ghosts.push({ lbl, at: u.min, n: u.n }); };
+        if (oa === null) g('offArr', 'Cipla');
+        if (ha === null) g('homeArr', 'Home');
+      }
+      return { blocks, status, trainLeave: tl, wins: wins.filter(w => w.dur > 0), ghosts };
     }
-    const TA_KIND_ = {
-      home_am: { ico: '🏠', lbl: 'Morning prep' }, transit: { ico: '🚆', lbl: 'Transit' }, lib: { ico: '📚', lbl: 'Library' },
-      off: { ico: '🏢', lbl: 'Cipla' }, home_pm: { ico: '🏠', lbl: 'Home' }
-    };
-    const TA_STATUS_ = { home: '🏠 Home', lib: '📚 Library', off: '🏢 Cipla', transit: '🚆 Transit', away: 'Away / Out' };
+    const TA_STATUS_TXT_ = { home: 'At home', lib: 'At library', off: 'At Cipla', transit: 'On the way', away: 'Away / Out' };
+
+    function renderTimeAudit_() {
+      const card = document.getElementById('timeAuditCard');
+      const tlCard = document.getElementById('taTimelineCard');
+      const spCard = document.getElementById('taSplitCard');
+      const P = timeAuditParts_();
+      [card, tlCard, spCard].forEach(c => { if (c) c.classList.toggle('hidden', !P); });
+      if (!card || !P) return;
+      const ta = P.ta, T = P.T;
+      // ---- Card 1: Today (what is left of the full plan, and the study windows still ahead) ----
+      const st = T.status;
+      const meta = document.getElementById('taStatus');
+      if (meta) meta.innerHTML = st
+        ? `<span class="ta-pulse ta-st-${st.kind}"></span>${escapeHtml_(TA_STATUS_TXT_[st.kind])}${st.since !== null ? ` · since ${escapeHtml_(lifeShortClock_(st.since))}` : ''}`
+        : escapeHtml_(fmtIsoHuman(ta.date));
+      const plan = Math.max(0, ta.planMin || 0);
+      const done = P.study;
+      const left = Math.max(0, plan - done);
+      const winTot = T.wins.reduce((a, w) => a + w.dur, 0);
+      const live = P.isToday && P.now < P.cap;
+      let verdict = '', tone = 'good';
+      if (ta.isPlannedOff || plan <= 0) { verdict = 'Day off'; tone = 'mute'; }
+      else if (left <= 0) verdict = 'Plan done';
+      else if (!live) { verdict = `Short ${fmtLifeMins(left)}`; tone = 'bad'; }
+      else if (winTot >= left) verdict = `Fits +${fmtLifeMins(winTot - left)}`;
+      else { verdict = `Short ${fmtLifeMins(left - winTot)}`; tone = 'bad'; }
+      lifeSetTxt_('taLeftVal', ta.isPlannedOff || plan <= 0 ? fmtLifeMins(done) : fmtLifeMins(left));
+      lifeSetTxt_('taLeftUnit', ta.isPlannedOff || plan <= 0 ? 'studied' : (left > 0 ? 'to go' : 'over plan'));
+      const vEl = document.getElementById('taVerdict');
+      if (vEl) { vEl.textContent = verdict; vEl.className = `ta-verdict ta-tone-${tone}`; }
+      const sub = document.getElementById('taLeftSub');
+      if (sub) sub.innerHTML = plan > 0 ? `<b>${escapeHtml_(fmtLifeMins(done))}</b> of ${escapeHtml_(fmtLifeMins(plan))} plan` : 'No plan today';
+      const prog = document.getElementById('taProg');
+      const pl = document.getElementById('taProgLbl');
+      if (prog && plan > 0) {
+        const d = Math.min(done, plan), w = live ? Math.min(winTot, plan - d) : 0, g = Math.max(0, plan - d - w);
+        const pc = x => (100 * x / plan).toFixed(2);
+        prog.innerHTML = `<span class="ta-p-done" style="width:${pc(d)}%"></span>${w > 0 ? `<span class="ta-p-win" style="width:${pc(w)}%"></span>` : ''}${g > 0 ? `<span class="ta-p-gap" style="width:${pc(g)}%"></span>` : ''}`;
+        if (pl) pl.innerHTML = `<span><b>Done</b> ${escapeHtml_(fmtLifeMins(d))}</span>${live ? `<span>Windows ${escapeHtml_(fmtLifeMins(winTot))}</span>` : ''}<span class="${g > 0 ? 'ta-tone-bad' : 'ta-tone-good'}">${g > 0 ? 'Gap ' + escapeHtml_(fmtLifeMins(g)) : (left > 0 ? 'Spare +' + escapeHtml_(fmtLifeMins(winTot - left)) : 'Done')}</span>`;
+      } else if (prog) { prog.innerHTML = ''; if (pl) pl.innerHTML = ''; }
+      const wl = document.getElementById('taWins');
+      if (wl) {
+        if (!live || ta.isPlannedOff || plan <= 0) wl.innerHTML = live ? '' : `<div class="ta-hint">Books closed at ${escapeHtml_(taClock_(P.cap))}.</div>`;
+        else if (!T.wins.length) wl.innerHTML = '<div class="ta-hint">No study window left before books close.</div>';
+        else {
+          const rows = T.wins.map(w => `<div class="ta-win"><span class="ta-win-k">${escapeHtml_(w.lbl)}</span><span class="ta-win-t">${escapeHtml_(taRange_(w.start, w.end))}</span><span class="ta-win-v">${escapeHtml_(fmtLifeMins(w.dur))}</span></div>`).join('');
+          const ton = T.wins.find(w => w.kind === 'tonight' || w.kind === 'rest');
+          let hint = '';
+          if (left > 0 && ton) {
+            const startBy = P.cap - Math.max(0, left - T.wins.filter(w => w !== ton).reduce((a, w) => a + w.dur, 0));
+            if (startBy > P.now) hint = `<div class="ta-hint">To fit the rest tonight, start by <b>${escapeHtml_(taClock_(startBy))}</b>${ton.projected ? ` · home ~${escapeHtml_(lifeShortClock_(ton.homeAt))}` : ''}</div>`;
+          }
+          wl.innerHTML = `<div class="ta-hr"></div>${rows}${hint}`;
+        }
+      }
+      // ---- Card 2: Timeline (always visible) ----
+      renderTaTimeline_(P);
+      // ---- Card 3: Where today went (24h, time + %) ----
+      const bar = document.getElementById('taBar');
+      if (bar) {
+        const nowPct = P.isToday ? Math.max(0, Math.min(100, 100 * (P.sleep24 + Math.max(0, P.end24 - P.wake)) / P.tot24)) : null;
+        bar.innerHTML = P.parts24.filter(x => x.v > 0 && x.k !== 'left').map(x => `<span class="ta-seg ta-${x.k}" style="width:${(100 * x.v / P.tot24).toFixed(2)}%"></span>`).join('')
+          + (nowPct !== null && nowPct < 100 ? `<span class="ta-now" style="left:${nowPct.toFixed(2)}%"></span>` : '');
+      }
+      const ticks = document.getElementById('taTicks');
+      if (ticks) {
+        const at = m => Math.max(0, Math.min(100, 100 * (m - P.sleepStart) / 1440));
+        const marks = [{ p: at(P.wake), t: `Woke ${taClock_(P.wake)}` }, { p: at(P.cap), t: `Books close ${taClock_(P.cap)}` }];
+        if (P.isToday && P.end24 < P.dayEnd) marks.push({ p: at(P.end24), t: `now ${taClock_(P.now)}`, now: true });
+        // text starts at the mark on the left side, ends at it on the right side, centres in the middle (never leaves the card)
+        const tx = q => q < 30 ? '0' : (q > 70 ? '-100%' : '-50%');
+        ticks.innerHTML = marks.map(m => `<span class="ta-tick${m.now ? ' is-now' : ''}" style="left:${m.p.toFixed(2)}%;transform:translateX(${tx(m.p)})">${escapeHtml_(m.t)}</span>`).join('');
+        const nowEl = ticks.querySelector('.is-now');
+        if (nowEl) {
+          const r = nowEl.getBoundingClientRect();
+          const hit = [...ticks.querySelectorAll('.ta-tick:not(.is-now)')].some(o => { const q = o.getBoundingClientRect(); return r.left < q.right + 6 && q.left < r.right + 6; });
+          if (hit) nowEl.remove();
+        }
+      }
+      const leg = document.getElementById('taLegend');
+      if (leg) {
+        leg.innerHTML = P.parts24.filter(x => x.v > 0.5 || x.k === 'study' || x.k === 'free' || x.k === 'left')
+          .map(x => `<div class="ta-row${x.k === 'free' ? ' is-leak' : ''}"><span class="ta-dot ta-${x.k}"></span><span class="ta-row-n">${escapeHtml_(x.lbl)}</span><span class="ta-row-v">${escapeHtml_(fmtLifeMins(x.v))}</span><span class="ta-row-p">${x.pct}%</span></div>`).join('');
+      }
+    }
+
+    function renderTaTimeline_(P) {
+      const list = document.getElementById('taTimeline');
+      if (!list) return;
+      const ta = P.ta, T = P.T;
+      lifeSetTxt_('taPingCount', `${P.pingCount} of 6 pings`);
+      const name = b => {
+        if (b.stale) return 'Away / Out';
+        if (b.kind === 'home_am' || b.kind === 'home_pm') return 'Home';
+        if (b.kind === 'lib') return 'Library';
+        if (b.kind === 'off') return 'Cipla';
+        return b.to === 'lib' ? 'To library' : (b.to === 'off' ? 'To Cipla' : (b.to === 'home' ? 'To home' : 'On the way'));
+      };
+      const facts = b => {
+        const f = [];
+        if (b.study > 0) f.push(`<span class="ta-ok">Study ${escapeHtml_(fmtLifeMins(b.study))}</span>`);
+        if (b.prep > 0) f.push(`${b.kind === 'home_pm' ? 'Settle' : 'Prep'} ${escapeHtml_(fmtLifeMins(b.prep))}`);
+        if (b.leak > 0) f.push(`<span class="ta-lk">Leak ${escapeHtml_(fmtLifeMins(b.leak))}</span>`);
+        if (b.kind === 'lib' && typeof ta.libDeltaMin === 'number') f.push(ta.libDeltaMin === 0 ? 'on time' : (ta.libDeltaMin < 0 ? `${Math.abs(ta.libDeltaMin)}m early` : `<span class="ta-lk">${ta.libDeltaMin}m late</span>`));
+        if (b.kind === 'lib' && T.trainLeave !== null) f.push(`train ${escapeHtml_(lifeShortClock_(T.trainLeave))}`);
+        if (b.kind === 'off' && ta.lateByMin > 0 && !b.open) f.push(`<span class="ta-lk">late +${escapeHtml_(fmtLifeMins(ta.lateByMin))}</span>`);
+        if (b.stale) f.push('no ping for 3h+');
+        else if (b.open) f.push(b.kind === 'transit' ? 'live' : 'here now');
+        return f.map(x => `<span class="ta-f">${x}</span>`).join('<span class="ta-sep"> · </span>');
+      };
+      const items = [];
+      T.blocks.forEach(b => items.push({ at: b.start, html: `<li class="ta-it ta-k-${b.kind}${b.open && !b.stale ? ' is-live' : ''}${b.stale ? ' is-stale' : ''}"><span class="ta-tm">${escapeHtml_(taClock_(b.start))}</span><span class="ta-rail"><span class="ta-nd"></span></span><span class="ta-body"><span class="ta-nm"><span>${escapeHtml_(name(b))}</span><span class="ta-du">${escapeHtml_(fmtLifeMins(b.dur))}${b.open ? ' so far' : ''}</span></span>${facts(b) ? `<span class="ta-ds">${facts(b)}</span>` : ''}</span></li>` }));
+      T.ghosts.forEach(g => items.push({ at: g.at, html: `<li class="ta-it is-ghost"><span class="ta-tm">~${escapeHtml_(taClock_(g.at))}</span><span class="ta-rail"><span class="ta-nd"></span></span><span class="ta-body"><span class="ta-nm"><span>${escapeHtml_(g.lbl)}</span><span class="ta-du">usual</span></span></span></li>` }));
+      T.wins.filter(w => w.kind !== 'lib').forEach(w => items.push({ at: w.start + 0.5, html: `<li class="ta-it is-win"><span class="ta-tm">${escapeHtml_(taClock_(w.start))}</span><span class="ta-rail"><span class="ta-nd"></span></span><span class="ta-body"><span class="ta-nm"><span>${w.kind === 'lib_plan' ? 'Library (plan)' : 'Study window'}</span><span class="ta-du">${escapeHtml_(fmtLifeMins(w.dur))}</span></span><span class="ta-ds">until ${escapeHtml_(taClock_(w.end))}${w.kind === 'tonight' || w.kind === 'rest' ? ' (books close)' : ''}</span></span></li>` }));
+      items.sort((a, b) => a.at - b.at);
+      list.innerHTML = items.map(x => x.html).join('');
+    }
 
     function openTimeAuditSheet() {
       const P = timeAuditParts_();
       if (!P) return;
       const ta = P.ta;
-      const names = { homeDep: 'Home leave', libArr: 'Library arrive', libDep: 'Library leave', offArr: 'Office arrive', offDep: 'Office leave', homeArr: 'Home arrive' };
-      const keys = Object.keys(names);
-      const have = keys.filter(k => P.p[k]).sort((a, b) => lifeHm_(P.p[a]) - lifeHm_(P.p[b]));
-      const miss = keys.filter(k => !P.p[k]);
-      let libNote = '';
-      if (P.p.libArr) {
-        libNote = ta.libDeltaMin == null ? 'no plan in Settings' : (ta.libDeltaMin <= 0 ? (ta.libDeltaMin === 0 ? 'on time' : `${Math.abs(ta.libDeltaMin)}m early`) : `+${ta.libDeltaMin}m late`);
-      }
-      const row = (k, ok) => {
-        const t = ok ? fmtClockTime(lifeHm_(P.p[k])) : 'not pinged';
-        const extra = (k === 'libArr' && libNote) ? ` <span class="ta-tl-note">${escapeHtml_(libNote)}</span>` : ((k === 'offDep' && ta.lateByMin > 0) ? ` <span class="ta-late">late +${fmtLifeMins(ta.lateByMin)}</span>` : '');
-        return `<li class="ta-tl-row${ok ? '' : ' is-miss'}"><span class="ta-tl-dot"></span><span class="ta-tl-name">${names[k]}</span><span class="ta-tl-time">${escapeHtml_(t)}${extra}</span></li>`;
-      };
-      // v12.8.16: chronological blocks first (with per-block Free/Leak), then any pings still missing
-      const T = timeAuditTimeline_(P);
-      const rng = (b) => `${lifeShortClock_(b.start)}–${b.open ? 'now' : lifeShortClock_(b.end)}`;
-      const blockRow = (b) => {
-        const stale = b.open && b.kind === 'transit' && b.dur > TA_STALE_TRANSIT_MIN_;
-        const k = stale ? { ico: '❔', lbl: 'Away / Out' } : TA_KIND_[b.kind];
-        const bits = [];
-        if (b.study > 0) bits.push(`Study ${fmtLifeMins(b.study)}`);
-        if (b.leak > 0) bits.push(`Free/Leak ${fmtLifeMins(b.leak)}`);
-        if ((b.study > 0 || b.leak > 0) && b.kind !== 'transit' && b.kind !== 'off') bits[bits.length - 1] += ' est.';
-        if (b.kind === 'lib' && T.trainLeave !== null) bits.push(`🚆 Leave ${lifeShortClock_(T.trainLeave)}`);
-        if (b.kind === 'off' && ta.lateByMin > 0 && !b.open) bits.push(`late +${fmtLifeMins(ta.lateByMin)}`);
-        if (b.open) bits.push(stale ? 'no ping for 3h+' : (b.kind === 'transit' ? 'on the way' : 'here now'));
-        const sub = bits.length ? `<span class="ta-tl-sub">${escapeHtml_(bits.join(' · '))}</span>` : '';
-        return `<li class="ta-tl-row${b.open ? ' is-live' : ''}"><span class="ta-tl-dot"></span><span class="ta-tl-name">${k.ico} ${k.lbl}</span><span class="ta-tl-time">${escapeHtml_(rng(b))} · ${fmtLifeMins(b.dur)}</span>${sub}</li>`;
-      };
-      const statusHtml = T.status ? `<div class="ta-status">Now: <b>${escapeHtml_(TA_STATUS_[T.status.kind])}</b>${T.status.since !== null ? ` · since ${escapeHtml_(lifeShortClock_(T.status.since))}` : ''}</div>` : '';
-      const missHtml = miss.length ? `<div class="ta-tl-misshdr">Not pinged yet</div>${miss.map(k => row(k, false)).join('')}` : '';
-      const html = `${statusHtml}<ul class="ta-timeline">${T.blocks.map(blockRow).join('')}${missHtml}</ul>`;
       openTipModal_({
         title: `Today's Time Audit · ${fmtIsoHuman(ta.date)}`,
-        html: html,
         bullets: [
-          `24h bar\nLast night's ${P.sleepLogged ? 'sleep' : 'sleep (no log, plan used)'} + today so far + what is left = 24h, from sleep onset. ${P.parts24.map(x => x.lbl + ' ' + x.pct + '%').join(' · ')}.`,
-          `Waking day\n${P.wakeLogged ? 'Your wake' : 'Planned wake'} ${fmtClockTime(P.wake)} to the ${fmtClockTime(P.cap)} books-closed cap = ${fmtLifeMins(P.windowMin)}.`,
-          `Split so far\nStudy ${fmtLifeMins(P.study)} (logged lectures + revision) · Commute ${fmtLifeMins(P.commute)} · Office ${fmtLifeMins(P.office)} · Free/Leak ${fmtLifeMins(P.free)} (time not covered by the other three).`,
-          'Timeline\nBlocks follow your location pings in clock order. The sheet stores daily study totals, not times, so study is placed as an estimate (library first, then morning, then evening) and Free/Leak is the rest of each block. A transit leg with no next ping shows as live, then as Away / Out after 3h. Display only: it never changes Form or targets.',
-          'Morning\nLogged AFM as a share of the Wake → Home leave window. The sheet stores daily totals, not times, so this assumes the study happened before you left.',
-          `Runway\nClock time left before ${fmtClockTime(P.cap)} (from now, or from Home arrive + ${(typeof ta.settleMin === 'number') ? ta.settleMin : 45}m settle for bath + dinner, if later) minus what is left of today's target.${ta.fairMode === 'late_office' ? ' Today uses the office-adjusted (DLS) target: late Cipla exit lowers it, never below the 3h 45m morning floor.' : (ta.fairMode === 'early_office' ? ' Today uses the office-adjusted (DLS) target: early Cipla exit adds the extra evening runway (up to 3h).' : (ta.fairMode === 'guardrail_cap' ? ` Today uses the adjusted (DLS) target: tonight's guardrail cap ${fmtClockTime(P.cap)} shortens the evening runway (never below the 3h 45m morning floor).` : ''))}`,
-          `Late exit\nOffice leave after ${fmtClockTime(ta.lateExitMin)} shows the amber Late pill (Life Data Settings late_exit_time, 6:00 PM if blank).`
+          `To go\nWhat is left of today's full plan (${fmtLifeMins(ta.planMin || 0)}), not the office-adjusted Fair Target. Study = logged lectures + revision.`,
+          'Windows\nStudy time still ahead before books close: the library block (Settings plan, or today\'s Train Ping leave time) and tonight after you reach home + 45m settle. Office break and train do not count. Before you reach home, tonight uses your usual weekday home time (median of earlier pinged weekdays), or 8:00 PM until 2 days exist.',
+          'Timeline\nYour location pings in clock order, with the live leg and usual upcoming stops. The sheet stores daily study totals, not times, so study is placed by estimate (library first, then morning, then evening).',
+          `Prep & settle\nThe first ${TA_PREP_MIN_}m at home in the morning (getting ready) and the first ${(typeof ta.settleMin === 'number') ? ta.settleMin : 45}m after reaching home (bath + dinner) are not counted as leak. Free/Leak = the rest of the time not covered by study, office, commute or prep.`,
+          `24h split\nLast night's ${P.sleepLogged ? 'sleep' : 'sleep (no log, plan used)'} + today so far + what is left = 24h, from bedtime. ${P.parts24.map(x => x.lbl + ' ' + x.pct + '%').join(' · ')}.`,
+          'Live status\nFrom your latest ping today. A leg with no next ping for 3h shows as Away / Out. Display only: it never changes Form or targets.'
         ],
-        act: (ta.leftMin || 0) > 0 ? `Need ${fmtLifeMins(ta.leftMin)} more today — start the next block before ${fmtClockTime(Math.max(P.wake, P.cap - ta.leftMin))}.` : 'Target done — close the books by ' + fmtClockTime(P.cap) + ' to protect the ' + sleepPlanLbl_('wakeMin') + ' wake-up.'
+        act: Math.max(0, (ta.planMin || 0) - P.study) > 0 ? `${fmtLifeMins(Math.max(0, (ta.planMin || 0) - P.study))} of today's plan still to go.` : 'Plan done for today.'
       });
     }
 

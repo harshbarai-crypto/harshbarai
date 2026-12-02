@@ -707,32 +707,37 @@
       <!-- SUB-TAB 3: GUIDE (PERSONAL PLAYBOOK, LIVE GUARDRAILS & HEALTH RESEARCH) -->
       <!-- SUB-TAB 3: LIFE (v12.8.7 · owner only: Time Audit · Body & Focus · What Moves Your AFM · Last 7 Days) -->
       <div id="card-panel-life" class="hidden space-y-3">
-        <!-- 1. Today's Time Audit (tap = every location ping in order) -->
-        <div id="timeAuditCard" onclick="openTimeAuditSheet()" class="paper-card cursor-pointer p-3.5 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
+        <!-- 1. Today's Time Audit (v12.8.16 overhaul: what is left of the plan + study windows ahead; tap = ⓘ) -->
+        <div id="timeAuditCard" onclick="openTimeAuditSheet()" class="paper-card cursor-pointer ta-card">
+          <div class="ta-hd">
             <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Today's Time Audit&nbsp;<span class="normal-case">ⓘ</span></div>
-            <span id="taWindowBadge" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums whitespace-nowrap">—</span>
+            <span id="taStatus" class="ta-meta">—</span>
+          </div>
+          <div class="ta-hero"><div class="ta-big font-broadcast tabular-nums"><span id="taLeftVal">—</span><small id="taLeftUnit">to go</small></div><div id="taVerdict" class="ta-verdict">—</div></div>
+          <div id="taLeftSub" class="ta-sub">—</div>
+          <div id="taProg" class="ta-prog" role="img" aria-label="Plan progress: done, study windows left, gap"></div>
+          <div id="taProgLbl" class="ta-plab tabular-nums"></div>
+          <div id="taWins"></div>
+        </div>
+
+        <!-- 1b. Timeline (v12.8.16: always visible, clock order, live leg, usual upcoming stops, study windows) -->
+        <div id="taTimelineCard" class="paper-card ta-card">
+          <div class="ta-hd">
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Timeline</div>
+            <span id="taPingCount" class="ta-meta">—</span>
+          </div>
+          <ul id="taTimeline" class="ta-tl"></ul>
+        </div>
+
+        <!-- 1c. Where today went (v12.8.16: 24h split, time + %) -->
+        <div id="taSplitCard" onclick="openTimeAuditSheet()" class="paper-card cursor-pointer ta-card">
+          <div class="ta-hd">
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Where Today Went</div>
+            <span class="ta-meta">of 24h</span>
           </div>
           <div id="taBar" class="ta-bar" role="img" aria-label="24-hour day split"></div>
-          <div id="taLegend" class="ta-legend text-[10px] text-[#475569] tabular-nums"></div>
-          <div class="grid grid-cols-3 gap-2 text-center">
-            <div id="taMornCard" class="glass-sub rounded-xl px-1.5 py-2">
-              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070] whitespace-nowrap">Morning</div>
-              <div id="taMornVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5 whitespace-nowrap">—</div>
-              <div id="taMornSub" class="text-[9px] text-[#556070] tabular-nums whitespace-nowrap">—</div>
-            </div>
-            <div id="taRunCard" class="glass-sub rounded-xl px-1.5 py-2">
-              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070] whitespace-nowrap">Runway</div>
-              <div id="taRunVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5 whitespace-nowrap">—</div>
-              <div id="taRunSub" class="text-[9px] leading-tight text-[#556070] tabular-nums whitespace-nowrap">—</div>
-            </div>
-            <div id="taTaxCard" class="glass-sub rounded-xl px-1.5 py-2">
-              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070] whitespace-nowrap">Commute</div>
-              <div id="taTaxVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5 whitespace-nowrap">—</div>
-              <div id="taTaxSub" class="text-[9px] text-[#556070] tabular-nums whitespace-nowrap">—</div>
-            </div>
-          </div>
-          <div id="taTapHint" class="text-[10px] text-[#556070]">Tap for every location ping in order</div>
+          <div id="taTicks" class="ta-ticks tabular-nums"></div>
+          <div id="taLegend" class="ta-legend tabular-nums"></div>
         </div>
 
         <!-- 2. Body & Focus (v12.8.7: was Daily Signals on Form; Library tile -> HRV & RHR, Screen -> iPhone Total) -->
