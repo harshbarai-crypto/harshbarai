@@ -2842,6 +2842,13 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     .ta-tl-time { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
     .ta-tl-note { font-size: 11px; color: #475569; margin-left: 4px; }
     body.dark-mode .ta-tl-note { color: #cbd5e1; }
+    /* v12.8.16: clock-by-clock blocks + live status */
+    .ta-tl-sub { grid-column: 2 / -1; font-size: 11px; color: #475569; margin-top: -3px; }
+    body.dark-mode .ta-tl-sub { color: #cbd5e1; }
+    .ta-tl-row.is-live .ta-tl-dot { background: #059669; box-shadow: 0 0 0 3px rgba(5,150,105,0.18); }
+    .ta-tl-misshdr { font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #8a94a6; margin-top: 4px; }
+    .ta-status { font-size: 12px; color: #0b1526; margin-bottom: 8px; }
+    body.dark-mode .ta-status { color: #f1f5f9; }
     .tip-html-block { margin: 2px 0 6px; padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.55); border: 1px solid rgba(255, 255, 255, 0.85); }
     body.dark-mode .tip-html-block { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.12); }
     .jetlag-pill { color: #92400e; background: rgba(251, 191, 36, 0.22); }
@@ -8114,7 +8121,15 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       let office = ta.officeMin || 0;
       if (!office && offArr !== null && offDep === null && end > offArr) office = end - offArr; // still at office
       const study = Math.max(0, ta.studyMin || 0);
-      const commute = Math.max(0, ta.travelMin || 0);
+      // v12.8.16: an open leg (left a place, no next ping yet) counts as live commute, not Free/Leak (3h cap -> Away / Out)
+      let liveLeg = 0;
+      if (isToday) {
+        const seq = [['d', lifeHm_(p.homeDep)], ['a', lifeHm_(p.libArr)], ['d', lifeHm_(p.libDep)], ['a', lifeHm_(p.offArr)], ['d', lifeHm_(p.offDep)], ['a', lifeHm_(p.homeArr)]]
+          .filter(x => x[1] !== null && x[1] <= end).sort((x, y) => x[1] - y[1]);
+        const lastP = seq.length ? seq[seq.length - 1] : null;
+        if (lastP && lastP[0] === 'd' && end - lastP[1] <= 180) liveLeg = end - lastP[1];
+      }
+      const commute = Math.max(0, ta.travelMin || 0) + liveLeg;
       const windowMin = Math.max(1, cap - wake);
       const elapsed = Math.max(0, end - wake);
       const free = Math.max(0, elapsed - study - office - commute);
@@ -8204,8 +8219,78 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         tSub.innerHTML = html;
       }
       const hint = document.getElementById('taTapHint');
-      if (hint) hint.textContent = P.pingCount ? `${P.pingCount} location ping${P.pingCount === 1 ? '' : 's'} today · tap for the timeline` : 'No location pings today';
+      const T0 = timeAuditTimeline_(P);
+      const nowLbl = T0.status ? `${TA_STATUS_[T0.status.kind]} now · ` : '';
+      if (hint) hint.textContent = nowLbl + (P.pingCount ? `${P.pingCount} ping${P.pingCount === 1 ? '' : 's'} · tap for the timeline` : 'No pings yet · tap for the timeline');
     }
+
+    // v12.8.16: clock-by-clock day timeline + live "where am I" status (display only: never feeds DLS, Form or study maths).
+    // The sheet stores daily study totals, not times, so study is placed as an estimate:
+    // library block first, then morning prep, then the evening at home. Free/Leak = block time not covered by that study.
+    const TA_STALE_TRANSIT_MIN_ = 180;
+    function timeAuditTimeline_(P) {
+      const p = P.p || {};
+      const hd = lifeHm_(p.homeDep), la = lifeHm_(p.libArr), ld = lifeHm_(p.libDep);
+      const oa = lifeHm_(p.offArr), od = lifeHm_(p.offDep), ha = lifeHm_(p.homeArr);
+      const tl = lifeHm_(P.ta && P.ta.trainLeave);
+      const live = P.isToday;
+      const nowM = live ? Math.max(P.now, P.wake) : P.cap;
+      const blocks = [];
+      const add = (kind, start, end, open) => {
+        if (start === null || end === null || end < start || (end === start && !open)) return;
+        blocks.push({ kind, start, end, open: !!open, dur: end - start });
+      };
+      // ordered stops after leaving home; each leg ends at the next ping that exists
+      const stops = [];
+      if (la !== null) stops.push({ kind: 'lib', a: la, d: ld });
+      if (oa !== null) stops.push({ kind: 'off', a: oa, d: od });
+      const wakeStart = P.wake;
+      if (hd === null) {
+        add('home_am', wakeStart, Math.min(Math.max(nowM, wakeStart), P.cap), live);
+      } else {
+        add('home_am', wakeStart, hd, false);
+        let from = hd;
+        let openLeg = false;
+        for (let i = 0; i < stops.length; i++) {
+          const s = stops[i];
+          add('transit', from, s.a, false);
+          if (s.d !== null) { add(s.kind, s.a, s.d, false); from = s.d; }
+          else {
+            const nextA = i + 1 < stops.length ? stops[i + 1].a : (ha !== null ? ha : null);
+            if (nextA !== null) { add(s.kind, s.a, nextA, false); from = nextA; if (i + 1 < stops.length) { continue; } }
+            else { add(s.kind, s.a, live ? nowM : s.a, live); from = null; openLeg = true; break; }
+          }
+        }
+        if (!openLeg && from !== null) {
+          if (ha !== null) { add('transit', from, ha, false); add('home_pm', ha, live ? Math.max(ha, Math.min(nowM, P.cap)) : P.cap, live); }
+          else if (live) add('transit', from, Math.max(from, nowM), true);
+        }
+      }
+      // place logged study (estimate): library -> morning -> evening
+      let left = Math.max(0, P.study || 0);
+      const order = ['lib', 'home_am', 'home_pm'];
+      blocks.forEach(b => { b.study = 0; });
+      order.forEach(k => blocks.filter(b => b.kind === k).forEach(b => { const u = Math.min(left, b.dur); b.study = u; left -= u; }));
+      blocks.forEach(b => { b.leak = (b.kind === 'lib' || b.kind === 'home_am' || b.kind === 'home_pm') ? Math.max(0, b.dur - b.study) : 0; });
+      // live status from the latest ping of today
+      let status = null;
+      if (live) {
+        const pings = [['homeDep', hd], ['libArr', la], ['libDep', ld], ['offArr', oa], ['offDep', od], ['homeArr', ha]]
+          .filter(x => x[1] !== null && x[1] <= nowM).sort((a, b) => a[1] - b[1]);
+        const last = pings.length ? pings[pings.length - 1] : null;
+        const map = { homeDep: 'transit', libArr: 'lib', libDep: 'transit', offArr: 'off', offDep: 'transit', homeArr: 'home' };
+        let k = last ? map[last[0]] : 'home';
+        let since = last ? last[1] : null;
+        if (k === 'transit' && since !== null && nowM - since > TA_STALE_TRANSIT_MIN_) k = 'away';
+        status = { kind: k, since };
+      }
+      return { blocks, status, trainLeave: tl };
+    }
+    const TA_KIND_ = {
+      home_am: { ico: '🏠', lbl: 'Morning prep' }, transit: { ico: '🚆', lbl: 'Transit' }, lib: { ico: '📚', lbl: 'Library' },
+      off: { ico: '🏢', lbl: 'Cipla' }, home_pm: { ico: '🏠', lbl: 'Home' }
+    };
+    const TA_STATUS_ = { home: '🏠 Home', lib: '📚 Library', off: '🏢 Cipla', transit: '🚆 Transit', away: 'Away / Out' };
 
     function openTimeAuditSheet() {
       const P = timeAuditParts_();
@@ -8224,7 +8309,25 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         const extra = (k === 'libArr' && libNote) ? ` <span class="ta-tl-note">${escapeHtml_(libNote)}</span>` : ((k === 'offDep' && ta.lateByMin > 0) ? ` <span class="ta-late">late +${fmtLifeMins(ta.lateByMin)}</span>` : '');
         return `<li class="ta-tl-row${ok ? '' : ' is-miss'}"><span class="ta-tl-dot"></span><span class="ta-tl-name">${names[k]}</span><span class="ta-tl-time">${escapeHtml_(t)}${extra}</span></li>`;
       };
-      const html = `<ul class="ta-timeline">${have.map(k => row(k, true)).join('')}${miss.map(k => row(k, false)).join('')}</ul>`;
+      // v12.8.16: chronological blocks first (with per-block Free/Leak), then any pings still missing
+      const T = timeAuditTimeline_(P);
+      const rng = (b) => `${lifeShortClock_(b.start)}–${b.open ? 'now' : lifeShortClock_(b.end)}`;
+      const blockRow = (b) => {
+        const stale = b.open && b.kind === 'transit' && b.dur > TA_STALE_TRANSIT_MIN_;
+        const k = stale ? { ico: '❔', lbl: 'Away / Out' } : TA_KIND_[b.kind];
+        const bits = [];
+        if (b.study > 0) bits.push(`Study ${fmtLifeMins(b.study)}`);
+        if (b.leak > 0) bits.push(`Free/Leak ${fmtLifeMins(b.leak)}`);
+        if ((b.study > 0 || b.leak > 0) && b.kind !== 'transit' && b.kind !== 'off') bits[bits.length - 1] += ' est.';
+        if (b.kind === 'lib' && T.trainLeave !== null) bits.push(`🚆 Leave ${lifeShortClock_(T.trainLeave)}`);
+        if (b.kind === 'off' && ta.lateByMin > 0 && !b.open) bits.push(`late +${fmtLifeMins(ta.lateByMin)}`);
+        if (b.open) bits.push(stale ? 'no ping for 3h+' : (b.kind === 'transit' ? 'on the way' : 'here now'));
+        const sub = bits.length ? `<span class="ta-tl-sub">${escapeHtml_(bits.join(' · '))}</span>` : '';
+        return `<li class="ta-tl-row${b.open ? ' is-live' : ''}"><span class="ta-tl-dot"></span><span class="ta-tl-name">${k.ico} ${k.lbl}</span><span class="ta-tl-time">${escapeHtml_(rng(b))} · ${fmtLifeMins(b.dur)}</span>${sub}</li>`;
+      };
+      const statusHtml = T.status ? `<div class="ta-status">Now: <b>${escapeHtml_(TA_STATUS_[T.status.kind])}</b>${T.status.since !== null ? ` · since ${escapeHtml_(lifeShortClock_(T.status.since))}` : ''}</div>` : '';
+      const missHtml = miss.length ? `<div class="ta-tl-misshdr">Not pinged yet</div>${miss.map(k => row(k, false)).join('')}` : '';
+      const html = `${statusHtml}<ul class="ta-timeline">${T.blocks.map(blockRow).join('')}${missHtml}</ul>`;
       openTipModal_({
         title: `Today's Time Audit · ${fmtIsoHuman(ta.date)}`,
         html: html,
@@ -8232,6 +8335,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
           `24h bar\nLast night's ${P.sleepLogged ? 'sleep' : 'sleep (no log, plan used)'} + today so far + what is left = 24h, from sleep onset. ${P.parts24.map(x => x.lbl + ' ' + x.pct + '%').join(' · ')}.`,
           `Waking day\n${P.wakeLogged ? 'Your wake' : 'Planned wake'} ${fmtClockTime(P.wake)} to the ${fmtClockTime(P.cap)} books-closed cap = ${fmtLifeMins(P.windowMin)}.`,
           `Split so far\nStudy ${fmtLifeMins(P.study)} (logged lectures + revision) · Commute ${fmtLifeMins(P.commute)} · Office ${fmtLifeMins(P.office)} · Free/Leak ${fmtLifeMins(P.free)} (time not covered by the other three).`,
+          'Timeline\nBlocks follow your location pings in clock order. The sheet stores daily study totals, not times, so study is placed as an estimate (library first, then morning, then evening) and Free/Leak is the rest of each block. A transit leg with no next ping shows as live, then as Away / Out after 3h. Display only: it never changes Form or targets.',
           'Morning\nLogged AFM as a share of the Wake → Home leave window. The sheet stores daily totals, not times, so this assumes the study happened before you left.',
           `Runway\nClock time left before ${fmtClockTime(P.cap)} (from now, or from Home arrive + ${(typeof ta.settleMin === 'number') ? ta.settleMin : 45}m settle for bath + dinner, if later) minus what is left of today's target.${ta.fairMode === 'late_office' ? ' Today uses the office-adjusted (DLS) target: late Cipla exit lowers it, never below the 3h 45m morning floor.' : (ta.fairMode === 'early_office' ? ' Today uses the office-adjusted (DLS) target: early Cipla exit adds the extra evening runway (up to 3h).' : (ta.fairMode === 'guardrail_cap' ? ` Today uses the adjusted (DLS) target: tonight's guardrail cap ${fmtClockTime(P.cap)} shortens the evening runway (never below the 3h 45m morning floor).` : ''))}`,
           `Late exit\nOffice leave after ${fmtClockTime(ta.lateExitMin)} shows the amber Late pill (Life Data Settings late_exit_time, 6:00 PM if blank).`

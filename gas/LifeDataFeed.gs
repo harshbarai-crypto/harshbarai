@@ -252,6 +252,7 @@ function parseLifeDataFeedRows_(values, todayISO, tz, dailyRawValues) {
     // v12.8.7: rest of the day's pings + raw Health columns (Life tab: Time Audit, levers, last-7 table)
     const rcLibDep = rHdr.indexOf('library_departure_time');
     const rcHomeArr = rHdr.indexOf('home_arrival_time');
+    const rcTrain = rHdr.indexOf('train_ping_leave_time'); // v12.8.16: Train Ping shortcut's computed Leave time (col P)
     const rcPhonePrev = rHdr.indexOf('iphone_app_min_prev_day');
     const rcSteps = rHdr.indexOf('steps');
     const rcRhr = rHdr.indexOf('resting_hr_bpm');
@@ -274,11 +275,12 @@ function parseLifeDataFeedRows_(values, todayISO, tz, dailyRawValues) {
       const offDep = (rcOffDep >= 0 && rr.length > rcOffDep) ? normalizeFeedTimeStr_(rr[rcOffDep], tz) : '';
       const libDep = rTime(rcLibDep, rr);
       const homeArr = rTime(rcHomeArr, rr);
+      const trainLeave = rTime(rcTrain, rr);
       const phonePrev = rNum(rcPhonePrev, rr);
       const rawSteps = rNum(rcSteps, rr);
       const rawRhr = rNum(rcRhr, rr);
       const rawHrv = rNum(rcHrv, rr);
-      if (bedRel !== null || wakeM !== null || rawSleep !== null || homeDep || libArr || offArr || offDep || libDep || homeArr ||
+      if (bedRel !== null || wakeM !== null || rawSleep !== null || homeDep || libArr || offArr || offDep || libDep || homeArr || trainLeave ||
           phonePrev !== null || rawSteps !== null || rawRhr !== null || rawHrv !== null) {
         rawByDate[iso] = {
           bedtimeRelMin: bedRel,
@@ -292,6 +294,7 @@ function parseLifeDataFeedRows_(values, todayISO, tz, dailyRawValues) {
           officeDepartureTime: offDep,
           libraryDepartureTime: libDep,
           homeArrivalTime: homeArr,
+          trainLeaveTime: trainLeave,
           phonePrevMin: phonePrev,
           steps: rawSteps,
           restingHrBpm: rawRhr,
@@ -396,6 +399,7 @@ function parseLifeDataFeedRows_(values, todayISO, tz, dailyRawValues) {
         wakeLabel: wakeLabel,
         libraryDepartureTime: rawInfo ? rawInfo.libraryDepartureTime : '',
         homeArrivalTime: rawInfo ? rawInfo.homeArrivalTime : '',
+        trainLeaveTime: rawInfo ? (rawInfo.trainLeaveTime || '') : '',
         phonePrevMin: rawInfo ? rawInfo.phonePrevMin : null
       };
     }
@@ -425,6 +429,7 @@ function parseLifeDataFeedRows_(values, todayISO, tz, dailyRawValues) {
       wakeLabel: rawInfo.wakeLabel,
       libraryDepartureTime: rawInfo.libraryDepartureTime,
       homeArrivalTime: rawInfo.homeArrivalTime,
+      trainLeaveTime: rawInfo.trainLeaveTime || '',
       phonePrevMin: rawInfo.phonePrevMin
     };
   });
@@ -440,12 +445,13 @@ function parseLifeDataFeedRows_(values, todayISO, tz, dailyRawValues) {
       phonePrevMin: r.phonePrevMin !== undefined ? r.phonePrevMin : null, steps: r.steps,
       restingHrBpm: r.restingHrBpm, hrvSdnnMs: r.hrvSdnnMs,
       homeDep: r.homeDepartureTime || '', libArr: r.libraryArrivalTime || '', libDep: r.libraryDepartureTime || '',
-      offArr: r.officeArrivalTime || '', offDep: r.officeDepartureTime || '', homeArr: r.homeArrivalTime || ''
+      offArr: r.officeArrivalTime || '', offDep: r.officeDepartureTime || '', homeArr: r.homeArrivalTime || '',
+      trainLeave: r.trainLeaveTime || ''
     };
   });
   const recent = parsed.slice(-14).map(function(r) {
     const o = Object.assign({}, r);
-    delete o.libraryDepartureTime; delete o.homeArrivalTime; delete o.phonePrevMin;
+    delete o.libraryDepartureTime; delete o.homeArrivalTime; delete o.phonePrevMin; delete o.trainLeaveTime;
     return o;
   });
   const latestRow = recent[recent.length - 1];
@@ -666,7 +672,7 @@ function readLifeDataFeed_(todayISO, tz, forceFresh) {
     const sheetId = String(PropertiesService.getScriptProperties().getProperty('LIFE_DATA_SPREADSHEET_ID') || '').trim();
     if (!sheetId) return unconfigured;
 
-    const cacheKey = 'wc27_life_data_feed_v7_' + String(todayISO || '');
+    const cacheKey = 'wc27_life_data_feed_v8_' + String(todayISO || '');
     let cache = null;
     try {
       if (typeof CacheService !== 'undefined' && CacheService && CacheService.getScriptCache) {
@@ -694,7 +700,7 @@ function readLifeDataFeed_(todayISO, tz, forceFresh) {
       const rawSheet = lifeSs.getSheetByName('Daily Raw');
       if (rawSheet) {
         const rawLastRow = Math.min(rawSheet.getLastRow(), MAX_FEED_ROWS);
-        const rawLastCol = Math.min(rawSheet.getLastColumn(), 15);
+        const rawLastCol = Math.min(rawSheet.getLastColumn(), 16);
         if (rawLastRow >= 2 && rawLastCol >= 4) {
           dailyRawValues = rawSheet.getRange(1, 1, rawLastRow, rawLastCol).getValues();
         }

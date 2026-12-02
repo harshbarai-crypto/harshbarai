@@ -2807,6 +2807,13 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     .ta-tl-time { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
     .ta-tl-note { font-size: 11px; color: #475569; margin-left: 4px; }
     body.dark-mode .ta-tl-note { color: #cbd5e1; }
+    /* v12.8.16: clock-by-clock blocks + live status */
+    .ta-tl-sub { grid-column: 2 / -1; font-size: 11px; color: #475569; margin-top: -3px; }
+    body.dark-mode .ta-tl-sub { color: #cbd5e1; }
+    .ta-tl-row.is-live .ta-tl-dot { background: #059669; box-shadow: 0 0 0 3px rgba(5,150,105,0.18); }
+    .ta-tl-misshdr { font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #8a94a6; margin-top: 4px; }
+    .ta-status { font-size: 12px; color: #0b1526; margin-bottom: 8px; }
+    body.dark-mode .ta-status { color: #f1f5f9; }
     .tip-html-block { margin: 2px 0 6px; padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.55); border: 1px solid rgba(255, 255, 255, 0.85); }
     body.dark-mode .tip-html-block { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.12); }
     .jetlag-pill { color: #92400e; background: rgba(251, 191, 36, 0.22); }

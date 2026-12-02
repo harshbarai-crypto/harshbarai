@@ -1,5 +1,5 @@
 /**
-- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.8.15)
+- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.8.16)
 - Bound to: AFM Daily Plan (1x) Google Sheet
  */
 
@@ -48,7 +48,7 @@ const PHASE_WEIGHTS = {
 };
 
 const CONFIG = {
-  VERSION: '12.8.15',
+  VERSION: '12.8.16',
   SUBJECT_ID: ACTIVE_SUBJECT.id,
   ACTIVE_PHASE: 'R1_LECTURES',
   DEADLINE_ISO: ACTIVE_SUBJECT.goal.deadlineISO,        // lectures finish line (Summary "Hard deadline")
@@ -3264,7 +3264,9 @@ function computeLife_(facts, studyStats, lifeData, todayISO) {
   const targetMinToday = todayRow ? Math.round(fairHrsOf(todayRow) * 60) : Math.round((facts.todayTargetMins || 0) + (facts.todayRevTargetMins || 0));
   const lateExitMin = (typeof settings.lateExitMin === 'number') ? settings.lateExitMin : OFFICE_DLS_.NORMAL_OFF_DEP_MIN; // Settings late_exit_time (v12.8.11: 18:00 fallback)
   const offDepMin = lifeClockMin_(t.offDep);
-  const libPlanStart = lifeClockMin_(settings.libraryPlanStart || ''), libPlanEnd = lifeClockMin_(settings.libraryPlanEnd || '');
+  // v12.8.16: today's Train Ping Leave time (Daily Raw col P) replaces the Settings library_plan_end when present
+  const trainLeaveMin = lifeClockMin_(t.trainLeave || '');
+  const libPlanStart = lifeClockMin_(settings.libraryPlanStart || ''), libPlanEnd = trainLeaveMin !== null ? trainLeaveMin : lifeClockMin_(settings.libraryPlanEnd || '');
   const la = lifeClockMin_(t.libArr), ld = lifeClockMin_(t.libDep), oa = lifeClockMin_(t.offArr);
   const timeAudit = {
     date: todayISO,
@@ -3272,6 +3274,7 @@ function computeLife_(facts, studyStats, lifeData, todayISO) {
     capMin: (facts && typeof facts.tonightCapMin === 'number') ? facts.tonightCapMin : sp.paceCapMin, // v12.8.12: tonight's active cap
     sleepMin: (typeof t.sleepMin === 'number' && isFinite(t.sleepMin) && t.sleepMin > 0) ? Math.round(t.sleepMin) : null, // v12.8.15: last night, for the 24h bar
     pings: { homeDep: t.homeDep || '', libArr: t.libArr || '', libDep: t.libDep || '', offArr: t.offArr || '', offDep: t.offDep || '', homeArr: t.homeArr || '' },
+    trainLeave: trainLeaveMin !== null ? (t.trainLeave || '') : '', // v12.8.16: display only
     studyMin: studyMinToday,
     targetMin: targetMinToday,
     leftMin: Math.max(0, targetMinToday - studyMinToday),
