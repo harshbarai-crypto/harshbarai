@@ -171,6 +171,18 @@
         </div>
       </div>
 
+      <!-- v12.8.18: Physical Circuit banner (silent until AMBER / RED, owner only; tap = Physical Circuit guide) -->
+      <div id="formCircuitBanner" onclick="showStatTip('circuitBreaker')" class="hidden paper-card cursor-pointer rounded-2xl px-3 py-2 text-xs space-y-1">
+        <div class="flex items-center justify-between gap-2">
+          <span id="formCircuitPill" class="inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider tabular-nums whitespace-nowrap circuit-pill-amber">Circuit · —</span>
+          <span id="formCircuitWhy" class="text-[10px] font-semibold tabular-nums whitespace-nowrap circuit-why">—</span>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <span id="formCircuitAct" class="text-[11px] font-semibold text-[#0b1526] min-w-0">—</span>
+          <span class="text-[10px] font-semibold text-[#1d4ed8] whitespace-nowrap shrink-0">Guide&nbsp;ⓘ</span>
+        </div>
+      </div>
+
       <!-- PITCH REPORT BADGE (DISPLAY-ONLY RAW LIFE DATA: SLEEP · 7D AVG · YEST HRV) -->
       <div id="pitchReportBar" onclick="showStatTip('pitchReport')" class="hidden paper-card cursor-pointer rounded-2xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
         <div class="flex items-center gap-1.5 shrink-0">
@@ -746,6 +758,15 @@
             <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Body &amp; Focus&nbsp;<span class="normal-case">ⓘ</span></div>
             <span id="dailySignalsDateBadge" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums">—</span>
           </div>
+          <!-- v12.8.18: Physical Circuit hero (status · 3 pillars from WC27 Feed, read only · time-aware next move). Tap = Physical Circuit guide -->
+          <div id="sigCircuitHero" onclick="event.stopPropagation(); showStatTip('circuitBreaker')" class="glass-sub rounded-xl px-2.5 py-2 space-y-1.5 cursor-pointer">
+            <div class="flex items-center justify-between gap-2">
+              <span id="sigCircuitPill" class="inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider tabular-nums whitespace-nowrap circuit-pill-muted">Circuit · —</span>
+              <span id="sigCircuitDate" class="text-[9px] text-[#556070] tabular-nums whitespace-nowrap">Awaiting Watch sync</span>
+            </div>
+            <div id="sigCircuitMeta" class="text-[10px] font-semibold text-[#0b1526] tabular-nums whitespace-nowrap">—</div>
+            <div id="sigNextBodyMove" class="flex items-start gap-1.5 text-[10px] leading-snug text-[#334155]"><span id="sigNextBodyDot" class="move-dot move-dot-muted"></span><span id="sigNextBodyMoveTxt" class="min-w-0">—</span></div>
+          </div>
           <div id="healthMissSig" class="hidden health-miss-banner"></div>
           <div class="grid grid-cols-2 gap-2 text-center">
             <div class="glass-sub rounded-xl px-2 py-2">
@@ -774,17 +795,12 @@
               <div id="sigScreenVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
               <div id="sigScreenSub" class="text-[9px] text-[#556070]">Prev day</div>
             </div>
-            <div id="sigHrvCard" class="glass-sub rounded-xl px-2 py-2">
-              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">HRV &amp; RHR</div>
-              <div id="sigHrvVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5 whitespace-nowrap">—</div>
-              <div id="sigHrvSub" class="text-[9px] text-[#556070] tabular-nums whitespace-nowrap">—</div>
-              <div id="sigHrvBase" class="text-[9px] text-[#556070] tabular-nums whitespace-nowrap">—</div>
+            <!-- v12.8.18: tile 6 = Steps & Exercise (HRV / RHR now live once, in the Physical Circuit hero above) -->
+            <div id="sigMoveCard" class="glass-sub rounded-xl px-2 py-2">
+              <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Steps &amp; Exercise</div>
+              <div id="sigMoveVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5 whitespace-nowrap">—</div>
+              <div id="sigMoveSub" class="text-[9px] text-[#556070] tabular-nums whitespace-nowrap">—</div>
             </div>
-          </div>
-          <!-- v12.8.17: Physical Circuit Breaker strip (Life Data WC27 Feed!O:Q, read only; blank status never shows GREEN) -->
-          <div id="sigCircuitStrip" class="glass-sub rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2">
-            <span id="sigCircuitPill" class="inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider tabular-nums whitespace-nowrap circuit-pill-muted">Circuit · —</span>
-            <span id="sigCircuitMeta" class="text-[9px] text-[#556070] tabular-nums whitespace-nowrap">Awaiting Watch sync</span>
           </div>
         </div>
 

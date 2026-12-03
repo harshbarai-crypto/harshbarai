@@ -1557,13 +1557,30 @@
             `How it is counted\nA crash = a day under 50% of its lectures + revision target. Your past study days are matched to today: weekday or weekend, and (once today's wake is logged) up by ${(v11t.crashFactors && v11t.crashFactors.lateAfterLabel) || 'your wake target + 40 min'} or later. Risk = (crashes + 1) ÷ (days + 2), so small groups don't show 0% or 100%. Fewer than ${(v11t.crashFactors && v11t.crashFactors.minN) || 4} matching days shows "too few days".`,
             `Wake-Up Cliff\n${(v11t.crashFactors && v11t.crashFactors.lateN) ? 'Woke after ' + v11t.crashFactors.lateAfterLabel + ': ' + v11t.crashFactors.lateC + ' of ' + v11t.crashFactors.lateN + ' days crashed. On time: ' + v11t.crashFactors.onC + ' of ' + v11t.crashFactors.onN + '.' : 'Not enough wake logs yet.'} Last wake: ${v11t.wakeLabel || 'not logged'}.`,
             `7-Day Sleep Debt: ${v11t.sleepDebt7dHrs != null ? v11t.sleepDebt7dHrs + 'h' : '—'} shortfall vs 6h floor, from ${v11t.sleepNightsLogged || 0} of the last 7 nights (unlogged nights are not counted).`,
-            `HRV & RHR\nLatest Apple Watch values with their date. The 6-mo line compares your last-7-day average with ${lifeBodyBaseTxt_()}.`,
+            'Steps & Exercise\nLatest Apple Watch steps and exercise minutes with their date. Over 11.5k steps is marked Heavy load (a full commute day). Heart rate and HRV now sit in the Physical Circuit header at the top of this card.',
             `Social jetlag\nWeekend sleep midpoint minus weekday midpoint over the last 28 days${lifeJetlagTxt_()}. Shown on Fri/Sat when it is above 1.5h.`,
             'iPhone Total\nTotal iPhone screen time for the dated day, shown as a plain number.',
             'Physical Circuit\n2-of-3 bio-gated rule on lagged 28d baseline (ΔRHR ≥ +5.0 bpm, ln(SDNN) z ≤ −1.5, sleep 2.5–4.5h). GREEN = run full plan; AMBER = caffeine ≤1:15 PM, no extra load; RED = bio-active hard stop, lock 10:05 PM lights-out.'
           ],
           act: 'Cap bedtime at ' + sleepPlanLbl_('paceCapMin') + ' to protect the ' + sleepPlanLbl_('wakeMin') + ' wake-up and stop Sunday blackouts.'
-        }
+        },
+        circuitBreaker: (function() {
+          const cv = circuitView_(circuitNow_());
+          const cap = sleepPlanLbl_('paceCapMin');
+          const live = cv.st
+            ? `${cv.dateLbl}${cv.old ? ' (out of date)' : ''}: ΔRHR ${cv.rhr} bpm (trips at +5.0) · HRV z ${cv.z} (trips at −1.5) · Sleep ${cv.sleep} (trips at 2.5–4.5h).`
+            : 'Awaiting Watch sync: no status yet, so nothing is shown as GREEN.';
+          return {
+            title: `Physical Circuit · ${cv.st || '—'}`,
+            bullets: [
+              `Today's Live Check\n${live}`,
+              'How It\'s Calculated (2-of-3 Bio-Gated)\nUses a lagged 28-day causal baseline ([t−30, t−3]) so your −9 bpm fitness drift doesn\'t hide spikes. RED requires P1 (ΔRHR ≥ +5.0) or P2 (HRV z ≤ −1.5) active today PLUS ≥2 distinct pillars in 48h (or 2 straight nights of P1). Sleep <2.5h is ignored as watch-off.',
+              'Why Not Weighted 0–100 or 6-Mo Scores\nWeighted 0–100 scores let normal inputs dilute a real fever/strain spike and add zero out-of-sample value over raw vitals. Backtested across 365 days of your data, this rule fires 11.2% (~2×/mo) — avoiding 27–36% alert fatigue while catching your Nov crashes before the 24–48h delayed wipeout.',
+              `Daily & Weekend Playbook (High-ROI Habits)\nCaffeine ≤1:15 PM · Protein + veg first at lunch & dinner · Salted chaas + 15m lunch walk · 10m nap or 20m Yoga Nidra before 2:00 PM · ORS before the train + 5m cyclic sighing + 10m warm shower when home · Sat/Sun 2×15m bodyweight strength + 5m stretch.`
+            ],
+            act: `GREEN = run full plan · AMBER = caffeine ≤1:15 PM, no extra load · RED = lock ${cap} lights-out.`
+          };
+        })()
       });
       const t = TIPS[key];
       if (!t) return;
@@ -3497,7 +3514,7 @@
       `;
     }
 
-    setInterval(() => { if (document.hidden) return; if (appState) renderClockPaceCard(); }, 60000);
+    setInterval(() => { if (document.hidden) return; if (appState) { renderClockPaceCard(); try { renderNextBodyMove_(); } catch (e) {} } }, 60000); // v12.8.18: + time-aware body move
 
     function toggleSlotCard(id) {
       const body = document.getElementById(`slotBody-${id}`);
@@ -4006,6 +4023,8 @@
       const prBar = document.getElementById('pitchReportBar');
       const sigCard = document.getElementById('dailySignalsCard');
       const ld = appState && appState.lifeData;
+      // v12.8.18: Form banner stays silent unless a fresh AMBER / RED (friends never get lifeData, and the banner checks too)
+      renderCircuitBanner_((ld && ld.configured) ? (ld.circuit || (ld.today && ld.today.circuit) || null) : null);
       // v12.8.4: say clearly when Apple Health data stopped arriving (2+ days)
       ['healthMissLive', 'healthMissSig'].forEach(id => {
         const el = document.getElementById(id);
@@ -4051,7 +4070,7 @@
         const hasBed = b7 && b7.n > 0;
         const v12sig = (appState && appState.v1146) || {};
         const lbd = (appState && appState.life && appState.life.body) || {};
-        const hasSig = td.sleepMin !== null || td.screenTimeMin !== null || !!td.libraryArrivalTime || hasBed || v12sig.crashRiskPct != null || !!v12sig.wakeLabel || v12sig.sleepDebt7dHrs != null || !!lbd.hrv || !!lbd.rhr || !!(ld.circuit && ld.circuit.status);
+        const hasSig = td.sleepMin !== null || td.screenTimeMin !== null || !!td.libraryArrivalTime || hasBed || v12sig.crashRiskPct != null || !!v12sig.wakeLabel || v12sig.sleepDebt7dHrs != null || !!lbd.hrv || !!lbd.rhr || !!(ld.circuit && ld.circuit.status) || !!ld.latestMovement;
         if (hasSig) {
           sigCard.classList.remove('hidden');
           const dEl = document.getElementById('dailySignalsDateBadge');
@@ -4121,62 +4140,144 @@
           const scSub = document.getElementById('sigScreenSub');
           if (scVal) scVal.textContent = fmtLifeMins(td.screenTimeMin);
           if (scSub) scSub.textContent = td.screenTimeDate ? fmtIsoDayMon(td.screenTimeDate) : 'Prev day';
-          // v12.8.7: tile 6 = HRV & RHR (dated) + 6-month baseline line; location moved to Today's Time Audit
+          // v12.8.18: tile 6 = Steps & Exercise (latest Apple Watch row with steps, dated). HRV / RHR moved to the circuit hero.
           const bd = (appState && appState.life && appState.life.body) || null;
-          const hvVal = document.getElementById('sigHrvVal');
-          const hvSub = document.getElementById('sigHrvSub');
-          const hvBase = document.getElementById('sigHrvBase');
-          const hvCard = document.getElementById('sigHrvCard');
-          if (hvVal) {
-            const hv = bd && bd.hrv, rh = bd && bd.rhr;
-            hvVal.textContent = (hv || rh) ? `${hv ? hv.value + ' ms' : '—'} · ${rh ? rh.value + ' bpm' : '—'}` : '—';
-            const hDate = (hv && hv.date) || (rh && rh.date) || '';
-            const isOld = hDate && appState && hDate !== appState.todayISO;
-            const low = hv && hv.value < 20;
-            if (hvSub) {
-              hvSub.textContent = hDate ? `${isOld ? fmtIsoDayMon(hDate) : 'Today'}${low ? ' · low HRV' : ''}` : 'No heart data';
-              hvSub.className = low ? 'text-[9px] font-semibold text-amber-800 tabular-nums whitespace-nowrap' : 'text-[9px] text-[#556070] tabular-nums whitespace-nowrap';
-            }
-            if (hvBase) {
-              const parts = [];
-              if (bd && bd.rhrDelta != null) parts.push(`RHR ${bd.rhrDelta > 0 ? '+' : (bd.rhrDelta < 0 ? '−' : '±')}${Math.abs(bd.rhrDelta)}`);
-              if (bd && bd.hrvPct != null) parts.push(`HRV ${bd.hrvPct > 0 ? '+' : (bd.hrvPct < 0 ? '−' : '±')}${Math.abs(bd.hrvPct)}%`);
-              hvBase.textContent = parts.length ? `6-mo: ${parts.join(' · ')}` : '6-mo baseline —';
-            }
-            if (hvCard) hvCard.classList.toggle('drift-warn-card', Boolean(low));
+          const mv = ld.latestMovement || null;
+          const mvVal = document.getElementById('sigMoveVal');
+          const mvSub = document.getElementById('sigMoveSub');
+          const mvCard = document.getElementById('sigMoveCard');
+          const hasMv = !!(mv && typeof mv.steps === 'number');
+          const heavy = hasMv && mv.steps > 11500;
+          if (mvVal) mvVal.textContent = hasMv ? `${Math.round(mv.steps).toLocaleString('en-US')}${typeof mv.exerciseMin === 'number' ? ` · ${mv.exerciseMin}m` : ''}` : '—';
+          if (mvSub) {
+            mvSub.textContent = hasMv ? `${mv.date === appState.todayISO ? 'Today' : fmtIsoDayMon(mv.date)}${heavy ? ' · Heavy load' : ''}` : 'No step data';
+            mvSub.className = heavy ? 'text-[9px] font-semibold text-amber-800 tabular-nums whitespace-nowrap' : 'text-[9px] text-[#556070] tabular-nums whitespace-nowrap';
           }
+          if (mvCard) mvCard.classList.toggle('drift-warn-card', heavy);
           const jp = document.getElementById('sigJetlagPill');
           if (jp) {
             const show = !!(bd && bd.showJetlag && bd.jetlagHrs != null);
             jp.classList.toggle('hidden', !show);
             if (show) jp.textContent = `Social jetlag +${bd.jetlagHrs.toFixed(1)}h${bd.jetlagBaseHrs != null ? ` (base +${bd.jetlagBaseHrs.toFixed(1)}h)` : ''}`;
           }
-          renderCircuitStrip_(ld.circuit || (td && td.circuit) || null);
+          renderCircuitHero_(ld.circuit || (td && td.circuit) || null);
         } else {
           sigCard.classList.add('hidden');
         }
       }
     }
 
-    // v12.8.17: Physical Circuit Breaker strip. Status + 28d numbers come straight from Life Data (WC27 Feed!O:Q);
-    // nothing is recomputed here. Blank status = neutral "—" (never GREEN). A status older than 2 days turns grey.
-    function renderCircuitStrip_(c) {
-      const strip = document.getElementById('sigCircuitStrip');
-      const pill = document.getElementById('sigCircuitPill');
-      const meta = document.getElementById('sigCircuitMeta');
-      if (!strip || !pill || !meta) return;
+    // v12.8.17/18: Physical Circuit Breaker. Status, 28d deltas and the day's raw RHR / HRV / sleep come straight from
+    // Life Data (WC27 Feed); nothing is recomputed here. The thresholds below only colour the pillar that tripped,
+    // using the sheet's own cut-offs (ΔRHR >= +5.0, HRV z <= -1.5, sleep 150-269 min). Blank status = "—", never GREEN.
+    function circuitView_(c) {
       const st = (c && (c.status === 'GREEN' || c.status === 'AMBER' || c.status === 'RED')) ? c.status : '';
       const old = !!st && typeof c.ageDays === 'number' && c.ageDays > 2;
-      const pillCls = !st || old ? 'circuit-pill-muted' : ('circuit-pill-' + st.toLowerCase());
-      pill.className = 'inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider tabular-nums whitespace-nowrap ' + pillCls;
-      pill.textContent = 'CIRCUIT · ' + (st || '—');
-      strip.classList.toggle('circuit-strip-red', st === 'RED' && !old);
-      if (!st) { meta.textContent = 'Awaiting Watch sync'; return; }
+      const num = v => typeof v === 'number' && isFinite(v);
       const sgn = (n, dp) => (n > 0 ? '+' : (n < 0 ? '−' : '±')) + Math.abs(n).toFixed(dp);
-      const rhr = typeof c.rhrDelta28d === 'number' ? sgn(c.rhrDelta28d, 1) : '—';
-      const z = typeof c.hrvLnZ28d === 'number' ? sgn(c.hrvLnZ28d, 2) : '—';
-      const datePre = (c.date && appState && c.date !== appState.todayISO) ? fmtIsoDayMon(c.date) + ' · ' : '';
-      meta.textContent = `${datePre}28d ΔRHR ${rhr} · HRV z ${z}`;
+      const today = appState && appState.todayISO;
+      return {
+        st: st, old: old, fresh: !!st && !old,
+        isToday: !!(c && c.date && c.date === today),
+        dateLbl: (c && c.date) ? (c.date === today ? 'Today' : fmtIsoDayMon(c.date)) : '',
+        rhr: num(c && c.rhrDelta28d) ? sgn(c.rhrDelta28d, 1) : '—',
+        rhrRaw: num(c && c.restingHrBpm) ? String(Math.round(c.restingHrBpm)) : '',
+        z: num(c && c.hrvLnZ28d) ? sgn(c.hrvLnZ28d, 2) : '—',
+        hrvRaw: num(c && c.hrvSdnnMs) ? (Math.round(c.hrvSdnnMs * 10) / 10).toFixed(1) : '',
+        sleep: num(c && c.sleepMin) ? fmtLifeMins(c.sleepMin) : '—',
+        rhrTrip: num(c && c.rhrDelta28d) && c.rhrDelta28d >= 5,
+        hrvTrip: num(c && c.hrvLnZ28d) && c.hrvLnZ28d <= -1.5,
+        slpTrip: num(c && c.sleepMin) && c.sleepMin >= 150 && c.sleepMin < 270
+      };
+    }
+
+    function circuitNow_() {
+      const ld = appState && appState.lifeData;
+      return (ld && ld.configured) ? (ld.circuit || (ld.today && ld.today.circuit) || null) : null;
+    }
+
+    // Time-aware next move (IST clock, no checkboxes). RED overrides; Sat/Sun or a planned day off = weekend move.
+    function nextBodyMove_(v) {
+      const now = new Date();
+      const ist = new Date(now.getTime() + now.getTimezoneOffset() * 60000 + 5.5 * 3600000);
+      const m = ist.getHours() * 60 + ist.getMinutes();
+      const dow = ist.getDay();
+      const ta = appState && appState.life && appState.life.timeAudit;
+      const dayOff = !!(ta && ta.isPlannedOff);
+      const cap = sleepPlanLbl_('paceCapMin');
+      if (v.fresh && v.st === 'RED') return { lbl: 'Hard stop', txt: `Caffeine ≤1:15 PM · 20m Yoga Nidra · no extra load · lights out ${cap}` };
+      if (dow === 0 || dow === 6) return { lbl: 'Weekend move', txt: '2×15m bodyweight strength + 5m stretch after revision' };
+      if (dayOff) return { lbl: 'Day-off move', txt: '2×15m bodyweight strength + 5m stretch after revision' };
+      if (m < 240 || m >= 1230) return { lbl: 'Night move', txt: `Protein + veg first at dinner · low brightness + Night Shift · lights out ${cap}` };
+      if (m < 795) return { lbl: 'Next move', txt: 'Last chai/coffee ≤1:15 PM · protein + veg first at lunch' };
+      if (m < 840) return { lbl: 'Lunch move', txt: '15m walk + salted chaas · 10m power nap or 20m Yoga Nidra before 2:00 PM' };
+      return { lbl: 'Commute move', txt: 'ORS / nimbu pani before the train · 5m cyclic sighing on the train · 10m warm shower when home' };
+    }
+
+    function renderNextBodyMove_() {
+      const txt = document.getElementById('sigNextBodyMoveTxt');
+      const dot = document.getElementById('sigNextBodyDot');
+      if (!txt || !dot) return;
+      const v = circuitView_(circuitNow_());
+      const mv = nextBodyMove_(v);
+      txt.innerHTML = `<strong class="font-semibold">${escapeHtml_(mv.lbl)}:</strong> ${escapeHtml_(mv.txt)}`;
+      dot.className = 'move-dot ' + (v.fresh ? 'move-dot-' + v.st.toLowerCase() : 'move-dot-muted');
+    }
+
+    function renderCircuitHero_(c) {
+      const pill = document.getElementById('sigCircuitPill');
+      const dateEl = document.getElementById('sigCircuitDate');
+      const meta = document.getElementById('sigCircuitMeta');
+      const hero = document.getElementById('sigCircuitHero');
+      if (!pill || !dateEl || !meta || !hero) return;
+      const v = circuitView_(c);
+      pill.className = 'inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider tabular-nums whitespace-nowrap ' + (v.fresh ? 'circuit-pill-' + v.st.toLowerCase() : 'circuit-pill-muted');
+      pill.textContent = 'CIRCUIT · ' + (v.st || '—');
+      hero.classList.toggle('circuit-strip-red', v.fresh && v.st === 'RED');
+      if (!v.st) {
+        dateEl.textContent = 'Awaiting Watch sync';
+        meta.classList.add('hidden');
+      } else {
+        dateEl.textContent = `${v.dateLbl} · ${v.old ? 'out of date' : 'vs 28d baseline'}`;
+        const trip = v.fresh && v.st === 'RED' ? 'circuit-trip-red' : 'circuit-trip-amber';
+        const seg = (on, t) => on && v.fresh ? `<span class="${trip}">${escapeHtml_(t)}</span>` : escapeHtml_(t);
+        meta.innerHTML = [
+          seg(v.rhrTrip, `RHR ${v.rhr}${v.rhrRaw ? ` (${v.rhrRaw})` : ''}`),
+          seg(v.hrvTrip, `HRV z ${v.z}${v.hrvRaw ? ` (${v.hrvRaw})` : ''}`),
+          seg(v.slpTrip, `Sleep ${v.sleep}`)
+        ].join(' · ');
+        meta.classList.remove('hidden');
+      }
+      renderNextBodyMove_();
+    }
+
+    function renderCircuitBanner_(c) {
+      const el = document.getElementById('formCircuitBanner');
+      if (!el) return;
+      const v = circuitView_(c);
+      const show = !!c && v.fresh && (v.st === 'AMBER' || v.st === 'RED') && !isFriendView_();
+      el.classList.toggle('hidden', !show);
+      el.classList.toggle('circuit-strip-red', show && v.st === 'RED');
+      el.classList.toggle('circuit-banner-amber', show && v.st === 'AMBER');
+      if (!show) return;
+      const red = v.st === 'RED';
+      const pill = document.getElementById('formCircuitPill');
+      const why = document.getElementById('formCircuitWhy');
+      const act = document.getElementById('formCircuitAct');
+      if (pill) {
+        pill.className = 'inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider tabular-nums whitespace-nowrap ' + (red ? 'circuit-pill-red' : 'circuit-pill-amber');
+        pill.textContent = 'CIRCUIT · ' + v.st;
+      }
+      if (why) {
+        const parts = [];
+        if (v.rhrTrip) parts.push(`ΔRHR ${v.rhr}`);
+        if (v.hrvTrip) parts.push(`HRV z ${v.z}`);
+        if (v.slpTrip && !red) parts.push(`Sleep ${v.sleep}`);
+        if (red || !parts.length) { parts.length = 0; parts.push(`ΔRHR ${v.rhr}`, `HRV z ${v.z}`); }
+        why.textContent = `${v.isToday ? '' : v.dateLbl + ' · '}${red ? 'Hard stop · ' : ''}${parts.join(' · ')}`;
+        why.className = 'text-[10px] font-semibold tabular-nums whitespace-nowrap ' + (red ? 'circuit-why-red' : 'circuit-why-amber');
+      }
+      if (act) act.textContent = red ? `Lock ${sleepPlanLbl_('paceCapMin')} lights-out · no extra load` : 'Caffeine ≤1:15 PM · no extra load';
     }
 
     function toggleExperimentForm(forceState) {

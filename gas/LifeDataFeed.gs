@@ -72,10 +72,14 @@ function latestCircuit_(rows, todayISO) {
       date: it.date,
       ageDays: todayISO ? feedDiffDaysIso_(todayISO, it.date) : null,
       rhrDelta28d: it.rhrDelta28d !== undefined ? it.rhrDelta28d : null,
-      hrvLnZ28d: it.hrvLnZ28d !== undefined ? it.hrvLnZ28d : null
+      hrvLnZ28d: it.hrvLnZ28d !== undefined ? it.hrvLnZ28d : null,
+      // v12.8.18: the same day's raw values, so the hero shows RHR / HRV / sleep from the day the status belongs to
+      restingHrBpm: (it.restingHrBpm !== undefined && it.restingHrBpm !== null) ? it.restingHrBpm : null,
+      hrvSdnnMs: (it.hrvSdnnMs !== undefined && it.hrvSdnnMs !== null) ? it.hrvSdnnMs : null,
+      sleepMin: (it.sleepMin !== undefined && it.sleepMin !== null) ? it.sleepMin : null
     };
   }
-  return { status: '', date: '', ageDays: null, rhrDelta28d: null, hrvLnZ28d: null };
+  return { status: '', date: '', ageDays: null, rhrDelta28d: null, hrvLnZ28d: null, restingHrBpm: null, hrvSdnnMs: null, sleepMin: null };
 }
 
 function toBoolOrNull_(val) {
