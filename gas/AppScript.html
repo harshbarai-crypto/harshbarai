@@ -1559,7 +1559,8 @@
             `7-Day Sleep Debt: ${v11t.sleepDebt7dHrs != null ? v11t.sleepDebt7dHrs + 'h' : '—'} shortfall vs 6h floor, from ${v11t.sleepNightsLogged || 0} of the last 7 nights (unlogged nights are not counted).`,
             `HRV & RHR\nLatest Apple Watch values with their date. The 6-mo line compares your last-7-day average with ${lifeBodyBaseTxt_()}.`,
             `Social jetlag\nWeekend sleep midpoint minus weekday midpoint over the last 28 days${lifeJetlagTxt_()}. Shown on Fri/Sat when it is above 1.5h.`,
-            'iPhone Total\nTotal iPhone screen time for the dated day, shown as a plain number.'
+            'iPhone Total\nTotal iPhone screen time for the dated day, shown as a plain number.',
+            'Physical Circuit\n2-of-3 bio-gated rule on lagged 28d baseline (ΔRHR ≥ +5.0 bpm, ln(SDNN) z ≤ −1.5, sleep 2.5–4.5h). GREEN = run full plan; AMBER = caffeine ≤1:15 PM, no extra load; RED = bio-active hard stop, lock 10:05 PM lights-out.'
           ],
           act: 'Cap bedtime at ' + sleepPlanLbl_('paceCapMin') + ' to protect the ' + sleepPlanLbl_('wakeMin') + ' wake-up and stop Sunday blackouts.'
         }
@@ -4050,7 +4051,7 @@
         const hasBed = b7 && b7.n > 0;
         const v12sig = (appState && appState.v1146) || {};
         const lbd = (appState && appState.life && appState.life.body) || {};
-        const hasSig = td.sleepMin !== null || td.screenTimeMin !== null || !!td.libraryArrivalTime || hasBed || v12sig.crashRiskPct != null || !!v12sig.wakeLabel || v12sig.sleepDebt7dHrs != null || !!lbd.hrv || !!lbd.rhr;
+        const hasSig = td.sleepMin !== null || td.screenTimeMin !== null || !!td.libraryArrivalTime || hasBed || v12sig.crashRiskPct != null || !!v12sig.wakeLabel || v12sig.sleepDebt7dHrs != null || !!lbd.hrv || !!lbd.rhr || !!(ld.circuit && ld.circuit.status);
         if (hasSig) {
           sigCard.classList.remove('hidden');
           const dEl = document.getElementById('dailySignalsDateBadge');
@@ -4150,10 +4151,32 @@
             jp.classList.toggle('hidden', !show);
             if (show) jp.textContent = `Social jetlag +${bd.jetlagHrs.toFixed(1)}h${bd.jetlagBaseHrs != null ? ` (base +${bd.jetlagBaseHrs.toFixed(1)}h)` : ''}`;
           }
+          renderCircuitStrip_(ld.circuit || (td && td.circuit) || null);
         } else {
           sigCard.classList.add('hidden');
         }
       }
+    }
+
+    // v12.8.17: Physical Circuit Breaker strip. Status + 28d numbers come straight from Life Data (WC27 Feed!O:Q);
+    // nothing is recomputed here. Blank status = neutral "—" (never GREEN). A status older than 2 days turns grey.
+    function renderCircuitStrip_(c) {
+      const strip = document.getElementById('sigCircuitStrip');
+      const pill = document.getElementById('sigCircuitPill');
+      const meta = document.getElementById('sigCircuitMeta');
+      if (!strip || !pill || !meta) return;
+      const st = (c && (c.status === 'GREEN' || c.status === 'AMBER' || c.status === 'RED')) ? c.status : '';
+      const old = !!st && typeof c.ageDays === 'number' && c.ageDays > 2;
+      const pillCls = !st || old ? 'circuit-pill-muted' : ('circuit-pill-' + st.toLowerCase());
+      pill.className = 'inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider tabular-nums whitespace-nowrap ' + pillCls;
+      pill.textContent = 'CIRCUIT · ' + (st || '—');
+      strip.classList.toggle('circuit-strip-red', st === 'RED' && !old);
+      if (!st) { meta.textContent = 'Awaiting Watch sync'; return; }
+      const sgn = (n, dp) => (n > 0 ? '+' : (n < 0 ? '−' : '±')) + Math.abs(n).toFixed(dp);
+      const rhr = typeof c.rhrDelta28d === 'number' ? sgn(c.rhrDelta28d, 1) : '—';
+      const z = typeof c.hrvLnZ28d === 'number' ? sgn(c.hrvLnZ28d, 2) : '—';
+      const datePre = (c.date && appState && c.date !== appState.todayISO) ? fmtIsoDayMon(c.date) + ' · ' : '';
+      meta.textContent = `${datePre}28d ΔRHR ${rhr} · HRV z ${z}`;
     }
 
     function toggleExperimentForm(forceState) {

@@ -1,7 +1,7 @@
 /**
  * AFM World Cup Tracker — Read-Only Life Data Feed Reader (LifeDataFeed.gs · v12.2)
  * Reads:
- *   1) 'WC27 Feed' tab (cols A:N) from the separate Life Data spreadsheet
+ *   1) 'WC27 Feed' tab (cols A:Q; O:Q = Physical Circuit Breaker pass-through, v12.8.17) from the separate Life Data spreadsheet
  *   2) 'Daily Raw' tab (cols A:K: date, sleep, sleep_onset_at, wake_at, screen time, location times)
  * configured in Script Properties as LIFE_DATA_SPREADSHEET_ID.
  *
@@ -50,6 +50,32 @@ function toFiniteNumOrNull_(val) {
   const cleaned = /^-?\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(s) ? s.replace(/,/g, '') : s;
   const n = Number(cleaned);
   return isFinite(n) ? n : null;
+}
+
+// v12.8.17: Physical Circuit Breaker status from WC27 Feed!O. Only GREEN / AMBER / RED pass; anything else
+// (blank, sheet error tokens, other text) becomes '' so a missing status never shows as GREEN.
+const CIRCUIT_STATUSES_ = ['GREEN', 'AMBER', 'RED'];
+function toCircuitStatus_(val) {
+  if (typeof val !== 'string' || isSheetErrorToken_(val)) return '';
+  const s = val.trim();
+  return CIRCUIT_STATUSES_.indexOf(s) >= 0 ? s : '';
+}
+
+// v12.8.17: latest row on or before today with a circuit status, with its own date (never fakes today's status)
+function latestCircuit_(rows, todayISO) {
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const it = rows[i];
+    if (todayISO && it.date > todayISO) continue;
+    if (!it.circuitStatus) continue;
+    return {
+      status: it.circuitStatus,
+      date: it.date,
+      ageDays: todayISO ? feedDiffDaysIso_(todayISO, it.date) : null,
+      rhrDelta28d: it.rhrDelta28d !== undefined ? it.rhrDelta28d : null,
+      hrvLnZ28d: it.hrvLnZ28d !== undefined ? it.hrvLnZ28d : null
+    };
+  }
+  return { status: '', date: '', ageDays: null, rhrDelta28d: null, hrvLnZ28d: null };
 }
 
 function toBoolOrNull_(val) {
@@ -231,6 +257,7 @@ function parseLifeDataFeedRows_(values, todayISO, tz, dailyRawValues) {
     latestMovement: null,
     latestHr: null,
     bedtime7d: computeBedtime7d_([], todayISO),
+    circuit: latestCircuit_([], todayISO),
     recent: []
   };
 
@@ -334,6 +361,10 @@ function parseLifeDataFeedRows_(values, todayISO, tz, dailyRawValues) {
   const cHrv = col('hrv_sdnn_ms');
   const cOffDep = col('office_departure_time');
   const cLateExit = col('is_late_office_exit');
+  // v12.8.17: Physical Circuit Breaker (computed in Life Data Analysis!AJ:AO, passed through to WC27 Feed!O:Q). Read only, never recomputed here.
+  const cCircuit = col('circuit_status');
+  const cRhrDelta28 = col('rhr_delta_28d');
+  const cHrvLnZ28 = col('hrv_ln_z_28d');
 
   const byDate = {};
   if (values && values.length >= 2 && cDate >= 0) {
@@ -362,6 +393,9 @@ function parseLifeDataFeedRows_(values, todayISO, tz, dailyRawValues) {
       const feedOffDep = cOffDep >= 0 ? normalizeFeedTimeStr_(row[cOffDep], tz) : '';
       const officeDepartureTime = feedOffDep || (rawInfo ? rawInfo.officeDepartureTime : '');
       const isLateOfficeExit = cLateExit >= 0 ? toBoolOrNull_(row[cLateExit]) : null;
+      const circuitStatus = (cCircuit >= 0 && row.length > cCircuit) ? toCircuitStatus_(row[cCircuit]) : '';
+      const rhrDelta28d = (cRhrDelta28 >= 0 && row.length > cRhrDelta28) ? toFiniteNumOrNull_(row[cRhrDelta28]) : null;
+      const hrvLnZ28d = (cHrvLnZ28 >= 0 && row.length > cHrvLnZ28) ? toFiniteNumOrNull_(row[cHrvLnZ28]) : null;
       const homeDepartureTime = rawInfo ? rawInfo.homeDepartureTime : '';
       const officeArrivalTime = rawInfo ? rawInfo.officeArrivalTime : '';
       const bedtimeRelMin = rawInfo ? rawInfo.bedtimeRelMin : null;
@@ -373,7 +407,8 @@ function parseLifeDataFeedRows_(values, todayISO, tz, dailyRawValues) {
         appOnDateMin !== null || !!libArrTime || steps !== null || exerciseMin !== null ||
         restingHrBpm !== null || hrvSdnnMs !== null || !!officeDepartureTime ||
         !!homeDepartureTime || !!officeArrivalTime ||
-        isLateOfficeExit !== null || bedtimeRelMin !== null || wakeMin !== null;
+        isLateOfficeExit !== null || bedtimeRelMin !== null || wakeMin !== null ||
+        !!circuitStatus || rhrDelta28d !== null || hrvLnZ28d !== null;
       if (!hasAny) continue;
 
       byDate[iso] = {
@@ -400,7 +435,10 @@ function parseLifeDataFeedRows_(values, todayISO, tz, dailyRawValues) {
         libraryDepartureTime: rawInfo ? rawInfo.libraryDepartureTime : '',
         homeArrivalTime: rawInfo ? rawInfo.homeArrivalTime : '',
         trainLeaveTime: rawInfo ? (rawInfo.trainLeaveTime || '') : '',
-        phonePrevMin: rawInfo ? rawInfo.phonePrevMin : null
+        phonePrevMin: rawInfo ? rawInfo.phonePrevMin : null,
+        circuitStatus: circuitStatus,
+        rhrDelta28d: rhrDelta28d,
+        hrvLnZ28d: hrvLnZ28d
       };
     }
   }
@@ -430,7 +468,10 @@ function parseLifeDataFeedRows_(values, todayISO, tz, dailyRawValues) {
       libraryDepartureTime: rawInfo.libraryDepartureTime,
       homeArrivalTime: rawInfo.homeArrivalTime,
       trainLeaveTime: rawInfo.trainLeaveTime || '',
-      phonePrevMin: rawInfo.phonePrevMin
+      phonePrevMin: rawInfo.phonePrevMin,
+      circuitStatus: '',
+      rhrDelta28d: null,
+      hrvLnZ28d: null
     };
   });
 
@@ -534,6 +575,7 @@ function parseLifeDataFeedRows_(values, todayISO, tz, dailyRawValues) {
   }
 
   const bedtime7d = computeBedtime7d_(parsed, todayISO);
+  const circuit = latestCircuit_(parsed, todayISO);
   const hasAnyRecentLocation = recent.some(function(r) {
     return Boolean(r.libraryArrivalTime || r.homeDepartureTime || r.officeArrivalTime || r.officeDepartureTime);
   });
@@ -556,7 +598,8 @@ function parseLifeDataFeedRows_(values, todayISO, tz, dailyRawValues) {
     hasAnyRecentLocation: hasAnyRecentLocation,
     bedtimeLabel: (todayExactRow && todayExactRow.bedtimeLabel) ? todayExactRow.bedtimeLabel : '',
     wakeMin: (todayExactRow && todayExactRow.wakeMin !== null) ? todayExactRow.wakeMin : null,
-    wakeLabel: (todayExactRow && todayExactRow.wakeLabel) ? todayExactRow.wakeLabel : ''
+    wakeLabel: (todayExactRow && todayExactRow.wakeLabel) ? todayExactRow.wakeLabel : '',
+    circuit: circuit
   };
 
   return {
@@ -573,6 +616,7 @@ function parseLifeDataFeedRows_(values, todayISO, tz, dailyRawValues) {
     latestMovement: latestMovement,
     latestHr: latestHr,
     bedtime7d: bedtime7d,
+    circuit: circuit,
     recent: recent,
     history: history
   };
@@ -663,7 +707,7 @@ function readLifeDataFeed_(todayISO, tz, forceFresh) {
   const unconfigured = {
     configured: false, rowsRead: 0, latestDate: '', ageDays: null, isStale: false,
     today: null, yesterdayHrv: null, latestMovement: null, latestHr: null,
-    bedtime7d: computeBedtime7d_([], todayISO), recent: []
+    bedtime7d: computeBedtime7d_([], todayISO), circuit: latestCircuit_([], todayISO), recent: []
   };
   try {
     if (typeof PropertiesService === 'undefined' || !PropertiesService || !PropertiesService.getScriptProperties) {
@@ -672,7 +716,7 @@ function readLifeDataFeed_(todayISO, tz, forceFresh) {
     const sheetId = String(PropertiesService.getScriptProperties().getProperty('LIFE_DATA_SPREADSHEET_ID') || '').trim();
     if (!sheetId) return unconfigured;
 
-    const cacheKey = 'wc27_life_data_feed_v8_' + String(todayISO || '');
+    const cacheKey = 'wc27_life_data_feed_v9_' + String(todayISO || ''); // v12.8.17: v9 = adds the Physical Circuit Breaker fields
     let cache = null;
     try {
       if (typeof CacheService !== 'undefined' && CacheService && CacheService.getScriptCache) {
