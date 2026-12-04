@@ -1255,13 +1255,13 @@
           act: lifeLeverAct_()
         },
         lifeLast7: {
-          title: 'Last 7 Days: Life vs Study',
+          title: 'Last 5 Days: Life vs Study',
           bullets: [
-            'Columns\nWake time · Sleep last night · iPhone total for that day · Travel from location pings · AFM = lectures + revision logged.',
+            'Rows\nBed = when you fell asleep the night before · Wake time · Sleep last night · iPhone total for that day · Travel from location pings · AFM = lectures + revision logged. One column per day, today in bold.',
             'Tints\nRed wake after 5:00 AM · red sleep under 5h · amber travel over 1.5h · AFM green at target, red under half. Everything else stays plain.',
             'Phone\nEach day\'s iPhone total lands on the next morning\'s row, so today shows — until tomorrow.'
           ],
-          act: 'Look for rows where a red wake and a red AFM line up: that is the pattern to break first.'
+          act: 'Look for days where a red wake and a red AFM line up: that is the pattern to break first.'
         },
         worm: {
           title: 'Scoring Comparison (Cricket Worm)',
@@ -3740,9 +3740,61 @@
       return `${sa === sb ? pa.slice(0, -3) : pa}–${pb}`;
     }
 
+    // ===== v12.8.20: day stepper for Time Audit · Timeline · Where Today Went (last 5 days, no extra server call) =====
+    let taViewISO_ = null; // null = today; otherwise a date from life.timeAuditHistory (kept across refreshes while it exists)
+    function taHistory_(L) {
+      const h = (L && Array.isArray(L.timeAuditHistory) && L.timeAuditHistory.length) ? L.timeAuditHistory : [];
+      return h.length ? h : (L && L.timeAudit ? [L.timeAudit] : []);
+    }
+    function taSelected_(L) {
+      const h = taHistory_(L);
+      if (!h.length) return null;
+      const pick = taViewISO_ ? h.find(x => x && x.date === taViewISO_) : null;
+      if (!pick) taViewISO_ = null;
+      return pick || (L && L.timeAudit) || h[h.length - 1];
+    }
+    function stepTaDay(dir) {
+      const L = appState && appState.life;
+      const h = taHistory_(L);
+      if (h.length < 2) return;
+      const cur = taSelected_(L);
+      let i = h.findIndex(x => x === cur || (cur && x.date === cur.date));
+      if (i < 0) i = h.length - 1;
+      const j = Math.max(0, Math.min(h.length - 1, i + dir));
+      if (j === i) return;
+      taViewISO_ = j === h.length - 1 ? null : h[j].date;
+      renderTimeAudit_();
+    }
+    // Completed commute legs from paired pings (display only). Library before office: H→L, L→O, O→H; direct: H→O, O→H;
+    // library after office: H→O, O→L, L→H; library only: H→L, L→H. A leg needs both pings and 1..240 min.
+    function taCommuteLegs_(p) {
+      const hd = lifeHm_(p.homeDep), la = lifeHm_(p.libArr), ld = lifeHm_(p.libDep);
+      const oa = lifeHm_(p.offArr), od = lifeHm_(p.offDep), ha = lifeHm_(p.homeArr);
+      const legs = [];
+      const leg = (k, a, b) => { if (a !== null && b !== null && b > a && b - a <= 240) legs.push({ k, m: b - a }); };
+      const hasLib = la !== null || ld !== null, hasOff = oa !== null || od !== null;
+      if (hasLib && hasOff && la !== null && od !== null && la > od) { leg('H→O', hd, oa); leg('O→L', od, la); leg('L→H', ld, ha); }
+      else if (hasLib && hasOff) { leg('H→L', hd, la); leg('L→O', ld, oa); leg('O→H', od, ha); }
+      else if (hasOff) { leg('H→O', hd, oa); leg('O→H', od, ha); }
+      else if (hasLib) { leg('H→L', hd, la); leg('L→H', ld, ha); }
+      const tot = legs.reduce((a, x) => a + x.m, 0);
+      if (!tot) return [];
+      // whole percentages that always add up to 100 (largest remainder)
+      const raw = legs.map(x => 100 * x.m / tot), fl = raw.map(Math.floor);
+      let rem = 100 - fl.reduce((a, b) => a + b, 0);
+      raw.map((r, i) => ({ i, f: r - fl[i] })).sort((a, b) => b.f - a.f).forEach(x => { if (rem > 0) { fl[x.i]++; rem--; } });
+      legs.forEach((x, i) => { x.pct = fl[i]; });
+      return legs;
+    }
+    function taDayName_(iso, todayIso) {
+      if (iso === todayIso) return 'Today';
+      const d = new Date(todayIso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 1);
+      return iso === d.toISOString().slice(0, 10) ? 'Yesterday' : fmtIsoHuman(iso).replace(/ \w+$/, '');
+    }
+
     function timeAuditParts_() {
       const L = appState && appState.life;
-      const ta = L && L.timeAudit;
+      const ta = L && taSelected_(L);
       if (!ta) return null;
       const now = getIstNowMins().mins;
       const plannedWake = sleepPlanMin_('wakeMin');
@@ -3896,12 +3948,25 @@
       [card, tlCard, spCard].forEach(c => { if (c) c.classList.toggle('hidden', !P); });
       if (!card || !P) return;
       const ta = P.ta, T = P.T;
+      // v12.8.20: day stepper + titles (a past day shows the finished day: no live status, windows, usual stops or Left)
+      const hist = taHistory_(appState.life);
+      const todayIso = (appState.life.timeAudit && appState.life.timeAudit.date) || ta.date;
+      const hIdx = hist.findIndex(x => x && x.date === ta.date);
+      const pastDay = ta.date < todayIso;
+      const dayName = taDayName_(ta.date, todayIso);
+      lifeSetTxt_('taDayLbl', dayName === 'Today' || dayName === 'Yesterday' ? `${dayName} · ${fmtIsoHuman(ta.date)}` : fmtIsoHuman(ta.date));
+      const prevB = document.getElementById('taPrevBtn'), nextB = document.getElementById('taNextBtn');
+      if (prevB) prevB.disabled = hIdx <= 0;
+      if (nextB) nextB.disabled = hIdx < 0 || hIdx >= hist.length - 1;
+      lifeSetTxt_('taTitle', pastDay ? 'Time Audit' : "Today's Time Audit");
+      lifeSetTxt_('taTlTitle', pastDay ? `Timeline · ${dayName}` : 'Timeline');
+      lifeSetTxt_('taSplitTitle', pastDay ? `Where ${dayName} Went` : 'Where Today Went');
       // ---- Card 1: Today (what is left of the full plan, and the study windows still ahead) ----
       const st = T.status;
       const meta = document.getElementById('taStatus');
       if (meta) meta.innerHTML = st
         ? `<span class="ta-pulse ta-st-${st.kind}"></span>${escapeHtml_(TA_STATUS_TXT_[st.kind])}${st.since !== null ? ` · since ${escapeHtml_(lifeShortClock_(st.since))}` : ''}`
-        : escapeHtml_(fmtIsoHuman(ta.date));
+        : (pastDay ? 'Full day' : escapeHtml_(fmtIsoHuman(ta.date)));
       const plan = Math.max(0, ta.planMin || 0);
       const done = P.study;
       const left = Math.max(0, plan - done);
@@ -3913,8 +3978,9 @@
       else if (!live) { verdict = `Short ${fmtLifeMins(left)}`; tone = 'bad'; }
       else if (winTot >= left) verdict = `Fits +${fmtLifeMins(winTot - left)}`;
       else { verdict = `Short ${fmtLifeMins(left - winTot)}`; tone = 'bad'; }
-      lifeSetTxt_('taLeftVal', ta.isPlannedOff || plan <= 0 ? fmtLifeMins(done) : fmtLifeMins(left));
-      lifeSetTxt_('taLeftUnit', ta.isPlannedOff || plan <= 0 ? 'studied' : (left > 0 ? 'to go' : 'over plan'));
+      const showDone = ta.isPlannedOff || plan <= 0 || pastDay; // v12.8.20: a finished day shows what was studied
+      lifeSetTxt_('taLeftVal', showDone ? fmtLifeMins(done) : fmtLifeMins(left));
+      lifeSetTxt_('taLeftUnit', showDone ? 'studied' : (left > 0 ? 'to go' : 'over plan'));
       const vEl = document.getElementById('taVerdict');
       if (vEl) { vEl.textContent = verdict; vEl.className = `ta-verdict ta-tone-${tone}`; }
       const sub = document.getElementById('taLeftSub');
@@ -3975,8 +4041,11 @@
       }
       const leg = document.getElementById('taLegend');
       if (leg) {
-        leg.innerHTML = P.parts24.filter(x => x.v > 0.5 || x.k === 'study' || x.k === 'free' || x.k === 'left')
-          .map(x => `<div class="ta-row${x.k === 'free' ? ' is-leak' : ''}"><span class="ta-dot ta-${x.k}"></span><span class="ta-row-n">${escapeHtml_(x.lbl)}</span><span class="ta-row-v">${escapeHtml_(fmtLifeMins(x.v))}</span><span class="ta-row-p">${x.pct}%</span></div>`).join('');
+        // v12.8.20: a past day has no Left slice; Commute gets its completed legs (paired pings) underneath
+        const legs = taCommuteLegs_(P.p || {});
+        const legsHtml = legs.length ? `<div class="ta-legs">${legs.map((l, i) => `<span>${escapeHtml_(l.k)} ${escapeHtml_(fmtLifeMins(l.m))} (${l.pct}%)${i < legs.length - 1 ? '<span class="ta-sep"> ·</span>' : ''}</span>`).join('')}</div>` : '';
+        leg.innerHTML = P.parts24.filter(x => x.v > 0.5 || x.k === 'study' || x.k === 'free' || (x.k === 'left' && P.isToday))
+          .map(x => `<div class="ta-row${x.k === 'free' ? ' is-leak' : ''}"><span class="ta-dot ta-${x.k}"></span><span class="ta-row-n">${escapeHtml_(x.lbl)}</span><span class="ta-row-v">${escapeHtml_(fmtLifeMins(x.v))}</span><span class="ta-row-p">${x.pct}%</span></div>${x.k === 'commute' ? legsHtml : ''}`).join('');
       }
     }
 
@@ -4017,16 +4086,19 @@
       if (!P) return;
       const ta = P.ta;
       openTipModal_({
-        title: `Today's Time Audit · ${fmtIsoHuman(ta.date)}`,
+        title: `Time Audit · ${fmtIsoHuman(ta.date)}`,
         bullets: [
           `To go\nWhat is left of today's full plan (${fmtLifeMins(ta.planMin || 0)}), not the office-adjusted Fair Target. Study = logged lectures + revision.`,
           'Windows\nStudy time still ahead before books close: the library block (Settings plan, or today\'s Train Ping leave time) and tonight after you reach home + 45m settle. Office break and train do not count. Before you reach home, tonight uses your usual weekday home time (median of earlier pinged weekdays), or 8:00 PM until 2 days exist. While you are still at Cipla, home is never earlier than now + your usual Cipla→Home commute (median of earlier weekdays, 2h until 3 days exist), and the hint shows the latest time to leave Cipla.',
           'Timeline\nYour location pings in clock order, with the live leg and usual upcoming stops. The sheet stores daily study totals, not times, so study is placed by estimate (library first, then morning, then evening).',
           `Prep & settle\nThe first ${TA_PREP_MIN_}m at home in the morning (getting ready) and the first ${(typeof ta.settleMin === 'number') ? ta.settleMin : 45}m after reaching home (bath + dinner) are not counted as leak. Free/Leak = the rest of the time not covered by study, office, commute or prep.`,
           `24h split\nLast night's ${P.sleepLogged ? 'sleep' : 'sleep (no log, plan used)'} + today so far + what is left = 24h, from bedtime. ${P.parts24.map(x => x.lbl + ' ' + x.pct + '%').join(' · ')}.`,
-          'Live status\nFrom your latest ping today. A leg with no next ping for 3h shows as Away / Out. Display only: it never changes Form or targets.'
+          'Live status\nFrom your latest ping today. A leg with no next ping for 3h shows as Away / Out. Display only: it never changes Form or targets.',
+          'Earlier days\n‹ › steps back through the last 5 days. A past day shows the finished day (no live status, windows or usual stops). Commute legs under Where Today Went come from paired pings (Home→Library, Library→Cipla, Cipla→Home, or Home→Cipla on a direct day); a leg with a missing ping is left out and the % is of the legs shown.'
         ],
-        act: Math.max(0, (ta.planMin || 0) - P.study) > 0 ? `${fmtLifeMins(Math.max(0, (ta.planMin || 0) - P.study))} of today's plan still to go.` : 'Plan done for today.'
+        act: P.isToday
+          ? (Math.max(0, (ta.planMin || 0) - P.study) > 0 ? `${fmtLifeMins(Math.max(0, (ta.planMin || 0) - P.study))} of today's plan still to go.` : 'Plan done for today.')
+          : (Math.max(0, (ta.planMin || 0) - P.study) > 0 ? `Finished ${fmtLifeMins(Math.max(0, (ta.planMin || 0) - P.study))} short of that day's plan.` : 'Plan done that day.')
       });
     }
 
@@ -4062,34 +4134,40 @@
     }
 
     function renderLife7_() {
+      // v12.8.20: transposed, last 5 days as columns (today bold), rows Bed · Wake · Sleep · Phone · Travel · AFM
+      const head = document.getElementById('life7Head');
       const body = document.getElementById('life7Body');
       const L = appState && appState.life;
-      if (!body) return;
-      const rows = (L && Array.isArray(L.last7)) ? L.last7 : [];
+      if (!body || !head) return;
+      const rows = ((L && Array.isArray(L.last7)) ? L.last7 : []).slice(-5);
       const DOW = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
       const hrs = m => (m === null || m === undefined) ? '—' : (Number(m) / 60).toFixed(1) + 'h';
-      body.innerHTML = rows.map(r => {
-        const wakeCls = (r.wakeMin != null && r.wakeMin > 300) ? 'tint-red' : '';
-        const sleepCls = (r.sleepMin != null && r.sleepMin < 300) ? 'tint-red' : '';
-        const travelCls = (r.travelMin != null && r.travelMin > 90) ? 'tint-amber' : '';
-        let afmTxt = r.afmHrs == null ? '—' : r.afmHrs.toFixed(1) + 'h';
-        let afmCls = '';
-        if (r.isOff) { afmTxt = 'Off'; afmCls = 'tint-muted'; }
+      const bed = rel => {
+        if (rel === null || rel === undefined || !isFinite(rel)) return '—';
+        const t = fmtClockTime(rel); // "11:05 PM" -> "11:05p"
+        return t.replace(/ (AM|PM)$/, (x, ap) => ap === 'AM' ? 'a' : 'p');
+      };
+      const tdc = (r, txt, cls) => `<td class="${r.isToday ? 'is-today' : ''}"><span class="life7-cell ${cls || ''}">${txt}</span></td>`;
+      head.innerHTML = '<th class="life7-lbl"></th>' + rows.map(r => `<th class="${r.isToday ? 'is-today' : ''}">${DOW[r.dow]} ${Number(r.iso.slice(8))}</th>`).join('');
+      const afm = r => {
+        let txt = r.afmHrs == null ? '—' : r.afmHrs.toFixed(1) + 'h', cls = '';
+        if (r.isOff) { txt = 'Off'; cls = 'tint-muted'; }
         else if (r.afmHrs != null && (r.fairTgtHrs != null ? r.fairTgtHrs : r.tgtHrs) > 0 && !(r.isToday && r.afmHrs < (r.fairTgtHrs != null ? r.fairTgtHrs : r.tgtHrs))) {
           const tg = r.fairTgtHrs != null ? r.fairTgtHrs : r.tgtHrs; // v12.8.11: Fair Target (office DLS), same as Form
-          if (r.afmHrs >= tg) afmCls = 'tint-green';
-          else if (r.afmHrs < tg * 0.5) afmCls = 'tint-red';
+          if (r.afmHrs >= tg) cls = 'tint-green';
+          else if (r.afmHrs < tg * 0.5) cls = 'tint-red';
         }
-        const day = `${DOW[r.dow]} ${Number(r.iso.slice(8))}`;
-        return `<tr class="${r.isToday ? 'is-today' : ''}">
-          <td class="life7-day">${day}</td>
-          <td><span class="life7-cell ${wakeCls}">${r.wakeMin != null ? lifeShortClock_(r.wakeMin) : '—'}</span></td>
-          <td><span class="life7-cell ${sleepCls}">${hrs(r.sleepMin)}</span></td>
-          <td><span class="life7-cell">${hrs(r.phoneMin)}</span></td>
-          <td><span class="life7-cell ${travelCls}">${hrs(r.travelMin)}</span></td>
-          <td><span class="life7-cell ${afmCls}">${afmTxt}</span></td>
-        </tr>`;
-      }).join('');
+        return [txt, cls];
+      };
+      const line = (lbl, fn) => `<tr><th class="life7-lbl" scope="row">${lbl}</th>${rows.map(r => { const v = fn(r); return tdc(r, v[0], v[1]); }).join('')}</tr>`;
+      body.innerHTML = [
+        line('Bed', r => [bed(r.bedRelMin), '']),
+        line('Wake', r => [r.wakeMin != null ? lifeShortClock_(r.wakeMin) : '—', (r.wakeMin != null && r.wakeMin > 300) ? 'tint-red' : '']),
+        line('Sleep', r => [hrs(r.sleepMin), (r.sleepMin != null && r.sleepMin < 300) ? 'tint-red' : '']),
+        line('Phone', r => [hrs(r.phoneMin), '']),
+        line('Travel', r => [hrs(r.travelMin), (r.travelMin != null && r.travelMin > 90) ? 'tint-amber' : '']),
+        line('AFM', afm)
+      ].join('');
     }
 
     function renderWormChart() {

@@ -722,8 +722,14 @@
         <!-- 1. Today's Time Audit (v12.8.16 overhaul: what is left of the plan + study windows ahead; tap = ⓘ) -->
         <div id="timeAuditCard" onclick="openTimeAuditSheet()" class="paper-card cursor-pointer ta-card">
           <div class="ta-hd">
-            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Today's Time Audit&nbsp;<span class="normal-case">ⓘ</span></div>
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap"><span id="taTitle">Today's Time Audit</span>&nbsp;<span class="normal-case">ⓘ</span></div>
             <span id="taStatus" class="ta-meta">—</span>
+          </div>
+          <!-- v12.8.20: day stepper (last 5 days from timeAuditHistory); also drives Timeline + Where Today Went. No extra server call. -->
+          <div class="ta-step" onclick="event.stopPropagation()">
+            <button id="taPrevBtn" type="button" class="ta-step-btn" onclick="stepTaDay(-1)" aria-label="Previous day">‹</button>
+            <span id="taDayLbl" class="ta-step-lbl tabular-nums" aria-live="polite">Today</span>
+            <button id="taNextBtn" type="button" class="ta-step-btn" onclick="stepTaDay(1)" aria-label="Next day" disabled>›</button>
           </div>
           <div class="ta-hero"><div class="ta-big font-broadcast tabular-nums"><span id="taLeftVal">—</span><small id="taLeftUnit">to go</small></div><div id="taVerdict" class="ta-verdict">—</div></div>
           <div id="taLeftSub" class="ta-sub">—</div>
@@ -735,7 +741,7 @@
         <!-- 1b. Timeline (v12.8.16: always visible, clock order, live leg, usual upcoming stops, study windows) -->
         <div id="taTimelineCard" class="paper-card ta-card">
           <div class="ta-hd">
-            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Timeline</div>
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap" id="taTlTitle">Timeline</div>
             <span id="taPingCount" class="ta-meta">—</span>
           </div>
           <ul id="taTimeline" class="ta-tl"></ul>
@@ -744,7 +750,7 @@
         <!-- 1c. Where today went (v12.8.16: 24h split, time + %) -->
         <div id="taSplitCard" onclick="openTimeAuditSheet()" class="paper-card cursor-pointer ta-card">
           <div class="ta-hd">
-            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Where Today Went</div>
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap" id="taSplitTitle">Where Today Went</div>
             <span class="ta-meta">of 24h</span>
           </div>
           <div id="taBar" class="ta-bar" role="img" aria-label="24-hour day split"></div>
@@ -764,7 +770,7 @@
               <span id="sigCircuitPill" class="inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider tabular-nums whitespace-nowrap circuit-pill-muted">Circuit · —</span>
               <span id="sigCircuitDate" class="text-[9px] text-[#556070] tabular-nums whitespace-nowrap">Awaiting Watch sync</span>
             </div>
-            <div id="sigCircuitMeta" class="text-[10px] font-semibold text-[#0b1526] tabular-nums whitespace-nowrap">—</div>
+            <div id="sigCircuitMeta" class="font-broadcast text-[11px] font-semibold text-[#0b1526] tabular-nums whitespace-nowrap">—</div>
             <div id="sigNextBodyMove" class="flex items-start gap-1.5 text-[10px] leading-snug text-[#334155]"><span id="sigNextBodyDot" class="move-dot move-dot-muted"></span><span id="sigNextBodyMoveTxt" class="min-w-0">—</span></div>
           </div>
           <div id="healthMissSig" class="hidden health-miss-banner"></div>
@@ -814,17 +820,13 @@
           <div id="leversList" class="space-y-2"></div>
         </div>
 
-        <!-- 4. Last 7 Days: Life vs Study (only outlier cells are tinted) -->
+        <!-- 4. Last 5 Days: Life vs Study (v12.8.20: transposed, days as columns, + Bed; only outlier cells are tinted) -->
         <div id="lifeLast7Card" onclick="showStatTip('lifeLast7')" class="paper-card cursor-pointer p-3.5 space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Last 7 Days: Life vs Study&nbsp;<span class="normal-case">ⓘ</span></div>
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Last 5 Days: Life vs Study&nbsp;<span class="normal-case">ⓘ</span></div>
           </div>
-          <table class="life7-table w-full table-fixed text-left tabular-nums">
-            <thead>
-              <tr class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">
-                <th class="life7-day">Day</th><th>Wake</th><th>Sleep</th><th>Phone</th><th>Travel</th><th>AFM</th>
-              </tr>
-            </thead>
+          <table class="life7-table is-t w-full table-fixed tabular-nums">
+            <thead><tr id="life7Head" class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]"></tr></thead>
             <tbody id="life7Body"></tbody>
           </table>
         </div>

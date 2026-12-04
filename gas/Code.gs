@@ -1,5 +1,5 @@
 /**
-- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.8.19)
+- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.8.20)
 - Bound to: AFM Daily Plan (1x) Google Sheet
  */
 
@@ -48,7 +48,7 @@ const PHASE_WEIGHTS = {
 };
 
 const CONFIG = {
-  VERSION: '12.8.19',
+  VERSION: '12.8.20',
   SUBJECT_ID: ACTIVE_SUBJECT.id,
   ACTIVE_PHASE: 'R1_LECTURES',
   DEADLINE_ISO: ACTIVE_SUBJECT.goal.deadlineISO,        // lectures finish line (Summary "Hard deadline")
@@ -3261,46 +3261,56 @@ function computeLife_(facts, studyStats, lifeData, todayISO) {
   const fairHrsOf = function(d) { return dayFairTgtHrs_(d); }; // v12.8.11 Fair Target (office DLS)
 
   // ---- 1. Today's Time Audit (raw parts; the browser does the live clock maths) ----
-  const t = byDate[todayISO] || {};
-  const todayRow = rowByIso[todayISO] || null;
-  // v12.8.12: shared gap hours (same as Form), so a catch-up log today never shows the Time Audit as done
-  const studyMinToday = todayRow ? Math.round((dayCreditLecHrs_(todayRow) + Math.max(0, todayRow.revDoneHrs || 0)) * 60) : Math.round((facts.todayWatchedMins || 0) + (facts.todayRevDoneMins || 0));
-  // v12.8.11: today's need uses the Fair Target (late office lowers it, early office raises it)
-  const targetMinToday = todayRow ? Math.round(fairHrsOf(todayRow) * 60) : Math.round((facts.todayTargetMins || 0) + (facts.todayRevTargetMins || 0));
+  // v12.8.20: one builder per day, so the Life tab can step back through the last 5 days (timeAuditHistory)
   const lateExitMin = (typeof settings.lateExitMin === 'number') ? settings.lateExitMin : OFFICE_DLS_.NORMAL_OFF_DEP_MIN; // Settings late_exit_time (v12.8.11: 18:00 fallback)
-  const offDepMin = lifeClockMin_(t.offDep);
-  // v12.8.16: today's Train Ping Leave time (Daily Raw col P) replaces the Settings library_plan_end when present
-  const trainLeaveMin = lifeClockMin_(t.trainLeave || '');
-  const libPlanStart = lifeClockMin_(settings.libraryPlanStart || ''), libPlanEnd = trainLeaveMin !== null ? trainLeaveMin : lifeClockMin_(settings.libraryPlanEnd || '');
-  const la = lifeClockMin_(t.libArr), ld = lifeClockMin_(t.libDep), oa = lifeClockMin_(t.offArr);
-  const timeAudit = {
-    date: todayISO,
-    wakeMin: (typeof t.wakeMin === 'number') ? t.wakeMin : null,
-    capMin: (facts && typeof facts.tonightCapMin === 'number') ? facts.tonightCapMin : sp.paceCapMin, // v12.8.12: tonight's active cap
-    sleepMin: (typeof t.sleepMin === 'number' && isFinite(t.sleepMin) && t.sleepMin > 0) ? Math.round(t.sleepMin) : null, // v12.8.15: last night, for the 24h bar
-    pings: { homeDep: t.homeDep || '', libArr: t.libArr || '', libDep: t.libDep || '', offArr: t.offArr || '', offDep: t.offDep || '', homeArr: t.homeArr || '' },
-    trainLeave: trainLeaveMin !== null ? (t.trainLeave || '') : '', // v12.8.16: display only
-    studyMin: studyMinToday,
-    targetMin: targetMinToday,
-    leftMin: Math.max(0, targetMinToday - studyMinToday),
-    isPlannedOff: !!(todayRow && todayRow.isDayOff),
-    travelMin: lifeTravelMin_(t),
-    officeMin: (oa !== null && offDepMin !== null && offDepMin > oa) ? offDepMin - oa : null,
-    libMin: (la !== null && ld !== null && ld > la) ? ld - la : null,
-    libPlanMin: (libPlanStart !== null && libPlanEnd !== null && libPlanEnd > libPlanStart) ? libPlanEnd - libPlanStart : null,
-    libDeltaMin: (la !== null && libPlanStart !== null) ? la - libPlanStart : null,
-    lateExitMin: lateExitMin,
-    lateByMin: (offDepMin !== null && lateExitMin !== null && offDepMin > lateExitMin) ? offDepMin - lateExitMin : 0,
-    settleMin: OFFICE_DLS_.SETTLE_MIN,
-    planMin: todayRow ? Math.round(tgtHrsOf(todayRow) * 60) : targetMinToday,
-    fairMode: todayRow ? (todayRow.fairMode || null) : null
+  const t = byDate[todayISO] || {}; // today's Life Data row (the levers below read it too)
+  const buildTimeAudit = function(iso) {
+    const isTodayIso = iso === todayISO;
+    const t = byDate[iso] || {};
+    const row = rowByIso[iso] || null;
+    // v12.8.12: shared gap hours (same as Form), so a catch-up log today never shows the Time Audit as done
+    const studyMin = row ? Math.round((dayCreditLecHrs_(row) + Math.max(0, row.revDoneHrs || 0)) * 60)
+      : (isTodayIso ? Math.round((facts.todayWatchedMins || 0) + (facts.todayRevDoneMins || 0)) : 0);
+    // v12.8.11: the day's need uses the Fair Target (late office lowers it, early office raises it)
+    const targetMin = row ? Math.round(fairHrsOf(row) * 60)
+      : (isTodayIso ? Math.round((facts.todayTargetMins || 0) + (facts.todayRevTargetMins || 0)) : 0);
+    const offDepMin = lifeClockMin_(t.offDep);
+    // v12.8.16: the day's Train Ping Leave time (Daily Raw col P) replaces the Settings library_plan_end when present
+    const trainLeaveMin = lifeClockMin_(t.trainLeave || '');
+    const libPlanStart = lifeClockMin_(settings.libraryPlanStart || ''), libPlanEnd = trainLeaveMin !== null ? trainLeaveMin : lifeClockMin_(settings.libraryPlanEnd || '');
+    const la = lifeClockMin_(t.libArr), ld = lifeClockMin_(t.libDep), oa = lifeClockMin_(t.offArr);
+    const dw = dowOf(iso);
+    return {
+      date: iso,
+      wakeMin: (typeof t.wakeMin === 'number') ? t.wakeMin : null,
+      // v12.8.12: tonight's active cap today; earlier days use the plain pace cap
+      capMin: (isTodayIso && facts && typeof facts.tonightCapMin === 'number') ? facts.tonightCapMin : sp.paceCapMin,
+      sleepMin: (typeof t.sleepMin === 'number' && isFinite(t.sleepMin) && t.sleepMin > 0) ? Math.round(t.sleepMin) : null, // v12.8.15: last night, for the 24h bar
+      pings: { homeDep: t.homeDep || '', libArr: t.libArr || '', libDep: t.libDep || '', offArr: t.offArr || '', offDep: t.offDep || '', homeArr: t.homeArr || '' },
+      trainLeave: trainLeaveMin !== null ? (t.trainLeave || '') : '', // v12.8.16: display only
+      studyMin: studyMin,
+      targetMin: targetMin,
+      leftMin: Math.max(0, targetMin - studyMin),
+      isPlannedOff: !!(row && row.isDayOff),
+      travelMin: lifeTravelMin_(t),
+      officeMin: (oa !== null && offDepMin !== null && offDepMin > oa) ? offDepMin - oa : null,
+      libMin: (la !== null && ld !== null && ld > la) ? ld - la : null,
+      libPlanMin: (libPlanStart !== null && libPlanEnd !== null && libPlanEnd > libPlanStart) ? libPlanEnd - libPlanStart : null,
+      libDeltaMin: (la !== null && libPlanStart !== null) ? la - libPlanStart : null,
+      lateExitMin: lateExitMin,
+      lateByMin: (offDepMin !== null && lateExitMin !== null && offDepMin > lateExitMin) ? offDepMin - lateExitMin : 0,
+      settleMin: OFFICE_DLS_.SETTLE_MIN,
+      planMin: row ? Math.round(tgtHrsOf(row) * 60) : targetMin,
+      fairMode: row ? (row.fairMode || null) : null,
+      // v12.8.16: Life tab overhaul inputs (display only). Library plan end (Train Ping leave when sent), weekday flag
+      libPlanStartMin: libPlanStart,
+      libPlanEndMin: libPlanEnd,
+      isWeekday: dw >= 1 && dw <= 5
+    };
   };
-  // v12.8.16: Life tab overhaul inputs (display only). Library plan end (Train Ping leave when sent), weekday flag,
-  // and usual weekday ping times = median of the last 10 earlier weekdays that have that ping (pings began 30 Nov 2026,
+  const timeAudit = buildTimeAudit(todayISO);
+  // Usual weekday ping times = median of the last 10 earlier weekdays that have that ping (pings began 30 Nov 2026,
   // so n is small at first; the browser shows an upcoming stop only when n >= 2).
-  timeAudit.libPlanStartMin = libPlanStart;
-  timeAudit.libPlanEndMin = libPlanEnd;
-  timeAudit.isWeekday = (function(dw) { return dw >= 1 && dw <= 5; })(dowOf(todayISO));
   timeAudit.normalHomeMin = OFFICE_DLS_.NORMAL_HOME_ARR_MIN;
   timeAudit.usual = (function() {
     const prior = hist.filter(function(h) { const dw = dowOf(h.date); return h && h.date && h.date < todayISO && dw >= 1 && dw <= 5; });
@@ -3327,6 +3337,11 @@ function computeLife_(facts, studyStats, lifeData, todayISO) {
     const med = vals.length >= 3 ? lifeMedian_(vals) : null;
     return { min: med === null ? OFFICE_DLS_.NORMAL_COMMUTE_MIN : Math.round(med), n: vals.length, fallback: med === null };
   })();
+
+  // v12.8.20: the last 5 days ending today, same shape (today = the timeAudit object above), for the Life tab date stepper
+  const timeAuditHistory = [];
+  for (let k = 4; k >= 1; k--) timeAuditHistory.push(buildTimeAudit(lifeAddDaysIso_(todayISO, -k)));
+  timeAuditHistory.push(timeAudit);
 
   // ---- 2. Study days joined with Life Data (one row per finished, non-off, non-test plan day) ----
   const days = [];
@@ -3409,6 +3424,9 @@ function computeLife_(facts, studyStats, lifeData, todayISO) {
       iso: iso, dow: dowOf(iso), isToday: isToday,
       wakeMin: (typeof h.wakeMin === 'number') ? h.wakeMin : null,
       sleepMin: (typeof h.sleepMin === 'number') ? Math.round(h.sleepMin) : null,
+      // v12.8.20: the night before (sleep onset on this date's row), e.g. "11:05 PM"; bedRelMin < 0 = before midnight
+      bedRelMin: (typeof h.bedtimeRelMin === 'number' && isFinite(h.bedtimeRelMin)) ? Math.round(h.bedtimeRelMin) : null,
+      bedtimeLabel: (typeof h.bedtimeRelMin === 'number' && isFinite(h.bedtimeRelMin)) ? formatRelMinClock_(h.bedtimeRelMin) : '',
       phoneMin: phoneOn(iso) !== null ? Math.round(phoneOn(iso)) : null,
       travelMin: lifeTravelMin_(h),
       afmHrs: d ? Math.round(afmHrsOf(d) * 10) / 10 : null,
@@ -3451,7 +3469,7 @@ function computeLife_(facts, studyStats, lifeData, todayISO) {
     showJetlag: (todayDow === 5 || todayDow === 6) && jet.hrs !== null && jet.hrs > 1.5
   };
 
-  return { timeAudit: timeAudit, levers: levers, last7: last7, body: body, studyDayN: days.length };
+  return { timeAudit: timeAudit, timeAuditHistory: timeAuditHistory, levers: levers, last7: last7, body: body, studyDayN: days.length };
 }
 
 // Worm chart: cumulative lectures (capped at the main syllabus) + revision, from the first plan day to the revision deadline.
