@@ -1,5 +1,5 @@
 /**
-- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.8.18)
+- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.8.19)
 - Bound to: AFM Daily Plan (1x) Google Sheet
  */
 
@@ -48,7 +48,7 @@ const PHASE_WEIGHTS = {
 };
 
 const CONFIG = {
-  VERSION: '12.8.18',
+  VERSION: '12.8.19',
   SUBJECT_ID: ACTIVE_SUBJECT.id,
   ACTIVE_PHASE: 'R1_LECTURES',
   DEADLINE_ISO: ACTIVE_SUBJECT.goal.deadlineISO,        // lectures finish line (Summary "Hard deadline")
@@ -1529,7 +1529,12 @@ function computeMatch_(facts, todayISO) {
     const cumEnd = d.cumHrs;
     runningPrevCum = cumEnd;
     if (d.iso > todayISO || d.isDayOff) return;
-    if (d.iso < todayISO && d.cumHrs <= liveMatch.startHrs && d.planPos <= liveMatch.startHrs) return;
+    // v12.8.19: a day belongs to the live match by where its batting STARTED. A day that started before this
+    // chapter and ended at (or before) its start only finished the previous chapter, so it is not an innings here
+    // (being behind plan used to leave such days in as 0-run rows with planned balls and wickets). A day that
+    // started on this chapter stays, even with 0 runs (an unlogged or collapsed day is still a wicket here).
+    // 0.05h matches the 3-minute "chapter finished" tolerance in liveChapterIdx above. Today follows the same rule.
+    if (cumStart < liveMatch.startHrs - 0.05 && cumEnd <= liveMatch.startHrs + 0.05) return;
     const chapterPlannedHrs = d.planPos > liveMatch.startHrs ? Math.min(d.lecTargetHrs, Math.max(0, d.planPos - liveMatch.startHrs)) : d.lecTargetHrs;
     const effStart = Math.max(cumStart, liveMatch.startHrs);
     const effEnd = Math.max(cumEnd, liveMatch.startHrs);
@@ -3306,6 +3311,21 @@ function computeLife_(facts, studyStats, lifeData, todayISO) {
       out[k] = med === null ? null : { min: Math.round(med), n: vals.length };
     });
     return out;
+  })();
+  // v12.8.19: Cipla -> Home commute = median of each earlier weekday's own (home_arrival - office_departure), last 10
+  // such days, 30-240 min, no library stop after office. Fewer than 3 days: the 2h office -> home constant.
+  timeAudit.commuteHome = (function() {
+    const vals = hist.filter(function(h) { const dw = dowOf(h.date); return h && h.date && h.date < todayISO && dw >= 1 && dw <= 5; })
+      .map(function(h) {
+        const od = lifeClockMin_(h.offDep || ''), ha = lifeClockMin_(h.homeArr || ''), la = lifeClockMin_(h.libArr || '');
+        if (od === null || ha === null) return null;
+        if (la !== null && la > od && la < ha) return null;
+        const g = ha - od;
+        return (g >= 30 && g <= 240) ? g : null;
+      })
+      .filter(function(v) { return v !== null; }).slice(-10);
+    const med = vals.length >= 3 ? lifeMedian_(vals) : null;
+    return { min: med === null ? OFFICE_DLS_.NORMAL_COMMUTE_MIN : Math.round(med), n: vals.length, fallback: med === null };
   })();
 
   // ---- 2. Study days joined with Life Data (one row per finished, non-off, non-test plan day) ----

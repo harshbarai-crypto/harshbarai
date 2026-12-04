@@ -761,14 +761,14 @@
 
       lecSel.value = hasTodayLec ? appState.todayStopLec : '';
       revSel.value = hasTodayRev ? appState.todayRevTill : '';
-      document.getElementById('eodTimeInput').value = hasTodayLec ? formatHoursToTime(appState.todayStopTimeHrs || 0) : '00:00:00';
+      setLogTimeStr_(hasTodayLec ? formatHoursToTime(appState.todayStopTimeHrs || 0) : '00:00:00');
       setTimeUnlocked(false);
 
       const lastHint = document.getElementById('logLastStoppedHint');
       if (lastHint) {
         const hintCode = hasTodayLec ? appState.todayStopLec : (appState.latestStopLec || pivotCode);
         const hintHrs = hasTodayLec ? (appState.todayStopTimeHrs || 0) : (appState.latestStopTimeHrs || refTimeHrs);
-        const tShort = formatHoursToTime(hintHrs).slice(0, 5);
+        const tShort = fmtLogHM_(hintHrs); // v12.8.19: H:MM like the pill
         lastHint.textContent = hintCode ? `Last: ${shortLecCode(hintCode)} (${tShort})` : '';
       }
       const lastRevHint = document.getElementById('logLastRevisedHint');
@@ -912,9 +912,9 @@
       if (target) {
         sel.value = target.code;
         if (typeof onLectureChange === 'function') onLectureChange();
-        if (timeEl) timeEl.value = fmtHrsHMS(target.durHrs);
+        if (timeEl) setLogTimeStr_(fmtHrsHMS(target.durHrs));
         if (typeof markLogDirty === 'function') markLogDirty(true);
-        showToast('Lecture → ' + shortLecCode(target.code) + ' (' + fmtHrsHMS(target.durHrs) + ')');
+        showToast('Lecture → ' + shortLecCode(target.code) + ' (' + fmtLogHM_(target.durHrs) + ')');
       }
     }
 
@@ -2411,7 +2411,7 @@
       if (hint) {
         if (isTimeUnlocked) {
           const lec = appState && appState.lectures ? appState.lectures.find(l => l.code === selVal) : null;
-          hint.textContent = lec ? `Duration: ${fmtHM(lec.durHrs)}` : 'Unlocked';
+          hint.textContent = lec ? `Duration: ${fmtLogHM_(lec.durHrs)}` : 'Unlocked'; // v12.8.19: H:MM, same as the pill and wheel
           hint.className = 'text-[10px] font-semibold text-[#1d4ed8] tabular-nums';
         } else if (selVal) {
           hint.textContent = 'Locked · Tap to edit time';
@@ -2437,9 +2437,125 @@
       const code = document.getElementById('eodLectureSelect')?.value || '';
       const lec = appState.lectures.find(l => l.code === code);
       if (!lec) return;
-      const targetHrs = Math.max(0, Math.min(lec.durHrs, lec.durHrs * pct));
-      document.getElementById('eodTimeInput').value = formatHoursToTime(targetHrs);
+      let targetHrs = Math.max(0, Math.min(lec.durHrs, lec.durHrs * pct));
+      if (pct < 1) targetHrs = Math.floor(targetHrs * 60 + 1e-6) / 60; // v12.8.19: whole minutes; End keeps the exact length
+      setLogTimeStr_(formatHoursToTime(targetHrs));
       markLogDirty(true);
+    }
+
+    // ===== v12.8.19: Stopped-at time as H:MM (pill + wheel). The hidden #eodTimeInput keeps the exact HH:MM:SS =====
+    // so the save payload, draft, undo and the server stay unchanged; seconds only drop when the time is edited.
+    function fmtLogHM_(hrs) {
+      const tot = Math.floor(Math.max(0, Number(hrs) || 0) * 60 + 1e-6);
+      return `${Math.floor(tot / 60)}:${String(tot % 60).padStart(2, '0')}`;
+    }
+    function syncTimePill_() {
+      const pill = document.getElementById('eodTimePill');
+      const inp = document.getElementById('eodTimeInput');
+      if (pill && inp) pill.textContent = fmtLogHM_(parseTimeToHours(inp.value));
+    }
+    function setLogTimeStr_(str) {
+      const inp = document.getElementById('eodTimeInput');
+      if (inp) inp.value = String(str || '00:00:00');
+      syncTimePill_();
+    }
+
+    const TW_ROW_ = 36;
+    let twState_ = null; // { code, durHrs, maxMin, startMin, timers }
+    function twIdx_(drum, count) {
+      return Math.max(0, Math.min(count - 1, Math.round(drum.scrollTop / TW_ROW_)));
+    }
+    function twFill_(drum, count, fmt) {
+      let html = '<div class="tw-pad"></div>';
+      for (let i = 0; i < count; i++) html += `<div class="tw-it" role="option" data-i="${i}">${fmt(i)}</div>`;
+      drum.innerHTML = html + '<div class="tw-pad"></div>';
+    }
+    function twPaint_() {
+      if (!twState_) return;
+      const hD = document.getElementById('twHours'), mD = document.getElementById('twMins');
+      const h = twIdx_(hD, hD.querySelectorAll('.tw-it').length), m = twIdx_(mD, 60);
+      const lastH = Math.floor(twState_.maxMin / 60), lastM = twState_.maxMin % 60;
+      hD.querySelectorAll('.tw-it').forEach((el, i) => { el.classList.toggle('is-on', i === h); el.setAttribute('aria-selected', i === h ? 'true' : 'false'); });
+      mD.querySelectorAll('.tw-it').forEach((el, i) => {
+        el.classList.toggle('is-on', i === m);
+        el.classList.toggle('is-over', h === lastH && i > lastM);
+        el.setAttribute('aria-selected', i === m ? 'true' : 'false');
+      });
+    }
+    function twSettle_() {
+      // after the wheel stops: in the lecture's last hour, minutes past its length roll back to the end
+      if (!twState_) return;
+      const hD = document.getElementById('twHours'), mD = document.getElementById('twMins');
+      const h = twIdx_(hD, hD.querySelectorAll('.tw-it').length), m = twIdx_(mD, 60);
+      const lastH = Math.floor(twState_.maxMin / 60), lastM = twState_.maxMin % 60;
+      if (h === lastH && m > lastM) mD.scrollTo({ top: lastM * TW_ROW_, behavior: 'smooth' });
+      twPaint_();
+    }
+    function twBind_(drum, count) {
+      if (drum.dataset.twBound) return;
+      drum.dataset.twBound = '1';
+      let raf = 0, settleT = null;
+      drum.addEventListener('scroll', () => {
+        if (!raf) raf = requestAnimationFrame(() => { raf = 0; twPaint_(); });
+        clearTimeout(settleT);
+        settleT = setTimeout(twSettle_, 140); // Safari has no dependable scrollend: settle once scrolling goes quiet
+      }, { passive: true });
+      drum.addEventListener('click', (e) => {
+        const it = e.target.closest('.tw-it');
+        if (it) drum.scrollTo({ top: Number(it.dataset.i) * TW_ROW_, behavior: 'smooth' });
+      });
+      drum.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          drum.scrollBy({ top: e.key === 'ArrowDown' ? TW_ROW_ : -TW_ROW_, behavior: 'smooth' });
+        } else if (e.key === 'Enter') { e.preventDefault(); closeTimeWheel(true); }
+        else if (e.key === 'Escape') { e.preventDefault(); closeTimeWheel(false); }
+      });
+    }
+    function openTimeWheel() {
+      if (!appState || !Array.isArray(appState.lectures)) return;
+      const code = document.getElementById('eodLectureSelect')?.value || '';
+      if (!code) { showToast('Select a lecture first'); return; }
+      const lec = appState.lectures.find(l => l.code === code);
+      if (!lec) return;
+      if (!isTimeUnlocked) setTimeUnlocked(true);
+      const maxMin = Math.max(0, Math.floor(lec.durHrs * 60 + 1e-6));
+      const startMin = Math.min(maxMin, Math.floor(parseTimeToHours(document.getElementById('eodTimeInput').value) * 60 + 1e-6));
+      twState_ = { code, durHrs: lec.durHrs, maxMin, startMin };
+      const hD = document.getElementById('twHours'), mD = document.getElementById('twMins');
+      const hCount = Math.floor(maxMin / 60) + 1;
+      twFill_(hD, hCount, i => String(i));
+      twFill_(mD, 60, i => String(i).padStart(2, '0'));
+      twBind_(hD, hCount); twBind_(mD, 60);
+      const sub = document.getElementById('twSub');
+      if (sub) sub.textContent = `${shortLecCode(code)} · max ${fmtLogHM_(lec.durHrs)}`;
+      const modal = document.getElementById('timeWheelModal');
+      modal.classList.remove('hidden');
+      setModalScrollLock_(true);
+      // set the positions only once the sheet is laid out (a hidden drum has no height and would open at 0)
+      requestAnimationFrame(() => {
+        hD.scrollTop = Math.floor(startMin / 60) * TW_ROW_;
+        mD.scrollTop = (startMin % 60) * TW_ROW_;
+        twPaint_();
+        try { mD.focus({ preventScroll: true }); } catch (e) {}
+      });
+    }
+    function closeTimeWheel(commit) {
+      const modal = document.getElementById('timeWheelModal');
+      if (commit && twState_) {
+        const hD = document.getElementById('twHours'), mD = document.getElementById('twMins');
+        const h = twIdx_(hD, hD.querySelectorAll('.tw-it').length), m = twIdx_(mD, 60);
+        const pick = Math.min(twState_.maxMin, h * 60 + m);
+        const stillSame = (document.getElementById('eodLectureSelect')?.value || '') === twState_.code;
+        if (stillSame && pick !== twState_.startMin) {
+          // picking the lecture's last minute saves its exact length (same as End); otherwise whole minutes
+          setLogTimeStr_(formatHoursToTime(pick === twState_.maxMin ? twState_.durHrs : pick / 60));
+          markLogDirty(true);
+        }
+      }
+      twState_ = null;
+      if (modal) modal.classList.add('hidden');
+      setModalScrollLock_(false);
     }
 
     function onRainToggle() {
@@ -3746,10 +3862,14 @@
         if (isWd) {
           if (la !== null && ld === null && oa === null && pe !== null && pe > nowM) wins.push({ kind: 'lib', lbl: 'Library', start: nowM, end: Math.min(pe, P.cap) });
           else if (la === null && oa === null && ps !== null && pe !== null && pe > nowM && (hd === null || hd < pe - 30)) wins.push({ kind: 'lib_plan', lbl: 'Library (plan)', start: Math.max(nowM, ps), end: Math.min(pe, P.cap) });
-          const homeAt = ha !== null ? ha : (U.homeArr && U.homeArr.n >= 2 ? U.homeArr.min : ta.normalHomeMin);
+          let homeAt = ha !== null ? ha : (U.homeArr && U.homeArr.n >= 2 ? U.homeArr.min : ta.normalHomeMin);
+          // v12.8.19: still at Cipla (arrived, no departure yet): you cannot be home before now + your usual commute
+          const atOffice = oa !== null && od === null && ha === null;
+          const commute = (ta.commuteHome && typeof ta.commuteHome.min === 'number') ? ta.commuteHome.min : 120;
+          if (atOffice && typeof homeAt === 'number') homeAt = Math.max(homeAt, nowM + commute);
           if (typeof homeAt === 'number') {
             const st = Math.max(nowM, homeAt + settleAllow);
-            if (st < P.cap) wins.push({ kind: 'tonight', lbl: 'Tonight', start: st, end: P.cap, projected: ha === null, homeAt });
+            if (st < P.cap) wins.push({ kind: 'tonight', lbl: 'Tonight', start: st, end: P.cap, projected: ha === null, homeAt, atOffice, commute });
           }
         } else {
           const st = Math.max(nowM, ha !== null ? ha + settleAllow : nowM);
@@ -3817,7 +3937,14 @@
           let hint = '';
           if (left > 0 && ton) {
             const startBy = P.cap - Math.max(0, left - T.wins.filter(w => w !== ton).reduce((a, w) => a + w.dur, 0));
-            if (startBy > P.now) hint = `<div class="ta-hint">To fit the rest tonight, start by <b>${escapeHtml_(taClock_(startBy))}</b>${ton.projected ? ` · home ~${escapeHtml_(lifeShortClock_(ton.homeAt))}` : ''}</div>`;
+            if (ton.atOffice) {
+              // v12.8.19: at Cipla on a weekday: back-calculate the office exit (start-by − settle − Cipla→Home commute), rounded down to 5 min
+              const settle = (typeof ta.settleMin === 'number') ? ta.settleMin : 45;
+              const rawLeave = startBy - settle - ton.commute;
+              const leaveBy = rawLeave >= P.now ? Math.max(Math.floor(rawLeave / 5) * 5, Math.ceil(P.now)) : Math.floor(rawLeave / 5) * 5;
+              if (rawLeave >= P.now) hint = `<div class="ta-hint">To fit the rest tonight: leave Cipla by <b>${escapeHtml_(taClock_(leaveBy))}</b> → start <b>${escapeHtml_(taClock_(leaveBy + ton.commute + settle))}</b></div>`;
+              else hint = `<div class="ta-hint">Leave-by was <b>${escapeHtml_(taClock_(leaveBy))}</b> · leave now → start ~<b>${escapeHtml_(taClock_(P.now + ton.commute + settle))}</b></div>`;
+            } else if (startBy > P.now) hint = `<div class="ta-hint">To fit the rest tonight, start by <b>${escapeHtml_(taClock_(startBy))}</b>${ton.projected ? ` · home ~${escapeHtml_(lifeShortClock_(ton.homeAt))}` : ''}</div>`;
           }
           wl.innerHTML = `<div class="ta-hr"></div>${rows}${hint}`;
         }
@@ -3893,7 +4020,7 @@
         title: `Today's Time Audit · ${fmtIsoHuman(ta.date)}`,
         bullets: [
           `To go\nWhat is left of today's full plan (${fmtLifeMins(ta.planMin || 0)}), not the office-adjusted Fair Target. Study = logged lectures + revision.`,
-          'Windows\nStudy time still ahead before books close: the library block (Settings plan, or today\'s Train Ping leave time) and tonight after you reach home + 45m settle. Office break and train do not count. Before you reach home, tonight uses your usual weekday home time (median of earlier pinged weekdays), or 8:00 PM until 2 days exist.',
+          'Windows\nStudy time still ahead before books close: the library block (Settings plan, or today\'s Train Ping leave time) and tonight after you reach home + 45m settle. Office break and train do not count. Before you reach home, tonight uses your usual weekday home time (median of earlier pinged weekdays), or 8:00 PM until 2 days exist. While you are still at Cipla, home is never earlier than now + your usual Cipla→Home commute (median of earlier weekdays, 2h until 3 days exist), and the hint shows the latest time to leave Cipla.',
           'Timeline\nYour location pings in clock order, with the live leg and usual upcoming stops. The sheet stores daily study totals, not times, so study is placed by estimate (library first, then morning, then evening).',
           `Prep & settle\nThe first ${TA_PREP_MIN_}m at home in the morning (getting ready) and the first ${(typeof ta.settleMin === 'number') ? ta.settleMin : 45}m after reaching home (bath + dinner) are not counted as leak. Free/Leak = the rest of the time not covered by study, office, commute or prep.`,
           `24h split\nLast night's ${P.sleepLogged ? 'sleep' : 'sleep (no log, plan used)'} + today so far + what is left = 24h, from bedtime. ${P.parts24.map(x => x.lbl + ' ' + x.pct + '%').join(' · ')}.`,
@@ -5123,14 +5250,14 @@
       const code = document.getElementById('eodLectureSelect').value;
       if (!code) {
         setTimeUnlocked(false);
-        document.getElementById('eodTimeInput').value = '00:00:00';
+        setLogTimeStr_('00:00:00');
         return;
       }
       setTimeUnlocked(true);
       const lec = appState.lectures.find(l => l.code === code);
       const curHrs = parseTimeToHours(document.getElementById('eodTimeInput').value);
       if (lec && (curHrs <= 0 || curHrs > lec.durHrs)) {
-        document.getElementById('eodTimeInput').value = formatHoursToTime(lec.durHrs);
+        setLogTimeStr_(formatHoursToTime(lec.durHrs));
       }
     }
 
@@ -5140,17 +5267,22 @@
       const idx = appState.lectures.findIndex(l => l.code === sel.value);
       if (idx < 0) return;
       const lec = appState.lectures[idx];
-      let nextHrs = parseTimeToHours(document.getElementById('eodTimeInput').value) + delta / 60;
+      // v12.8.19: step from the whole minute shown on the pill, so 0:44:53 + 15 shows 0:59 (seconds dropped once you edit)
+      let nextHrs = Math.floor(parseTimeToHours(document.getElementById('eodTimeInput').value) * 60 + 1e-6) / 60 + delta / 60;
+      let destLec = lec;
       if (nextHrs > lec.durHrs && idx < appState.lectures.length - 1) {
-        sel.value = appState.lectures[idx + 1].code;
-        nextHrs = Math.min(appState.lectures[idx + 1].durHrs, nextHrs - lec.durHrs);
+        destLec = appState.lectures[idx + 1];
+        sel.value = destLec.code;
+        nextHrs = Math.min(destLec.durHrs, nextHrs - lec.durHrs);
       } else if (nextHrs < 0 && idx > 0) {
-        sel.value = appState.lectures[idx - 1].code;
-        nextHrs = Math.max(0, appState.lectures[idx - 1].durHrs + nextHrs);
+        destLec = appState.lectures[idx - 1];
+        sel.value = destLec.code;
+        nextHrs = Math.max(0, destLec.durHrs + nextHrs);
       } else {
         nextHrs = Math.max(0, Math.min(lec.durHrs, nextHrs));
       }
-      document.getElementById('eodTimeInput').value = formatHoursToTime(nextHrs);
+      if (nextHrs < destLec.durHrs - 1e-9) nextHrs = Math.floor(nextHrs * 60 + 1e-6) / 60; // the exact end keeps its seconds
+      setLogTimeStr_(formatHoursToTime(nextHrs));
       markLogDirty(true);
     }
 
@@ -5385,7 +5517,7 @@
             const savedLec = payload.stopLec, savedTime = payload.stopTime, savedRev = payload.revisedTill, savedNotes = payload.notes;
             renderAll();
             if (document.getElementById('eodLectureSelect')) document.getElementById('eodLectureSelect').value = savedLec;
-            if (document.getElementById('eodTimeInput')) document.getElementById('eodTimeInput').value = savedTime;
+            if (document.getElementById('eodTimeInput')) setLogTimeStr_(savedTime);
             if (document.getElementById('eodRevisedSelect')) document.getElementById('eodRevisedSelect').value = savedRev;
             if (document.getElementById('eodNotesInput')) document.getElementById('eodNotesInput').value = savedNotes;
             showNotSaved(msg);
@@ -5557,7 +5689,7 @@
         const revSel = document.getElementById('eodRevisedSelect');
         if (hasOpt(lecSel, d.lec)) lecSel.value = d.lec;
         if (hasOpt(revSel, d.rev)) revSel.value = d.rev;
-        const tEl = document.getElementById('eodTimeInput'); if (tEl && d.time) tEl.value = d.time;
+        if (d.time) setLogTimeStr_(d.time);
         const nEl = document.getElementById('eodNotesInput'); if (nEl && d.notes !== undefined) nEl.value = d.notes;
         const rEl = document.getElementById('eodRainToggle'); if (rEl) rEl.checked = !!d.rain;
         const dEl = document.getElementById('eodDoneToggle'); if (dEl) dEl.checked = !!d.done;
@@ -5853,6 +5985,7 @@
           if (dy > 72) {
             if (modalId === 'healthModal') toggleHealthModal(false);
             else if (modalId === 'v10StatTipModal') closeStatTip();
+            else if (modalId === 'timeWheelModal') closeTimeWheel(false);
           }
         }, { passive: true });
       });

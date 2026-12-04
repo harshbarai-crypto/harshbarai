@@ -654,7 +654,9 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     body.dark-mode .nav-btn.active { color: #ffffff; }
     body.dark-mode .loading-dark-veil { background: rgba(6, 13, 28, 0.85) !important; }
     body.dark-mode .bg-\[\#0b1526\] { background-color: #1d63dc !important; color: #ffffff !important; }
-    .time-locked { opacity: 0.48; filter: grayscale(65%); pointer-events: none; user-select: none; }
+    .time-locked { opacity: 0.48; filter: grayscale(65%); user-select: none; }
+    /* v12.8.19: locked = steppers and % buttons dead; the H:MM pill stays tappable (it unlocks and opens the wheel) */
+    .time-locked button:not(#eodTimePill) { pointer-events: none; }
 
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -1431,6 +1433,35 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       min-height: 38px;
       background-color: rgba(255, 255, 255, 0.56);
     }
+
+    /* v12.8.19: Stopped-at H:MM pill + alarm-style wheel sheet (2 scroll-snap drums, 36px rows, 5 visible) */
+    #eodTimePill { cursor: pointer; align-self: stretch; border-radius: 999px; letter-spacing: 0.01em; }
+    #eodTimePill:active { background: rgba(29, 99, 220, 0.10); }
+    .tw-wheels { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; height: 180px; margin: 6px 0 env(safe-area-inset-bottom, 0px); }
+    .tw-band { position: absolute; left: 10px; right: 10px; top: 72px; height: 36px; border-radius: 12px; background: rgba(29, 99, 220, 0.08); border: 1px solid rgba(29, 99, 220, 0.18); pointer-events: none; }
+    .tw-col { position: relative; display: flex; align-items: center; gap: 4px; }
+    .tw-drum {
+      position: relative; height: 180px; width: 64px;
+      overflow-y: scroll; overflow-x: hidden; scroll-snap-type: y mandatory;
+      overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; outline: none;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 32%, #000 68%, transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, #000 32%, #000 68%, transparent 100%);
+    }
+    .tw-drum:focus-visible { box-shadow: none; }
+    .tw-pad { height: 72px; }
+    .tw-it {
+      height: 36px; line-height: 36px; text-align: center; scroll-snap-align: center; scroll-snap-stop: normal;
+      font-size: 21px; font-weight: 500; color: #94a3b8; font-variant-numeric: tabular-nums; cursor: pointer;
+      transition: color 0.12s ease, opacity 0.12s ease;
+    }
+    .tw-it.is-on { color: #0f172a; font-weight: 700; }
+    .tw-it.is-over { opacity: 0.28; }
+    .tw-unit { width: 26px; font-size: 12px; font-weight: 600; color: #64748b; }
+    .tw-colon { font-size: 21px; font-weight: 700; color: #0f172a; margin: 0 -2px 3px 0; }
+    body.dark-mode .tw-it { color: #64748b; }
+    body.dark-mode .tw-it.is-on, body.dark-mode .tw-colon { color: #f8fafc; }
+    body.dark-mode .tw-unit { color: #94a3b8; }
+    body.dark-mode .tw-band { background: rgba(96, 165, 250, 0.12); border-color: rgba(96, 165, 250, 0.24); }
 
     /* Emil Design Eng: Keyboard focus-visible rings & pointer-gated hover states */
     button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible {
@@ -2521,6 +2552,11 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       backdrop-filter: blur(20px) saturate(190%) !important;
       border: 1px solid rgba(255, 255, 255, 0.16) !important;
     }
+    /* v12.8.19: the time wheel sheet is near-opaque (glass behind moving digits is hard to read) */
+    #timeWheelModal { background-color: rgba(15, 23, 42, 0.30) !important; }
+    body.dark-mode #timeWheelModal { background-color: rgba(0, 0, 0, 0.50) !important; }
+    #timeWheelModal .tw-sheet { background: rgba(255, 255, 255, 0.96) !important; border: 1px solid rgba(255, 255, 255, 0.85) !important; }
+    body.dark-mode #timeWheelModal .tw-sheet { background: rgba(16, 22, 36, 0.96) !important; border: 1px solid rgba(255, 255, 255, 0.16) !important; }
     /* v12.7.2: dock sits lower, like iOS 26 tab bars (bottom edge just above the home bar instead of 10px above the safe area) */
     .ios-photos-dock-wrap {
       bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) - 12px)) !important;
