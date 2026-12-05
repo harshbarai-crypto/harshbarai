@@ -2217,6 +2217,7 @@
       // Render Server Coach Cards, Forecast Strip, Quant Diagnostics, and Wire All Tooltips
       renderV9QuantAndCoach();
       renderDisciplineIndex();
+      renderWeekendModeRow_();
       renderLifeDataSignals();
       applyFriendTabs_();
       renderLifeTab();
@@ -3681,6 +3682,84 @@
       if (slSub) slSub.textContent = `${di.daysInBacklog || 0}d · run ${di.maxBacklogRun || 0}d`;
     }
 
+    // ===== v12.8.21: 1-Tap Weekend Mode Switch (Form tab, Sat/Sun rows only) =====
+    let wkndModeInFlight_ = false;
+    function getActiveWeekendInfo_() {
+      if (!appState || !appState.todayISO) return { isWeekend: false, iso: '', mode: 'normal', label: '' };
+      const iso = String(appState.todayISO || '').trim();
+      let isWknd = false;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+        const dw = new Date(iso + 'T12:00:00Z').getUTCDay();
+        isWknd = (dw === 0 || dw === 6);
+      } else {
+        const ds = String(appState.todayDayShort || '').trim().toLowerCase();
+        isWknd = ds.startsWith('sat') || ds.startsWith('sun');
+      }
+      let mode = appState.todayWeekendMode || null;
+      if (!mode) {
+        if (appState.todayIsRain || appState.todayIsPlannedOff) mode = 'off';
+        else if (Math.round(appState.todayTargetMins || 0) === 300 && Math.round(appState.todayRevTargetMins || 0) === 0) mode = 'wfh';
+        else mode = 'normal';
+      }
+      return {
+        isWeekend: isWknd,
+        iso: iso,
+        mode: mode,
+        label: appState.todayLabel || iso
+      };
+    }
+
+    function renderWeekendModeRow_() {
+      const row = document.getElementById('weekendModeRow');
+      if (!row) return;
+      const info = getActiveWeekendInfo_();
+      row.classList.toggle('hidden', !info.isWeekend);
+      if (!info.isWeekend) return;
+      const lbl = document.getElementById('weekendModeDateLbl');
+      if (lbl) lbl.textContent = info.label || info.iso;
+      const seg = document.getElementById('weekendModeSeg');
+      if (seg) {
+        seg.classList.toggle('wknd-mode-seg-busy', wkndModeInFlight_);
+        seg.querySelectorAll('.wknd-mode-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.wkndmode === info.mode);
+          btn.disabled = wkndModeInFlight_;
+        });
+      }
+    }
+
+    function setWeekendDayMode(mode) {
+      if (!['normal', 'wfh', 'off'].includes(mode)) return;
+      const info = getActiveWeekendInfo_();
+      if (!info.isWeekend || !info.iso) return;
+      if (wkndModeInFlight_ || info.mode === mode) return;
+      if (!hasGasRun()) {
+        showToast('Offline / preview mode — cannot update sheet');
+        return;
+      }
+      wkndModeInFlight_ = true;
+      renderWeekendModeRow_();
+      const labels = { normal: 'Normal Wknd', wfh: 'WFH (5h)', off: 'Off (Y)' };
+      showToast(`Setting ${labels[mode] || mode}…`);
+      google.script.run
+        .withSuccessHandler(() => {
+          wkndModeInFlight_ = false;
+          loadFromSheet(true, { forceFresh: true });
+          showToast(`${labels[mode] || mode} saved — refreshing…`);
+        })
+        .withFailureHandler((err) => {
+          wkndModeInFlight_ = false;
+          renderWeekendModeRow_();
+          const msg = String(err && err.message ? err.message : err);
+          if (/Unauthorized|Read-only mode/i.test(msg)) {
+            showToast('API Key required — open Health panel');
+            if (typeof toggleHealthModal === 'function') toggleHealthModal(true);
+          } else {
+            showToast('Weekend mode failed: ' + msg);
+          }
+        })
+        .setDayMode({ targetISO: info.iso, mode: mode, apiKey: getLocalApiKey() });
+    }
+
     function fmtLifeMins(m) {
       if (m === null || m === undefined || isNaN(Number(m))) return '—';
       const v = Math.max(0, Math.round(Number(m)));
@@ -3916,9 +3995,13 @@
           else if (la === null && oa === null && ps !== null && pe !== null && pe > nowM && (hd === null || hd < pe - 30)) wins.push({ kind: 'lib_plan', lbl: 'Library (plan)', start: Math.max(nowM, ps), end: Math.min(pe, P.cap) });
           let homeAt = ha !== null ? ha : (U.homeArr && U.homeArr.n >= 2 ? U.homeArr.min : ta.normalHomeMin);
           // v12.8.19: still at Cipla (arrived, no departure yet): you cannot be home before now + your usual commute
+          // v12.8.21: departed Cipla (office_departure_time logged, home_arrival_time still blank):
+          // projected home arrival is max(usualHome, officeDep + medianCommute) instead of usualHome alone.
           const atOffice = oa !== null && od === null && ha === null;
+          const inTransitHome = od !== null && ha === null;
           const commute = (ta.commuteHome && typeof ta.commuteHome.min === 'number') ? ta.commuteHome.min : 120;
-          if (atOffice && typeof homeAt === 'number') homeAt = Math.max(homeAt, nowM + commute);
+          if (atOffice) homeAt = typeof homeAt === 'number' ? Math.max(homeAt, nowM + commute) : (nowM + commute);
+          else if (inTransitHome) homeAt = typeof homeAt === 'number' ? Math.max(homeAt, od + commute) : (od + commute);
           if (typeof homeAt === 'number') {
             const st = Math.max(nowM, homeAt + settleAllow);
             if (st < P.cap) wins.push({ kind: 'tonight', lbl: 'Tonight', start: st, end: P.cap, projected: ha === null, homeAt, atOffice, commute });
@@ -4089,7 +4172,7 @@
         title: `Time Audit · ${fmtIsoHuman(ta.date)}`,
         bullets: [
           `To go\nWhat is left of today's full plan (${fmtLifeMins(ta.planMin || 0)}), not the office-adjusted Fair Target. Study = logged lectures + revision.`,
-          'Windows\nStudy time still ahead before books close: the library block (Settings plan, or today\'s Train Ping leave time) and tonight after you reach home + 45m settle. Office break and train do not count. Before you reach home, tonight uses your usual weekday home time (median of earlier pinged weekdays), or 8:00 PM until 2 days exist. While you are still at Cipla, home is never earlier than now + your usual Cipla→Home commute (median of earlier weekdays, 2h until 3 days exist), and the hint shows the latest time to leave Cipla.',
+          'Windows\nStudy time still ahead before books close: the library block (Settings plan, or today\'s Train Ping leave time) and tonight after you reach home + 45m settle. Office break and train do not count. Before you reach home, tonight uses your usual weekday home time (median of earlier pinged weekdays), or 8:00 PM until 2 days exist. While you are still at Cipla, home is never earlier than now + your usual Cipla→Home commute (median of earlier weekdays, 2h until 3 days exist), and the hint shows the latest time to leave Cipla; once you leave Cipla, home is at least office departure + your usual Cipla→Home commute.',
           'Timeline\nYour location pings in clock order, with the live leg and usual upcoming stops. The sheet stores daily study totals, not times, so study is placed by estimate (library first, then morning, then evening).',
           `Prep & settle\nThe first ${TA_PREP_MIN_}m at home in the morning (getting ready) and the first ${(typeof ta.settleMin === 'number') ? ta.settleMin : 45}m after reaching home (bath + dinner) are not counted as leak. Free/Leak = the rest of the time not covered by study, office, commute or prep.`,
           `24h split\nLast night's ${P.sleepLogged ? 'sleep' : 'sleep (no log, plan used)'} + today so far + what is left = 24h, from bedtime. ${P.parts24.map(x => x.lbl + ' ' + x.pct + '%').join(' · ')}.`,

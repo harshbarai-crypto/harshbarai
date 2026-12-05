@@ -1,5 +1,5 @@
 /**
-- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.8.20)
+- AFM World Cup Tracker — Google Apps Script Engine (Code.gs · v12.8.21)
 - Bound to: AFM Daily Plan (1x) Google Sheet
  */
 
@@ -48,7 +48,7 @@ const PHASE_WEIGHTS = {
 };
 
 const CONFIG = {
-  VERSION: '12.8.20',
+  VERSION: '12.8.21',
   SUBJECT_ID: ACTIVE_SUBJECT.id,
   ACTIVE_PHASE: 'R1_LECTURES',
   DEADLINE_ISO: ACTIVE_SUBJECT.goal.deadlineISO,        // lectures finish line (Summary "Hard deadline")
@@ -700,7 +700,8 @@ function doPost(e) {
       saveEndOfDay: saveEndOfDay,
       saveUiModes: saveUiModes,
       saveExperiment: saveExperiment,
-      clearExperiment: clearExperiment
+      clearExperiment: clearExperiment,
+      setDayMode: setDayMode
     };
     if (!Object.prototype.hasOwnProperty.call(rpcAllowlist, fn)) {
       throw new Error('Forbidden RPC function: ' + (fn || '(empty)'));
@@ -1269,6 +1270,105 @@ function saveUiModes(payload) {
   }
 }
 
+/**
+ * v12.8.21: 1-Tap Weekend Mode Switch (Sat/Sun rows only in AFM Daily Plan -> Daily Plan).
+ * Gated by API_KEY via assertClientAuthorized_.
+ * - wfh: AF = 5, AG = 0, S = ""
+ * - normal: AF = "", AG = "", S = ""
+ * - off: AF = "", AG = "", S = "Y"
+ */
+function setDayMode(arg1, arg2, arg3) {
+  let payload = {};
+  if (arg1 && typeof arg1 === 'object') {
+    payload = arg1;
+  } else {
+    payload = { targetISO: arg1, mode: arg2 };
+    if (arg3 && typeof arg3 === 'object') {
+      if (arg3.apiKey !== undefined) payload.apiKey = arg3.apiKey;
+      if (arg3.key !== undefined) payload.key = arg3.key;
+      if (arg3.k !== undefined) payload.k = arg3.k;
+    } else if (typeof arg3 === 'string') {
+      payload.apiKey = arg3;
+    }
+  }
+  assertClientAuthorized_(payload);
+
+  const mode = String(payload.mode || '').trim().toLowerCase();
+  if (mode !== 'normal' && mode !== 'wfh' && mode !== 'off') {
+    throw new Error('Invalid weekend mode: ' + mode);
+  }
+  const tz = CONFIG.TZ;
+  const targetISO = String(payload.targetISO || payload.iso || getCurrentStudyDayISO_(Date.now(), tz)).trim();
+  if (!isValidCalendarIso_(targetISO)) {
+    throw new Error('Invalid date: ' + targetISO);
+  }
+  const dowCheck = new Date(targetISO + 'T12:00:00Z').getUTCDay();
+  if (dowCheck !== 0 && dowCheck !== 6) {
+    throw new Error('Weekend mode switch only applies to Saturday or Sunday rows.');
+  }
+
+  invalidateAppStateCache_();
+  let lock = null;
+  try {
+    if (typeof LockService !== 'undefined' && LockService && LockService.getScriptLock) {
+      lock = LockService.getScriptLock();
+      lock.waitLock(5000);
+    }
+    const ss = getAfmSpreadsheet_();
+    const dailySheet = getSheet_(ss, SHEET_NAMES.DAILY);
+    const maxCols = Math.min(Math.max(dailySheet.getLastColumn(), 33), 36);
+    const dailyVals = dailySheet.getRange(1, 1, Math.min(dailySheet.getLastRow(), CONFIG.MAX_DAILY_ROWS), maxCols).getValues();
+    const dHdrIdx = findHeaderRow_(dailyVals, 'Date');
+    const dCols = buildColMap_(dailyVals[dHdrIdx] || []);
+    const cDate = findCol_(dCols, ['date']);
+    const cDay = findCol_(dCols, ['day']);
+    const cDayOffIdx = findCol_(dCols, ['day off']);
+    const cOvLecIdx = findCol_(dCols, ['override lecture']);
+    const cOvRevIdx = findCol_(dCols, ['override revision']);
+    const colS = (cDayOffIdx >= 0 ? cDayOffIdx : 18) + 1;   // col S (19)
+    const colAF = (cOvLecIdx >= 0 ? cOvLecIdx : 31) + 1;  // col AF (32)
+    const colAG = (cOvRevIdx >= 0 ? cOvRevIdx : 32) + 1;  // col AG (33)
+
+    let row = -1;
+    if (cDate >= 0) {
+      for (let r = dHdrIdx + 1; r < dailyVals.length; r++) {
+        const rawD = dailyVals[r][cDate];
+        if (rawD instanceof Date && formatDateISO_(rawD, tz) === targetISO) { row = r + 1; break; }
+      }
+    }
+    if (row <= dHdrIdx + 1) {
+      throw new Error('No row for ' + targetISO + ' in Daily Plan — add the date row first.');
+    }
+    if (cDay >= 0) {
+      const dayStr = String(dailyVals[row - 1][cDay] || '').trim().toLowerCase();
+      if (dayStr && dayStr.indexOf('sat') !== 0 && dayStr.indexOf('sun') !== 0) {
+        throw new Error('Weekend mode switch only applies to Saturday or Sunday rows.');
+      }
+    }
+
+    if (mode === 'wfh') {
+      dailySheet.getRange(row, colAF).setValue(5);
+      dailySheet.getRange(row, colAG).setValue(0);
+      dailySheet.getRange(row, colS).setValue('');
+    } else if (mode === 'off') {
+      dailySheet.getRange(row, colAF).setValue('');
+      dailySheet.getRange(row, colAG).setValue('');
+      dailySheet.getRange(row, colS).setValue('Y');
+    } else {
+      dailySheet.getRange(row, colAF).setValue('');
+      dailySheet.getRange(row, colAG).setValue('');
+      dailySheet.getRange(row, colS).setValue('');
+    }
+    SpreadsheetApp.flush();
+    invalidateAppStateCache_();
+    return { ok: true, targetISO: targetISO, mode: mode };
+  } finally {
+    if (lock) {
+      try { lock.releaseLock(); } catch (e) {}
+    }
+  }
+}
+
 
 function buildDailyFacts_(lectures, dailyVals, todayISO, planConfig, tz) {
   const deadlineISO = (planConfig && planConfig.deadlineISO) ? planConfig.deadlineISO : CONFIG.DEADLINE_ISO;
@@ -1301,6 +1401,7 @@ function buildDailyFacts_(lectures, dailyVals, todayISO, planConfig, tz) {
   const cAhead = findCol_(dCols, ['ahead']), cPlanPos = findCol_(dCols, ['plan position']), cWatch = findCol_(dCols, ['what to watch']);
   const cStartPos = findCol_(dCols, ['start pos']), cDayOff = findCol_(dCols, ['day off']), cRevTill = findCol_(dCols, ['revised till']);
   const cTestHrs = findCol_(dCols, ['test hrs']);
+  const cOvLec = findCol_(dCols, ['override lecture']), cOvRev = findCol_(dCols, ['override revision']);
 
   let todayRowIdx = -1, prevCumHrs = 0, latestCumHrs = 0, latestPlanPosAsOfYest = 0;
   let latestRevTill = '', prevRevTill = '', prevRevLecHrsRunning = 0, hasSeenRevTill = false;
@@ -1348,6 +1449,13 @@ function buildDailyFacts_(lectures, dailyVals, todayISO, planConfig, tz) {
     const revTargetHrs = hasRevErr ? 0 : (Number(rawRevCell) || 0);
     const rawDayOffY = String(dailyVals[r][cDayOff] || '').trim().toUpperCase() === 'Y';
     const isDayOff = rawDayOffY || (!hasLecErr && !hasRevErr && lecTargetHrs <= 0 && revTargetHrs <= 0);
+    const rawOvLec = cOvLec >= 0 ? dailyVals[r][cOvLec] : '';
+    const rawOvRev = cOvRev >= 0 ? dailyVals[r][cOvRev] : '';
+    const ovLecNum = (typeof rawOvLec === 'number' && isFinite(rawOvLec)) ? rawOvLec : (String(rawOvLec || '').trim() !== '' && !isNaN(Number(rawOvLec)) ? Number(rawOvLec) : null);
+    const ovRevNum = (typeof rawOvRev === 'number' && isFinite(rawOvRev)) ? rawOvRev : (String(rawOvRev || '').trim() !== '' && !isNaN(Number(rawOvRev)) ? Number(rawOvRev) : null);
+    const weekendMode = (dayType === 'sat' || dayType === 'sun')
+      ? (rawDayOffY ? 'off' : ((ovLecNum === 5 && ovRevNum === 0) ? 'wfh' : 'normal'))
+      : null;
     const doneFlag = String(dailyVals[r][cDone] || '').trim().toLowerCase() === 'yes';
     const stopLec = hasStopLecErr ? '' : String(rawStopLecCell || '').trim();
     const stopTimeHrs = hasStopTimeErr ? 0 : toHours_(rawStopTimeCell);
@@ -1459,7 +1567,7 @@ function buildDailyFacts_(lectures, dailyVals, todayISO, planConfig, tz) {
       pct: pct, cumHrs: cumAtDay, planPos: planPos,
       whatToWatch: whatToWatch, startPos: startPos,
       aheadHrs: (typeof aheadVal === 'number' && !isNaN(aheadVal)) ? aheadVal : null,
-      testHrs: testHrs, revTill: revTill, notes: notes
+      testHrs: testHrs, revTill: revTill, notes: notes, weekendMode: weekendMode
     });
   }
 
@@ -3890,6 +3998,7 @@ function computeAppState_(rawData, todayISO, tz) {
     todayDone: todayObj ? todayObj.done : false,
     todayIsRain: todayObj ? !!todayObj.isRainExplicit : false,
     todayIsPlannedOff: todayObj ? !!todayObj.isPlannedOff : false,
+    todayWeekendMode: todayObj ? (todayObj.weekendMode || null) : null,
     todayStopLec: (todayObj && todayObj.stopLec) ? todayObj.stopLec : '',
     todayStopTimeHrs: (todayObj && todayObj.stopLec) ? todayObj.stopTimeHrs : 0,
     todayRevTill: (todayObj && todayObj.revTill) ? todayObj.revTill : '',
@@ -3985,7 +4094,7 @@ function isHealthCoachCard_(c) {
 const PUBLIC_STATE_FIELDS_ = [
   'version', 'subjectId', 'todayISO', 'deadlineISO', 'revDeadlineISO', 'planConfig', 'config', 'outOfPlanRange',
   'todayLabel', 'todayDayShort', 'todaySheetRow', 'todayTargetMins', 'todayWatchedMins',
-  'todayRevDoneMins', 'todayRevTargetMins', 'todayDone', 'todayIsRain', 'todayIsPlannedOff',
+  'todayRevDoneMins', 'todayRevTargetMins', 'todayDone', 'todayIsRain', 'todayIsPlannedOff', 'todayWeekendMode',
   'todayStopLec', 'todayStopTimeHrs', 'todayRevTill', 'latestStopLec', 'latestStopTimeHrs',
   'prevRevLectureHrs', 'todayWhatToWatch', 'todayPlanPos', 'todayStartPos', 'offDates', 'testDates',
   'basePrevCumHrs', 'overall', 'liveMatch', 'studyStats', 'quantStats', 'experiment', 'uiModes',

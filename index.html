@@ -23,8 +23,8 @@
   </script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Instrument+Serif:wght@400&display=swap" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Instrument+Serif:wght@400&display=swap" rel="stylesheet" />
     <meta name="robots" content="noindex, nofollow" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="AFM WC 27" />
@@ -3091,6 +3091,32 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     body.dark-mode .worm-legend { color: #cbd5e1; }
     body.dark-mode .ta-legend { color: #cbd5e1; }
 
+    /* v12.8.21: 1-Tap Weekend Mode Switch + Instrument Serif strictly on hero display numerals/titles */
+    .day-mode-btn.active[data-wkndmode="wfh"] {
+      background: #1d63dc;
+      color: #ffffff;
+    }
+    .day-mode-btn.active[data-wkndmode="off"] {
+      background: #be123c;
+      color: #ffffff;
+    }
+    body.dark-mode .day-mode-btn.active[data-wkndmode="off"] {
+      background: #e11d48;
+      color: #ffffff;
+    }
+    .wknd-mode-seg-busy {
+      opacity: 0.55;
+      pointer-events: none;
+    }
+    .font-hero-serif {
+      font-family: 'Instrument Serif', Georgia, serif !important;
+      font-weight: 400 !important;
+      letter-spacing: -0.01em !important;
+    }
+    .ring-score.font-hero-serif {
+      font-size: 25px;
+    }
+
 </style>
   <style>
     /* v12.6.6: one solid top bar. The header itself covers the status-bar area, so there is no gap or grey stripe. */
@@ -3259,7 +3285,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
                   <span id="liveTargetText" class="text-[10px] font-medium text-slate-400 tabular-nums leading-none">TGT 275</span>
                 </div>
                 <div class="flex items-center gap-2.5 mt-1">
-                  <span id="liveScoreText" class="font-broadcast text-[26px] sm:text-[30px] font-semibold leading-none text-white tabular-nums whitespace-nowrap">0-0</span>
+                  <span id="liveScoreText" class="font-hero-serif text-[30px] sm:text-[34px] leading-none text-white tabular-nums whitespace-nowrap">0-0</span>
                   <div class="flex flex-col justify-center leading-none">
                     <span class="text-[8.5px] font-medium uppercase tracking-wider text-slate-400">OVERS</span>
                     <span id="liveOversText" class="font-broadcast text-sm font-semibold text-slate-200 tabular-nums mt-0.5">0.0</span>
@@ -3330,7 +3356,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
           </div>
           <div class="flex items-end justify-between gap-2">
             <div class="flex items-baseline gap-1.5 min-w-0">
-              <span id="todayWatchedMins" class="font-broadcast text-xl sm:text-2xl font-semibold text-[#0b1526] tabular-nums whitespace-nowrap leading-none">0h</span>
+              <span id="todayWatchedMins" class="font-hero-serif text-2xl sm:text-[28px] text-[#0b1526] tabular-nums whitespace-nowrap leading-none">0h</span>
               <span id="todayTargetMins" class="text-xs font-medium text-[#556070] tabular-nums whitespace-nowrap">/ 4h</span>
             </div>
             <div class="flex flex-col items-end shrink-0 leading-tight">
@@ -3404,6 +3430,19 @@ border: 1px solid rgba(255, 255, 255, 0.80);
 
       <!-- SUB-TAB 1: FORM (5-SECOND DAILY SCAN) -->
       <div id="card-panel-form" class="space-y-3">
+        <!-- v12.8.21: 1-Tap Weekend Mode Switch (Form tab, Sat/Sun rows only) -->
+        <div id="weekendModeRow" class="hidden paper-card px-3 py-2 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-broadcast text-[10px] font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Weekend</div>
+            <div id="weekendModeDateLbl" class="text-[10px] font-medium text-[#556070] tabular-nums truncate">—</div>
+          </div>
+          <div id="weekendModeSeg" class="day-mode-seg inline-flex items-center rounded-full p-0.5 gap-0.5 shrink-0" role="group" aria-label="Weekend Day Mode">
+            <button type="button" data-wkndmode="normal" onclick="setWeekendDayMode('normal')" class="day-mode-btn wknd-mode-btn active rounded-full px-2 py-1 font-broadcast text-[10px] font-semibold tracking-wider whitespace-nowrap">Normal Wknd</button>
+            <button type="button" data-wkndmode="wfh" onclick="setWeekendDayMode('wfh')" class="day-mode-btn wknd-mode-btn rounded-full px-2 py-1 font-broadcast text-[10px] font-semibold tracking-wider whitespace-nowrap">WFH (5h)</button>
+            <button type="button" data-wkndmode="off" onclick="setWeekendDayMode('off')" class="day-mode-btn wknd-mode-btn rounded-full px-2 py-1 font-broadcast text-[10px] font-semibold tracking-wider whitespace-nowrap">Off (Y)</button>
+          </div>
+        </div>
+
         <!-- Performance Index (score out of 100). v12.8.3: same card, fonts and ring as Discipline Index -->
         <div onclick="showStatTip('perfIndex')" class="paper-card cursor-pointer p-3.5 space-y-2.5">
           <div class="flex items-center justify-between gap-3">
@@ -3424,7 +3463,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
                 <circle id="perfRingCircle" cx="32" cy="32" r="26" fill="none" stroke="url(#perfRingGrad)" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="163.36" style="transition: stroke-dashoffset 0.75s cubic-bezier(0.22, 1, 0.36, 1);"/>
               </svg>
               <div class="absolute inset-0 flex items-center justify-center leading-none">
-                <span id="perfScoreBig" class="ring-score text-[#0b1526] tabular-nums">0</span>
+                <span id="perfScoreBig" class="ring-score font-hero-serif text-[#0b1526] tabular-nums">0</span>
               </div>
             </div>
           </div>
@@ -3452,7 +3491,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
                 <circle id="diRingCircle" cx="32" cy="32" r="26" fill="none" stroke="url(#diRingGrad)" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="163.36" style="transition: stroke-dashoffset 0.75s cubic-bezier(0.22, 1, 0.36, 1);"/>
               </svg>
               <div class="absolute inset-0 flex items-center justify-center leading-none">
-                <span id="diScoreBig" class="ring-score text-[#0b1526] tabular-nums">—</span>
+                <span id="diScoreBig" class="ring-score font-hero-serif text-[#0b1526] tabular-nums">—</span>
               </div>
             </div>
           </div>
@@ -3854,7 +3893,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
             <span id="taDayLbl" class="ta-step-lbl tabular-nums" aria-live="polite">Today</span>
             <button id="taNextBtn" type="button" class="ta-step-btn" onclick="stepTaDay(1)" aria-label="Next day" disabled>›</button>
           </div>
-          <div class="ta-hero"><div class="ta-big font-broadcast tabular-nums"><span id="taLeftVal">—</span><small id="taLeftUnit">to go</small></div><div id="taVerdict" class="ta-verdict">—</div></div>
+          <div class="ta-hero"><div class="ta-big font-broadcast tabular-nums"><span id="taLeftVal" class="font-hero-serif">—</span><small id="taLeftUnit">to go</small></div><div id="taVerdict" class="ta-verdict">—</div></div>
           <div id="taLeftSub" class="ta-sub">—</div>
           <div id="taProg" class="ta-prog" role="img" aria-label="Plan progress: done, study windows left, gap"></div>
           <div id="taProgLbl" class="ta-plab tabular-nums"></div>
@@ -3969,10 +4008,10 @@ border: 1px solid rgba(255, 255, 255, 0.80);
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="text-[10px] font-semibold uppercase tracking-widest text-sky-400">Overall Progress</div>
-                <h2 class="font-broadcast text-lg font-semibold uppercase tracking-wide text-white leading-tight mt-0.5">Campaign Standing</h2>
+                <h2 class="font-hero-serif text-xl text-white leading-tight mt-0.5">Campaign Standing</h2>
               </div>
               <div class="text-right">
-                <div id="overallPctBig" class="font-broadcast text-3xl font-semibold leading-none text-white tabular-nums">0%</div>
+                <div id="overallPctBig" class="font-hero-serif text-3xl leading-none text-white tabular-nums">0%</div>
                 <div id="overallHrsSub" class="text-[11px] font-semibold text-slate-400 tabular-nums mt-0.5">0h / 342h</div>
               </div>
             </div>
@@ -4412,7 +4451,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         <div class="fox-bar px-4 py-3 flex items-center justify-between">
           <div>
             <div class="font-broadcast text-[10px] font-medium uppercase tracking-widest text-amber-400">World Cup Fixtures</div>
-            <h2 class="font-broadcast text-lg font-semibold uppercase tracking-wide text-white leading-tight">Cups</h2>
+            <h2 class="font-hero-serif text-xl text-white leading-tight">Cups</h2>
           </div>
           <div id="trophyCountBadge" class="rounded-full border border-amber-400/50 bg-amber-400/15 px-2.5 py-1 font-broadcast text-xs font-semibold text-amber-300 tabular-nums">0 / 11</div>
         </div>
@@ -4613,13 +4652,15 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         saveEndOfDay: true,
         saveUiModes: true,
         saveExperiment: true,
-        clearExperiment: true
+        clearExperiment: true,
+        setDayMode: true
       };
       var WRITE_RPC = {
         saveEndOfDay: true,
         saveUiModes: true,
         saveExperiment: true,
-        clearExperiment: true
+        clearExperiment: true,
+        setDayMode: true
       };
       var pinPrompted = false;
 
@@ -6950,6 +6991,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       // Render Server Coach Cards, Forecast Strip, Quant Diagnostics, and Wire All Tooltips
       renderV9QuantAndCoach();
       renderDisciplineIndex();
+      renderWeekendModeRow_();
       renderLifeDataSignals();
       applyFriendTabs_();
       renderLifeTab();
@@ -8414,6 +8456,84 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       if (slSub) slSub.textContent = `${di.daysInBacklog || 0}d · run ${di.maxBacklogRun || 0}d`;
     }
 
+    // ===== v12.8.21: 1-Tap Weekend Mode Switch (Form tab, Sat/Sun rows only) =====
+    let wkndModeInFlight_ = false;
+    function getActiveWeekendInfo_() {
+      if (!appState || !appState.todayISO) return { isWeekend: false, iso: '', mode: 'normal', label: '' };
+      const iso = String(appState.todayISO || '').trim();
+      let isWknd = false;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+        const dw = new Date(iso + 'T12:00:00Z').getUTCDay();
+        isWknd = (dw === 0 || dw === 6);
+      } else {
+        const ds = String(appState.todayDayShort || '').trim().toLowerCase();
+        isWknd = ds.startsWith('sat') || ds.startsWith('sun');
+      }
+      let mode = appState.todayWeekendMode || null;
+      if (!mode) {
+        if (appState.todayIsRain || appState.todayIsPlannedOff) mode = 'off';
+        else if (Math.round(appState.todayTargetMins || 0) === 300 && Math.round(appState.todayRevTargetMins || 0) === 0) mode = 'wfh';
+        else mode = 'normal';
+      }
+      return {
+        isWeekend: isWknd,
+        iso: iso,
+        mode: mode,
+        label: appState.todayLabel || iso
+      };
+    }
+
+    function renderWeekendModeRow_() {
+      const row = document.getElementById('weekendModeRow');
+      if (!row) return;
+      const info = getActiveWeekendInfo_();
+      row.classList.toggle('hidden', !info.isWeekend);
+      if (!info.isWeekend) return;
+      const lbl = document.getElementById('weekendModeDateLbl');
+      if (lbl) lbl.textContent = info.label || info.iso;
+      const seg = document.getElementById('weekendModeSeg');
+      if (seg) {
+        seg.classList.toggle('wknd-mode-seg-busy', wkndModeInFlight_);
+        seg.querySelectorAll('.wknd-mode-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.wkndmode === info.mode);
+          btn.disabled = wkndModeInFlight_;
+        });
+      }
+    }
+
+    function setWeekendDayMode(mode) {
+      if (!['normal', 'wfh', 'off'].includes(mode)) return;
+      const info = getActiveWeekendInfo_();
+      if (!info.isWeekend || !info.iso) return;
+      if (wkndModeInFlight_ || info.mode === mode) return;
+      if (!hasGasRun()) {
+        showToast('Offline / preview mode — cannot update sheet');
+        return;
+      }
+      wkndModeInFlight_ = true;
+      renderWeekendModeRow_();
+      const labels = { normal: 'Normal Wknd', wfh: 'WFH (5h)', off: 'Off (Y)' };
+      showToast(`Setting ${labels[mode] || mode}…`);
+      google.script.run
+        .withSuccessHandler(() => {
+          wkndModeInFlight_ = false;
+          loadFromSheet(true, { forceFresh: true });
+          showToast(`${labels[mode] || mode} saved — refreshing…`);
+        })
+        .withFailureHandler((err) => {
+          wkndModeInFlight_ = false;
+          renderWeekendModeRow_();
+          const msg = String(err && err.message ? err.message : err);
+          if (/Unauthorized|Read-only mode/i.test(msg)) {
+            showToast('API Key required — open Health panel');
+            if (typeof toggleHealthModal === 'function') toggleHealthModal(true);
+          } else {
+            showToast('Weekend mode failed: ' + msg);
+          }
+        })
+        .setDayMode({ targetISO: info.iso, mode: mode, apiKey: getLocalApiKey() });
+    }
+
     function fmtLifeMins(m) {
       if (m === null || m === undefined || isNaN(Number(m))) return '—';
       const v = Math.max(0, Math.round(Number(m)));
@@ -8649,9 +8769,13 @@ border: 1px solid rgba(255, 255, 255, 0.80);
           else if (la === null && oa === null && ps !== null && pe !== null && pe > nowM && (hd === null || hd < pe - 30)) wins.push({ kind: 'lib_plan', lbl: 'Library (plan)', start: Math.max(nowM, ps), end: Math.min(pe, P.cap) });
           let homeAt = ha !== null ? ha : (U.homeArr && U.homeArr.n >= 2 ? U.homeArr.min : ta.normalHomeMin);
           // v12.8.19: still at Cipla (arrived, no departure yet): you cannot be home before now + your usual commute
+          // v12.8.21: departed Cipla (office_departure_time logged, home_arrival_time still blank):
+          // projected home arrival is max(usualHome, officeDep + medianCommute) instead of usualHome alone.
           const atOffice = oa !== null && od === null && ha === null;
+          const inTransitHome = od !== null && ha === null;
           const commute = (ta.commuteHome && typeof ta.commuteHome.min === 'number') ? ta.commuteHome.min : 120;
-          if (atOffice && typeof homeAt === 'number') homeAt = Math.max(homeAt, nowM + commute);
+          if (atOffice) homeAt = typeof homeAt === 'number' ? Math.max(homeAt, nowM + commute) : (nowM + commute);
+          else if (inTransitHome) homeAt = typeof homeAt === 'number' ? Math.max(homeAt, od + commute) : (od + commute);
           if (typeof homeAt === 'number') {
             const st = Math.max(nowM, homeAt + settleAllow);
             if (st < P.cap) wins.push({ kind: 'tonight', lbl: 'Tonight', start: st, end: P.cap, projected: ha === null, homeAt, atOffice, commute });
@@ -8822,7 +8946,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         title: `Time Audit · ${fmtIsoHuman(ta.date)}`,
         bullets: [
           `To go\nWhat is left of today's full plan (${fmtLifeMins(ta.planMin || 0)}), not the office-adjusted Fair Target. Study = logged lectures + revision.`,
-          'Windows\nStudy time still ahead before books close: the library block (Settings plan, or today\'s Train Ping leave time) and tonight after you reach home + 45m settle. Office break and train do not count. Before you reach home, tonight uses your usual weekday home time (median of earlier pinged weekdays), or 8:00 PM until 2 days exist. While you are still at Cipla, home is never earlier than now + your usual Cipla→Home commute (median of earlier weekdays, 2h until 3 days exist), and the hint shows the latest time to leave Cipla.',
+          'Windows\nStudy time still ahead before books close: the library block (Settings plan, or today\'s Train Ping leave time) and tonight after you reach home + 45m settle. Office break and train do not count. Before you reach home, tonight uses your usual weekday home time (median of earlier pinged weekdays), or 8:00 PM until 2 days exist. While you are still at Cipla, home is never earlier than now + your usual Cipla→Home commute (median of earlier weekdays, 2h until 3 days exist), and the hint shows the latest time to leave Cipla; once you leave Cipla, home is at least office departure + your usual Cipla→Home commute.',
           'Timeline\nYour location pings in clock order, with the live leg and usual upcoming stops. The sheet stores daily study totals, not times, so study is placed by estimate (library first, then morning, then evening).',
           `Prep & settle\nThe first ${TA_PREP_MIN_}m at home in the morning (getting ready) and the first ${(typeof ta.settleMin === 'number') ? ta.settleMin : 45}m after reaching home (bath + dinner) are not counted as leak. Free/Leak = the rest of the time not covered by study, office, commute or prep.`,
           `24h split\nLast night's ${P.sleepLogged ? 'sleep' : 'sleep (no log, plan used)'} + today so far + what is left = 24h, from bedtime. ${P.parts24.map(x => x.lbl + ' ' + x.pct + '%').join(' · ')}.`,
@@ -11055,7 +11179,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
           <div class="font-broadcast text-[10px] font-semibold uppercase tracking-widest text-[#1d4ed8]">System Health</div>
           <h3 class="text-sm font-bold text-[#0b1526] leading-snug mt-0.5">Sync, Triggers &amp; Safety</h3>
         </div>
-        <span id="healthVersionLabel" class="glass-sub shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] font-mono">v12.2</span>
+        <span id="healthVersionLabel" class="glass-sub shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] font-mono">v12.8.21</span>
       </div>
 
       <details id="healthApiKeyDetails" class="glass-sub rounded-2xl px-3 py-2">
