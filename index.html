@@ -23,8 +23,8 @@
   </script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Instrument+Serif:wght@400&display=swap" />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Instrument+Serif:wght@400&display=swap" rel="stylesheet" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <meta name="robots" content="noindex, nofollow" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="AFM WC 27" />
@@ -3091,7 +3091,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     body.dark-mode .worm-legend { color: #cbd5e1; }
     body.dark-mode .ta-legend { color: #cbd5e1; }
 
-    /* v12.8.21: 1-Tap Weekend Mode Switch + Instrument Serif strictly on hero display numerals/titles */
+    /* v12.8.21: 1-Tap Weekend Mode Switch */
     .day-mode-btn.active[data-wkndmode="wfh"] {
       background: #1d63dc;
       color: #ffffff;
@@ -3107,14 +3107,6 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     .wknd-mode-seg-busy {
       opacity: 0.55;
       pointer-events: none;
-    }
-    .font-hero-serif {
-      font-family: 'Instrument Serif', Georgia, serif !important;
-      font-weight: 400 !important;
-      letter-spacing: -0.01em !important;
-    }
-    .ring-score.font-hero-serif {
-      font-size: 25px;
     }
 
 </style>
@@ -3285,7 +3277,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
                   <span id="liveTargetText" class="text-[10px] font-medium text-slate-400 tabular-nums leading-none">TGT 275</span>
                 </div>
                 <div class="flex items-center gap-2.5 mt-1">
-                  <span id="liveScoreText" class="font-hero-serif text-[30px] sm:text-[34px] leading-none text-white tabular-nums whitespace-nowrap">0-0</span>
+                  <span id="liveScoreText" class="font-broadcast text-[26px] sm:text-[30px] font-semibold leading-none text-white tabular-nums whitespace-nowrap">0-0</span>
                   <div class="flex flex-col justify-center leading-none">
                     <span class="text-[8.5px] font-medium uppercase tracking-wider text-slate-400">OVERS</span>
                     <span id="liveOversText" class="font-broadcast text-sm font-semibold text-slate-200 tabular-nums mt-0.5">0.0</span>
@@ -3356,7 +3348,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
           </div>
           <div class="flex items-end justify-between gap-2">
             <div class="flex items-baseline gap-1.5 min-w-0">
-              <span id="todayWatchedMins" class="font-hero-serif text-2xl sm:text-[28px] text-[#0b1526] tabular-nums whitespace-nowrap leading-none">0h</span>
+              <span id="todayWatchedMins" class="font-broadcast text-xl sm:text-2xl font-semibold text-[#0b1526] tabular-nums whitespace-nowrap leading-none">0h</span>
               <span id="todayTargetMins" class="text-xs font-medium text-[#556070] tabular-nums whitespace-nowrap">/ 4h</span>
             </div>
             <div class="flex flex-col items-end shrink-0 leading-tight">
@@ -3463,7 +3455,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
                 <circle id="perfRingCircle" cx="32" cy="32" r="26" fill="none" stroke="url(#perfRingGrad)" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="163.36" style="transition: stroke-dashoffset 0.75s cubic-bezier(0.22, 1, 0.36, 1);"/>
               </svg>
               <div class="absolute inset-0 flex items-center justify-center leading-none">
-                <span id="perfScoreBig" class="ring-score font-hero-serif text-[#0b1526] tabular-nums">0</span>
+                <span id="perfScoreBig" class="ring-score text-[#0b1526] tabular-nums">0</span>
               </div>
             </div>
           </div>
@@ -3491,7 +3483,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
                 <circle id="diRingCircle" cx="32" cy="32" r="26" fill="none" stroke="url(#diRingGrad)" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="163.36" style="transition: stroke-dashoffset 0.75s cubic-bezier(0.22, 1, 0.36, 1);"/>
               </svg>
               <div class="absolute inset-0 flex items-center justify-center leading-none">
-                <span id="diScoreBig" class="ring-score font-hero-serif text-[#0b1526] tabular-nums">—</span>
+                <span id="diScoreBig" class="ring-score text-[#0b1526] tabular-nums">—</span>
               </div>
             </div>
           </div>
@@ -3893,7 +3885,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
             <span id="taDayLbl" class="ta-step-lbl tabular-nums" aria-live="polite">Today</span>
             <button id="taNextBtn" type="button" class="ta-step-btn" onclick="stepTaDay(1)" aria-label="Next day" disabled>›</button>
           </div>
-          <div class="ta-hero"><div class="ta-big font-broadcast tabular-nums"><span id="taLeftVal" class="font-hero-serif">—</span><small id="taLeftUnit">to go</small></div><div id="taVerdict" class="ta-verdict">—</div></div>
+          <div class="ta-hero"><div class="ta-big font-broadcast tabular-nums"><span id="taLeftVal">—</span><small id="taLeftUnit">to go</small></div><div id="taVerdict" class="ta-verdict">—</div></div>
           <div id="taLeftSub" class="ta-sub">—</div>
           <div id="taProg" class="ta-prog" role="img" aria-label="Plan progress: done, study windows left, gap"></div>
           <div id="taProgLbl" class="ta-plab tabular-nums"></div>
@@ -4008,10 +4000,10 @@ border: 1px solid rgba(255, 255, 255, 0.80);
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="text-[10px] font-semibold uppercase tracking-widest text-sky-400">Overall Progress</div>
-                <h2 class="font-hero-serif text-xl text-white leading-tight mt-0.5">Campaign Standing</h2>
+                <h2 class="font-broadcast text-lg font-semibold uppercase tracking-wide text-white leading-tight mt-0.5">Campaign Standing</h2>
               </div>
               <div class="text-right">
-                <div id="overallPctBig" class="font-hero-serif text-3xl leading-none text-white tabular-nums">0%</div>
+                <div id="overallPctBig" class="font-broadcast text-3xl font-semibold leading-none text-white tabular-nums">0%</div>
                 <div id="overallHrsSub" class="text-[11px] font-semibold text-slate-400 tabular-nums mt-0.5">0h / 342h</div>
               </div>
             </div>
@@ -4451,7 +4443,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         <div class="fox-bar px-4 py-3 flex items-center justify-between">
           <div>
             <div class="font-broadcast text-[10px] font-medium uppercase tracking-widest text-amber-400">World Cup Fixtures</div>
-            <h2 class="font-hero-serif text-xl text-white leading-tight">Cups</h2>
+            <h2 class="font-broadcast text-lg font-semibold uppercase tracking-wide text-white leading-tight">Cups</h2>
           </div>
           <div id="trophyCountBadge" class="rounded-full border border-amber-400/50 bg-amber-400/15 px-2.5 py-1 font-broadcast text-xs font-semibold text-amber-300 tabular-nums">0 / 11</div>
         </div>
@@ -11179,7 +11171,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
           <div class="font-broadcast text-[10px] font-semibold uppercase tracking-widest text-[#1d4ed8]">System Health</div>
           <h3 class="text-sm font-bold text-[#0b1526] leading-snug mt-0.5">Sync, Triggers &amp; Safety</h3>
         </div>
-        <span id="healthVersionLabel" class="glass-sub shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] font-mono">v12.8.21</span>
+        <span id="healthVersionLabel" class="glass-sub shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] font-mono">v12.8.22</span>
       </div>
 
       <details id="healthApiKeyDetails" class="glass-sub rounded-2xl px-3 py-2">
