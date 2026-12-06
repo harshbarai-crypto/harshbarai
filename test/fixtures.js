@@ -1,0 +1,219 @@
+// Synthetic workbooks shaped like the live AFM Daily Plan + Life Data sheets. Evaluated inside the test vm context.
+/* eslint-disable */
+function __rng(seed) {
+  let a = seed >>> 0;
+  return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function __istDate(iso, h, m, s) {
+  const p = iso.split('-').map(Number);
+  let ms = Date.UTC(p[0], p[1] - 1, p[2], h || 0, m || 0, s || 0) - 5.5 * 3600000;
+  for (let k = 0; k < 3; k++) {
+    const q = __parts(new Date(ms), 'Asia/Kolkata');
+    const got = Date.UTC(Number(q.year), Number(q.month) - 1, Number(q.day), Number(q.hour), Number(q.minute), Number(q.second));
+    ms += Date.UTC(p[0], p[1] - 1, p[2], h || 0, m || 0, s || 0) - got;
+  }
+  return new Date(ms);
+}
+function __timeCell(hours) {
+  const tot = Math.round(hours * 3600), h = Math.floor(tot / 3600), m = Math.floor((tot % 3600) / 60), s = tot % 60;
+  return __istDate('1899-12-30', h, m, s);
+}
+function __hms(hours) {
+  const tot = Math.round(hours * 3600);
+  return Math.floor(tot / 3600) + ':' + __pad(Math.floor((tot % 3600) / 60)) + ':' + __pad(tot % 60);
+}
+function __addDays(iso, n) { const d = new __RealDate(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function __dow(iso) { return new __RealDate(iso + 'T12:00:00Z').getUTCDay(); }
+var __DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+var __lecList = [];
+var __CHAPTERS = [
+  ['Portfolio', 'PM', 'Amend_PM', 30], ['Mutual Funds', 'MF', 'Amend_MF', 18], ['Valuation', 'VoS', 'Amend_VoS', 16],
+  ['Business', 'BV', 'Amend_BV', 22], ['Mergers', 'MnA', 'Amend_Mergers', 26], ['Capital', 'ACB', 'Amend_ACB', 20],
+  ['Forex', 'FX', 'Amend_Forex', 34], ['IFM', 'IFM', 'Amend_IFM', 14], ['Derivatives', 'DER', 'Amend_Deriv', 36],
+  ['Interest Rate', 'IRR', 'Amend_IRRM', 28], ['Theory', 'TH', 'AI Qs Part 3', 13]
+];
+
+function __buildLectures(rnd) {
+  const rows = [['AFM lecture list', '', '', '', '', ''], ['Lecture', 'Topic', 'Concepts', 'Duration', 'Time @ speed', 'Cum. start']];
+  const list = [];
+  let cum = 0, day = 1, part = 1;
+  __CHAPTERS.forEach(function (ch, ci) {
+    const n = Math.round(ch[3] / 2.3);
+    for (let j = 1; j <= n; j++) {
+      let code;
+      if (j === n) code = ch[2];
+      else if (ci === 10) code = j % 2 ? 'Theory_' + j : (j % 4 === 0 ? 'AI_' + j : 'AI Qs Part ' + j);
+      else { code = day + '_' + part; part++; if (part > 2) { part = 1; day++; } }
+      const dur = Math.round((1.2 + rnd() * 2.2) * 1000) / 1000;
+      const topic = ch[0] + ' part ' + j;
+      const concepts = j % 4 === 0 ? 'Long concept list for ' + ch[0] + ': risk, return, hedging, valuation, arbitrage, payoff, basis, convexity ' + j : (j % 4 === 1 ? '' : 'Concepts ' + ch[1] + ' ' + j);
+      const durCell = (j % 3 === 0) ? __hms(dur) : (j % 5 === 0 ? dur : __timeCell(dur));
+      const cumCell = (ci === 3 && j === 2) ? '' : Math.round(cum * 1000) / 1000;
+      rows.push([code, topic, concepts, '', durCell, cumCell]);
+      list.push({ code: code, start: cum, dur: dur });
+      cum += dur;
+    }
+  });
+  rows.push(['TOTAL', '', '', '', '', '']);
+  return { rows: rows, list: list, total: cum };
+}
+
+function __lecAt(list, pos) {
+  for (let i = 0; i < list.length; i++) if (pos < list[i].start + list[i].dur - 1e-9) return { lec: list[i], off: Math.max(0, pos - list[i].start) };
+  const last = list[list.length - 1];
+  return { lec: last, off: last.dur };
+}
+
+// variant: 'A' steady, 'B' messy (gaps, errors, unknown codes, backwards, overrides, tests)
+function __buildDaily(rnd, lec, variant, loggedThroughISO) {
+  const H = ['Date', 'Day', 'Phase', 'Lecture hrs', 'Revision hrs', 'Total hrs', 'What to watch', 'Plan position', 'Start pos', 'Done?', 'Notes',
+    'Stopped at: Lecture', 'Stopped at: Time', 'Revised till', 'Ahead / behind (hrs)', 'P', 'Q', 'R', 'Day off?', 'T', 'U', 'V',
+    'Locked lecture hrs', 'Locked revision hrs', 'Y', 'Z', 'AA', 'AB', 'Test hrs', 'AD', 'AE', 'Override lecture hrs', 'Override revision hrs', 'AH', 'AI', 'AJ'];
+  const rows = [['AFM Daily Plan'], ['World Cup 27'], [''], H];
+  const start = variant === 'A' ? '2026-10-05' : '2026-10-01';
+  const end = '2027-01-05';
+  let planPos = 0, watched = 0, revPos = 0;
+  for (let iso = start, k = 0; iso <= end; iso = __addDays(iso, 1), k++) {
+    const dow = __dow(iso), day = __DAYS[dow];
+    const isSat = dow === 6, isSun = dow === 0;
+    let lecT = isSat ? 6.25 : (isSun ? 5 : 4), revT = isSat ? 2.75 : (isSun ? 3 : 1);
+    let off = '', notes = '', test = '', ovL = '', ovR = '';
+    const r = rnd();
+    if (k % 17 === 5) { off = 'Y'; notes = k % 34 === 5 ? 'rain all day' : 'family trip'; }
+    else if (variant === 'B' && k % 13 === 7) { test = 2; lecT = Math.max(0, lecT - 2); }
+    else if ((isSat || isSun) && k % 3 === 0) { ovL = 5; ovR = 0; lecT = 5; revT = 0; }
+    else if (variant === 'B' && k % 29 === 11) { ovL = '2.5'; lecT = 2.5; }
+    if (off === 'Y') { lecT = 0; revT = 0; }
+    if (variant === 'B' && k % 41 === 9) { revT = 0; lecT = 0; } // zero-target buffer day
+    const startPos = planPos;
+    planPos = Math.min(lec.total, planPos + lecT);
+    const watchTo = __lecAt(lec.list, planPos);
+    let lecCell = lecT, revCell = revT, planCell = Math.round(planPos * 100) / 100, aheadCell = '';
+    if (variant === 'B' && k === 23) lecCell = '#REF!';
+    if (variant === 'B' && k === 24) planCell = '#N/A';
+    if (variant === 'B' && k === 25) revCell = '#VALUE!';
+    const row = [__istDate(iso), day, 'R1', lecCell, revCell, (Number(lecT) || 0) + (Number(revT) || 0) + (Number(test) || 0), 'Watch to ' + watchTo.lec.code,
+      planCell, Math.round(startPos * 100) / 100, '', notes, '', '', '', aheadCell, '', '', '', off, '', '', '', '', '', '', '', '', '', test, '', '', ovL, ovR, '', '', ''];
+    if (iso <= loggedThroughISO && off !== 'Y') {
+      const skip = (variant === 'B' && (k % 11 === 3 || k % 11 === 4)) || (variant === 'A' && k % 23 === 9);
+      let factor = variant === 'A' ? 0.45 + r * 0.8 : 0.35 + r * 1.05;
+      if (variant === 'B' && __addDays(iso, 1) === loggedThroughISO) factor = 2.1;
+      if (!skip) {
+        watched = Math.min(lec.total, watched + lecT * factor);
+        if (variant === 'B' && k % 19 === 6) watched = Math.max(0, watched - 3); // went backwards
+        const at = __lecAt(lec.list, watched);
+        row[11] = at.lec.code;
+        row[12] = k % 2 === 0 ? __hms(at.off) : __timeCell(at.off);
+        if (variant === 'B' && k === 30) row[11] = 'BOGUS_99';
+        if (variant === 'B' && k === 31) row[12] = '#N/A';
+      }
+      if (rnd() < 0.55 || (variant === 'B' && skip && k % 2 === 0)) {
+        revPos = Math.min(watched, revPos + revT * 3 * (0.4 + rnd()));
+        row[13] = __lecAt(lec.list, revPos).lec.code;
+        if (variant === 'B' && k === 33) row[13] = 'NOPE_1';
+      }
+      if (iso < loggedThroughISO && k % 10 !== 7) row[9] = 'Yes';
+      if (k % 9 === 4) row[10] = 'felt sick, fever';
+      if (k % 15 === 2) row[10] = 'Late start, =SUM(A1)';
+      row[14] = Math.round((watched - planPos) * 100) / 100;
+    }
+    rows.push(row);
+  }
+  return rows;
+}
+
+function __buildSummary(variant) {
+  const b10 = variant === 'A' ? __istDate('2026-11-30') : '2026-11-20';
+  return [
+    ['AFM Summary', ''], ['Plan', ''], ['', ''],
+    ['Weekday lecture hrs', 4], ['Saturday lecture hrs', 6.25], ['Sunday lecture hrs', 5],
+    ['Weekday revision hrs', 1], ['Saturday revision hrs', variant === 'A' ? 2.75 : '2.75'], ['Sunday revision hrs', 3],
+    ['New hours apply from', b10], ['Hard deadline', __istDate('2026-12-31')],
+    ['Revision deadline', variant === 'A' ? __istDate('2027-01-05') : '2026-12-20'], ['', '']
+  ];
+}
+
+function __timeVal(rnd, iso, h, m, style) {
+  if (style === 0) return __istDate(iso, h, m);
+  if (style === 1) return __pad(h) + ':' + __pad(m);
+  if (style === 2) { const h12 = h % 12 || 12; return h12 + ':' + __pad(m) + (h >= 12 ? ' PM' : ' AM'); }
+  return iso + 'T' + __pad(h) + ':' + __pad(m) + ':00+05:30';
+}
+
+function __buildLife(rnd, throughISO, variant) {
+  const feedH = ['date', 'sleep_overnight_min', variant === 'A' ? 'sleep_7night_avg_min' : 'sleep_7d_avg_min', 'iphone_app_min_prev_day', 'library_arrival_time',
+    'library_arrival_delta_min', 'app_minutes_on_date', 'steps', 'exercise_min', 'resting_hr_bpm', 'hrv_sdnn_ms', 'office_departure_time',
+    'is_late_office_exit', 'n', 'circuit_status', 'rhr_delta_28d', 'hrv_ln_z_28d'];
+  const rawH = ['date', 'sleep_overnight_min', 'sleep_onset_at', 'wake_at', 'home_departure_time', 'library_arrival_time', 'office_arrival_time',
+    'office_departure_time', 'library_departure_time', 'home_arrival_time', 'iphone_app_min_prev_day', 'steps', 'resting_hr_bpm', 'hrv_sdnn_ms', 'train_ping_leave_time'];
+  const feed = [feedH], raw = [rawH], base = [['date', 'sleep_onset_at', 'wake_at', 'resting_hr_bpm', 'hrv_sdnn_ms']];
+  const startISO = variant === 'A' ? '2026-10-01' : '2026-11-10';
+  for (let iso = startISO, k = 0; iso <= throughISO; iso = __addDays(iso, 1), k++) {
+    const dow = __dow(iso), we = dow === 0 || dow === 6;
+    const sleep = Math.round(300 + rnd() * 200);
+    const onsetH = rnd() < 0.2 ? 0 : (rnd() < 0.5 ? 22 : 23), onsetM = Math.floor(rnd() * 60);
+    const wakeH = 4 + Math.floor(rnd() * 4), wakeM = Math.floor(rnd() * 60);
+    const office = !we && k % 5 !== 2;
+    const lib = we || k % 5 === 2;
+    const st = k % 4;
+    const rrow = [k % 6 === 0 ? iso : __istDate(iso), k % 10 === 3 ? '' : sleep, __timeVal(rnd, iso, onsetH, onsetM, st), __timeVal(rnd, iso, wakeH, wakeM, (st + 1) % 4),
+      office ? __timeVal(rnd, iso, 7, 30 + Math.floor(rnd() * 20), st) : '', lib ? __timeVal(rnd, iso, 5, 10 + Math.floor(rnd() * 40), st) : '',
+      office ? __timeVal(rnd, iso, 9, Math.floor(rnd() * 30), st) : '', office ? __timeVal(rnd, iso, 17 + Math.floor(rnd() * 3), Math.floor(rnd() * 60), st) : '',
+      lib ? __timeVal(rnd, iso, 12, Math.floor(rnd() * 59), st) : '', __timeVal(rnd, iso, 19 + Math.floor(rnd() * 2), Math.floor(rnd() * 59), st),
+      Math.round(60 + rnd() * 200), Math.round(3000 + rnd() * 9000), Math.round(55 + rnd() * 15), Math.round((25 + rnd() * 40) * 10) / 10,
+      k % 7 === 1 ? __timeVal(rnd, iso, 17, 45, 1) : ''];
+    if (variant === 'B' && k % 9 === 4) { rrow[3] = '#N/A'; rrow[2] = 'garbage'; }
+    const back = (new __RealDate(throughISO + 'T00:00:00Z') - new __RealDate(iso + 'T00:00:00Z')) / 86400000;
+    if (variant === 'C' && back <= 2) { rrow[1] = 250; rrow[2] = __timeVal(rnd, iso, 0, 40, 1); rrow[12] = 88; rrow[13] = 15; rrow[7] = ''; }
+    if (variant === 'D' && back >= 1 && back <= 2) { rrow[12] = 90; rrow[13] = 12; rrow[1] = 260; }
+    if (variant === 'D' && back === 0) { rrow[12] = ''; rrow[13] = ''; rrow[1] = 250; rrow[7] = __timeVal(rnd, iso, 19, 30, 1); }
+    raw.push(rrow);
+    const circ = ['GREEN', 'AMBER', 'RED', '', 'green', '#N/A'][k % 6];
+    const crash = (variant === 'C' && back <= 2) || (variant === 'D' && back >= 1 && back <= 2);
+    if (!(variant === 'B' && k % 8 === 0)) {
+      if (crash) { feed.push([__istDate(iso), 250, 300, 100, '', '', 50, 2000, 0, variant === 'D' ? 90 : 88, variant === 'D' ? 12 : 15, '', '', '', 'RED', 5, -2]); continue; }
+      if (variant === 'D' && back === 0) { feed.push([__istDate(iso), 250, 300, '', '', '', '', '', '', '', '', __timeVal(rnd, iso, 19, 30, 1), true, '', '', '', '']); continue; }
+      feed.push([__istDate(iso), k % 10 === 3 ? '' : sleep, Math.round(sleep * 0.95), k % 5 === 1 ? '' : Math.round(80 + rnd() * 150), lib ? __timeVal(rnd, iso, 5, 20, st) : '',
+        lib ? Math.round(rnd() * 40 - 20) : '', Math.round(30 + rnd() * 100), k % 7 === 0 ? '1,234' : Math.round(3000 + rnd() * 9000), Math.round(rnd() * 60),
+        k % 11 === 5 ? '' : Math.round(55 + rnd() * 15), k % 6 === 2 ? '#VALUE!' : Math.round((25 + rnd() * 40) * 10) / 10,
+        office ? __timeVal(rnd, iso, 18, Math.floor(rnd() * 59), st) : '', office ? (k % 3 === 0 ? 'TRUE' : (k % 3 === 1 ? false : 'n')) : '', '',
+        circ, Math.round((rnd() * 6 - 3) * 10) / 10, Math.round((rnd() * 3 - 1.5) * 100) / 100]);
+    }
+  }
+  for (let iso = '2025-10-01', k = 0; iso <= '2026-09-30'; iso = __addDays(iso, 1), k++) {
+    base.push([__istDate(iso), __timeVal(rnd, iso, k % 3 === 0 ? 0 : 23, Math.floor(rnd() * 59), 1), __timeVal(rnd, iso, 5 + (k % 3), Math.floor(rnd() * 59), 1),
+      k % 13 === 0 ? 200 : Math.round(55 + rnd() * 15), Math.round((25 + rnd() * 40) * 10) / 10]);
+  }
+  const settings = [['effective_from', 'wake_target_time', 'sleep_target_min', 'late_exit_time', 'library_plan_start', 'library_plan_end'],
+    [__istDate('2026-10-01'), '04:30', 420, '18:30', '05:30', '07:30'],
+    [__istDate('2026-11-30'), __istDate('2026-11-30', 4, 15), 405, '18:00', '05:15', '07:45'],
+    ['', '', '', '', '', ''],
+    [__istDate('2027-02-01'), '05:00', 400, '19:00', '', '']];
+  return { feed: feed, raw: raw, base: base, settings: settings };
+}
+
+// opts: { variant: 'A'|'B', lifeVariant: 'A'|'B'|'none'|'nofeed', loggedThroughISO, lifeThroughISO }
+function __buildWorld(opts) {
+  const rnd = __rng(opts.variant === 'A' ? 42 : 7);
+  const lec = __buildLectures(rnd);
+  __lecList = lec.list;
+  const book = new __Book('AFM_BOOK');
+  book.add('Summary', __buildSummary(opts.variant));
+  book.add('Lectures', lec.rows);
+  book.add('AFM Daily Plan', __buildDaily(rnd, lec, opts.variant, opts.loggedThroughISO));
+  if (opts.variant === 'A') book.add('Lock backup', []);
+  __books.AFM_BOOK = book;
+  __activeBook = book;
+  __props.AFM_SPREADSHEET_ID = 'AFM_BOOK';
+  if (opts.lifeVariant !== 'none') {
+    const life = __buildLife(__rng(99), opts.lifeThroughISO, opts.lifeVariant === 'nofeed' ? 'A' : opts.lifeVariant);
+    const lb = new __Book('LIFE_BOOK');
+    if (opts.lifeVariant !== 'nofeed') lb.add('WC27 Feed', life.feed);
+    lb.add('Daily Raw', life.raw);
+    lb.add('Settings', life.settings);
+    lb.add('Health Baseline (Oct 25–Oct 26)', life.base);
+    __books.LIFE_BOOK = lb;
+    __props.LIFE_DATA_SPREADSHEET_ID = 'LIFE_BOOK';
+  }
+}
