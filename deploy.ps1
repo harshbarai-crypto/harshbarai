@@ -17,19 +17,20 @@ if (-not $DeploymentId) {
   exit 1
 }
 
-# 1. Syntax check .gs and PWA build/SW files via Node before pushing
-Write-Host "[1/4] Checking JS syntax..." -ForegroundColor Cyan
-Copy-Item "gas/Code.gs" "$env:TEMP\afm_check_code.js" -Force
-Copy-Item "gas/LifeDataFeed.gs" "$env:TEMP\afm_check_life.js" -Force
-node --check "$env:TEMP\afm_check_code.js"
+# 1. Build gas/Code.gs from src/server/*.ts (types, lint, golden tests), then syntax-check it and the PWA files
+Write-Host "[1/4] Building and checking the server..." -ForegroundColor Cyan
+npm ci
 if ($LASTEXITCODE -ne 0) { exit 1 }
-node --check "$env:TEMP\afm_check_life.js"
+npm run check
+if ($LASTEXITCODE -ne 0) { exit 1 }
+Copy-Item "gas/Code.gs" "$env:TEMP\afm_check_code.js" -Force
+node --check "$env:TEMP\afm_check_code.js"
 if ($LASTEXITCODE -ne 0) { exit 1 }
 node --check "build_pwa.mjs"
 if ($LASTEXITCODE -ne 0) { exit 1 }
 node --check "sw.js"
 if ($LASTEXITCODE -ne 0) { exit 1 }
-Remove-Item "$env:TEMP\afm_check_code.js", "$env:TEMP\afm_check_life.js" -ErrorAction SilentlyContinue
+Remove-Item "$env:TEMP\afm_check_code.js" -ErrorAction SilentlyContinue
 
 # 2. Push to Google Apps Script
 Write-Host "[2/4] Pushing gas/ to Google Apps Script..." -ForegroundColor Cyan

@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'gas/**'
+      - 'src/**'
       - 'build_pwa.mjs'
   workflow_dispatch:
 
@@ -30,6 +31,14 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
+
+      # The server is written in src/server/*.ts; gas/Code.gs is its build. Types, lint, golden outputs,
+      # and "the committed Code.gs is exactly the build of src" must all pass before anything is pushed.
+      - name: Check server (types, lint, build, golden)
+        run: |
+          npm ci
+          npm run check
+          git diff --exit-code -- gas/
 
       - name: Verify PWA build & syntax
         run: |
