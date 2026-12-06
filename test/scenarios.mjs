@@ -38,7 +38,7 @@ export const SCENARIOS = [
   reads('A no life', '2026-12-06T10:00', Object.assign({}, A, { lifeVariant: 'none' })),
   reads('A no feed tab', '2026-12-06T10:00', Object.assign({}, A, { lifeVariant: 'nofeed' })),
   reads('A stale life', '2026-12-06T10:00', Object.assign({}, A, { lifeThroughISO: '2026-11-20' })),
-  reads('A open mode', '2026-12-06T10:00', A, { UI_MODES_JSON: '{bad json' }, { steps: [`getAppState({})`, `doGet({})`, `getWarmBootstrapStateJson_()`, `doGet({ parameter: { api: '1' } })`] }),
+  reads('A open mode', '2026-12-06T10:00', A, { UI_MODES_JSON: '{bad json' }, { steps: [`getAppState({})`, `doGet({})`, `doGet({ parameter: { api: '1' } })`] }),
   reads('B sun', '2026-12-06T10:00', B),
   reads('C crash today', '2026-12-06T20:00', Object.assign({}, B, { lifeVariant: 'C' })),
   reads('C crash weekday', '2026-12-04T21:30', Object.assign({}, A, { lifeVariant: 'C', lifeThroughISO: '2026-12-04', loggedThroughISO: '2026-12-04' })),

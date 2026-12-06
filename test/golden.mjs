@@ -1,7 +1,7 @@
 // Golden test: runs every scenario against the server code and compares canonical outputs.
 //   node test/golden.mjs                 -> compare gas/*.gs with test/golden.json hashes
 //   node test/golden.mjs --ref <git-ref> -> compare gas/*.gs with that commit's server code, print first diffs
-//   node test/golden.mjs --write         -> rewrite test/golden.json from gas/*.gs
+//   node test/golden.mjs --write [--ref <git-ref>] -> rewrite test/golden.json from gas/*.gs (or from that commit)
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -82,16 +82,16 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const list = SCENARIOS.filter((s) => !only || s.name.includes(only));
   const cur = serverSource(null);
   const goldenPath = path.join(root, 'test/golden.json');
+  const refSrc = args.includes('--ref') ? serverSource(args[args.indexOf('--ref') + 1]) : null;
   if (args.includes('--write')) {
     const g = {};
-    for (const sc of list) g[sc.name] = hash(runScenario(sc, cur));
+    for (const sc of list) g[sc.name] = hash(runScenario(sc, refSrc ?? cur));
     fs.writeFileSync(goldenPath, JSON.stringify(g, null, 2) + '\n');
     console.log(`wrote ${Object.keys(g).length} hashes`);
-  } else if (args.includes('--ref')) {
-    const ref = serverSource(args[args.indexOf('--ref') + 1]);
+  } else if (refSrc) {
     let bad = 0;
     for (const sc of list) {
-      const a = runScenario(sc, ref), b = runScenario(sc, cur);
+      const a = runScenario(sc, refSrc), b = runScenario(sc, cur);
       const d = firstDiff(a, b);
       if (d) { bad++; console.log(`✗ ${sc.name}\n   ${d}`); } else console.log(`✓ ${sc.name}`);
     }

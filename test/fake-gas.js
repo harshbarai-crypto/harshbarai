@@ -164,7 +164,7 @@ var HtmlService = {
   XFrameOptionsMode: { DEFAULT: 'DEFAULT' },
   createHtmlOutputFromFile(n) { return { getContent: () => '<!-- ' + n + ' -->' }; },
   createTemplateFromFile(n) {
-    const t = { file: n, evaluate() { return { kind: 'html', file: n, bootstrap: t.bootstrapStateJson, setTitle() { return this; }, addMetaTag() { return this; }, setXFrameOptionsMode() { return this; } }; } };
+    const t = { file: n, evaluate() { return { kind: 'html', file: n, setTitle() { return this; }, addMetaTag() { return this; }, setXFrameOptionsMode() { return this; } }; } };
     return t;
   }
 };
