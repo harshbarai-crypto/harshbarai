@@ -1,6 +1,7 @@
-// GENERATED from src/server/*.ts by `npm run build`. Do not edit here: edit the .ts files.
-// ---- 00_config.ts ----
 "use strict";
+// GENERATED from src/server/*.ts by `npm run build`. Do not edit here: edit the .ts files.
+const APP_ = (function () {
+// ---- 00_config.ts ----
 // AFM World Cup Tracker: the Apps Script server. Settings and the shapes every other file shares.
 const OPPONENTS = [
     { id: 1, chapter: 'Portfolio Mgmt', opp: 'New Zealand', code: 'NZL', color: '#111827', lastLec: 'Amend_PM', specialist: false, tier: 'A' },
@@ -49,7 +50,6 @@ const OFFICE_DLS_ = {
 };
 
 // ---- 01_util.ts ----
-"use strict";
 // Small pure helpers: text, numbers, dates. IST dates are 'yyyy-MM-dd' strings everywhere.
 const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -215,7 +215,6 @@ function numOrDefault(v, d) {
 }
 
 // ---- 02_gas.ts ----
-"use strict";
 // Apps Script plumbing: script properties, cache, the script lock, the PIN check and the workbook.
 const props = () => PropertiesService.getScriptProperties();
 const cache = () => CacheService.getScriptCache();
@@ -327,7 +326,6 @@ function getSheet_(ss, name) {
 }
 
 // ---- 03_sheets.ts ----
-"use strict";
 // Reading the workbook: header lookup, the Daily Plan grid, the Summary plan and the Lectures list.
 /** First row (of the top 15) holding a cell equal to header, else row 0. */
 function findHeaderRow_(values, header) {
@@ -476,7 +474,6 @@ function parseLectures_(lecVals) {
 }
 
 // ---- 04_locks.ts ----
-"use strict";
 // Past-day target locks (Daily Plan W/X + Summary!B10), their audit tab, and the onEdit trigger.
 const LOCK_BACKUP_HEADERS = ['Timestamp (IST)', 'Function', 'Row date', 'Old W', 'Old X', 'Old B10', 'New W', 'New X', 'New B10'];
 /** Audit rows go to the hidden "Lock backup" tab BEFORE any W/X/B10 write; a failure here aborts the write. */
@@ -653,7 +650,6 @@ function lockAfterRateEdit(range, old) {
 }
 
 // ---- 10_facts.ts ----
-"use strict";
 // Daily Plan rows -> per-day facts (watched, revised, trust) and the running syllabus position.
 const SHEET_ERROR_FIELDS = [
     ['lecHrs', 'lecTargetHrs', 'Lecture hrs'], ['revHrs', 'revTargetHrs', 'Revision hrs'], ['planPos', 'planPos', 'Plan position'],
@@ -907,7 +903,6 @@ function todayMins(t, plan) {
 }
 
 // ---- 11_fair.ts ----
-"use strict";
 // How a day is judged. Plan Target = lectures + revision target (syllabus truth). Fair Target (office DLS)
 // lowers it when office ran late and raises it when office ended early; it judges hits, streaks and crashes only.
 const dayTotTgtHrs_ = (d) => pos(d.lecTargetHrs) + pos(d.revTargetHrs);
@@ -1014,7 +1009,6 @@ function settleCapMode(d, capped, planT) {
 }
 
 // ---- 12_baseline.ts ----
-"use strict";
 // Life workbook side tabs: the 6-month Health Baseline (RHR, HRV, social jetlag) and the Settings row in force.
 /** Social jetlag = mean sleep midpoint on free mornings (Sat/Sun) minus work mornings (Mon-Fri), in hours. */
 function socialJetlagFromMids_(mids) {
@@ -1105,7 +1099,6 @@ function parseLifeSettings_(values, todayISO) {
 }
 
 // ---- 12_lifefeed.ts ----
-"use strict";
 // Read-only Life Data feed (separate workbook, Script Property LIFE_DATA_SPREADSHEET_ID):
 // 'WC27 Feed' (daily summary), 'Daily Raw' (sleep times + location pings), 'Settings', 'Health Baseline …'.
 const SHEET_ERROR_RE_ = /^#(?:N\/A|VALUE!|REF!|DIV\/0!|NAME\?|NUM!|NULL!|ERROR!|LOADING\.\.\.)$/i;
@@ -1476,7 +1469,6 @@ function readLifeDataFeed_(todayISO, forceFresh) {
 }
 
 // ---- 13_match.ts ----
-"use strict";
 // The live match: each chapter is a match (6 runs per lecture hour); each study day is an innings.
 /** How a finished day bats: badge, dismissal text and wickets lost (0-2). */
 function judgeDay(d) {
@@ -1592,7 +1584,6 @@ function ballOf(d, todayISO) {
 }
 
 // ---- 14_stats.ts ----
-"use strict";
 // Study stats: the goal (two finish lines), recent form, Performance Index, streaks, hours lost.
 function calcStats_(arr) {
     if (arr.length === 0)
@@ -1929,7 +1920,6 @@ function paceStats(a, facts, out) {
 }
 
 // ---- 15_quant.ts ----
-"use strict";
 // Forecasts: Monte Carlo finish dates (replaying real past days), SPI/TCPI, XmR, Markov hit odds, Bayes weekends.
 function mulberry32_(seed) {
     let a = seed >>> 0;
@@ -2267,7 +2257,6 @@ function littlesLawOf(facts, todayISO) {
 }
 
 // ---- 16_trends.ts ----
-"use strict";
 // Trends tab ("v1146"): day-by-day backlog ledger, EWMA load ratio, crash risk, sleep debt, 14-day forecast.
 /** Backlog = plan position minus syllabus position, plus unrevised lecture hours / 3. An open, unlogged today holds yesterday's. */
 function buildLedger(facts, todayISO) {
@@ -2510,7 +2499,6 @@ function forecastStats(facts, todayISO, ledger, subs) {
 }
 
 // ---- 17_guardrails.ts ----
-"use strict";
 // Sleep plan and the guardrail ladder: Recovery > Chain-Breaker > Boom-Bust > Monday Guard > always-on pace cap.
 // Tonight's hard cap is the earliest active cutoff, so a higher guardrail never relaxes a stricter one.
 /** v12.8.5: pace cap = wake target − sleep target − 15m wind-down (8 PM..11:59 PM); Boom-Bust −15m, Chain-Breaker −30m, Recovery −45m. */
@@ -2677,7 +2665,6 @@ function kobeTodayOrder_(left) {
 }
 
 // ---- 18_coach.ts ----
-"use strict";
 // Coach: up to 4 cards, most urgent first. Sleep guardrails override hero-marathon orders.
 const card = (c) => ({ ...c, tapeLine: c.tapeLine ?? c.copy });
 function crashRiskLine_(v) {
@@ -3015,7 +3002,6 @@ function computeCoach_(i) {
 }
 
 // ---- 19_discipline.ts ----
-"use strict";
 // Discipline Index and the personal before/after experiment.
 /** Hours actually done on a day: shared gap lecture hours + revision (an unlogged gap day counts its share). */
 function disciplineActual(d) {
@@ -3193,7 +3179,6 @@ function computeExperiment_(facts, exp, todayISO) {
 }
 
 // ---- 20_life.ts ----
-"use strict";
 // v12.8.7 Life tab (owner only): Time Audit, What Moves Your AFM (levers), Last 7 Days, Body & Focus. Plus the worm chart.
 /** Commute minutes from one day's pings: Home -> (Library ->) Office -> Home. Only legs with both ends (≤ 4h) count. */
 function lifeTravelMin_(h) {
@@ -3458,7 +3443,6 @@ function computeWorm_(facts, goal, todayISO) {
 }
 
 // ---- 21_modes.ts ----
-"use strict";
 // Saved UI modes (today's day mode + the planner scenario), the personal experiment, and the weekend mode switch.
 const DAY_MODES = ['commute', 'home', 'recovery'];
 const SCENARIOS = ['normal', 'backlog', 'nrr'];
@@ -3661,7 +3645,6 @@ function setDayMode(a1, a2, a3) {
 }
 
 // ---- 22_save.ts ----
-"use strict";
 // End-of-day save (also Rain Day and Undo). Guarded by: the PIN, a yesterday..today write window, per-row revision
 // numbers (Undo never erases another device's newer save), a 10-ID mutation log (lost-ack retries) and a clock check.
 function parseSave(p) {
@@ -3891,7 +3874,6 @@ function recordSave(c, mutIds) {
 }
 
 // ---- 23_state.ts ----
-"use strict";
 // App state: read the workbook once, compute every view, cache for 3 min. Friends (no PIN) get a whitelisted copy.
 function readHealthMeta_() {
     let handlers = [];
@@ -4123,7 +4105,6 @@ function getAppState(authArg) {
 }
 
 // ---- 24_web.ts ----
-"use strict";
 // Web entry points (page, widget JSON, RPC) and the installed triggers / editor-only audits.
 const ALLOWED_INCLUDES_ = ['Styles', 'AppScript'];
 function include(filename) {
@@ -4378,3 +4359,27 @@ function runLiveAudits() {
     auditErrorSweep_();
     auditInvariants_();
 }
+
+return { doGet, doPost, onEdit, include, getAppState, saveEndOfDay, saveUiModes, saveExperiment, clearExperiment, setDayMode, runLiveAudits, autoCloseDay_, weeklyBackupCsv_, setupTriggers_, lockPastPlanTargets_, repairLockedTargets_, auditInvariants_, auditErrorSweep_, extractApiKey_ };
+})();
+
+// ---- entry points: the only global functions ----
+function doGet(...a) { return APP_.doGet(...a); }
+function doPost(...a) { return APP_.doPost(...a); }
+function onEdit(...a) { return APP_.onEdit(...a); }
+function include(...a) { return APP_.include(...a); }
+function getAppState(...a) { return APP_.getAppState(...a); }
+function saveEndOfDay(...a) { return APP_.saveEndOfDay(...a); }
+function saveUiModes(...a) { return APP_.saveUiModes(...a); }
+function saveExperiment(...a) { return APP_.saveExperiment(...a); }
+function clearExperiment(...a) { return APP_.clearExperiment(...a); }
+function setDayMode(...a) { return APP_.setDayMode(...a); }
+function runLiveAudits(...a) { return APP_.runLiveAudits(...a); }
+function autoCloseDay_(...a) { return APP_.autoCloseDay_(...a); }
+function weeklyBackupCsv_(...a) { return APP_.weeklyBackupCsv_(...a); }
+function setupTriggers_(...a) { return APP_.setupTriggers_(...a); }
+function lockPastPlanTargets_(...a) { return APP_.lockPastPlanTargets_(...a); }
+function repairLockedTargets_(...a) { return APP_.repairLockedTargets_(...a); }
+function auditInvariants_(...a) { return APP_.auditInvariants_(...a); }
+function auditErrorSweep_(...a) { return APP_.auditErrorSweep_(...a); }
+function extractApiKey_(...a) { return APP_.extractApiKey_(...a); }
