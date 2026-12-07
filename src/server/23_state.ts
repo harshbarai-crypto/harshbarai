@@ -66,7 +66,40 @@ function lastOnEditWarning(err: unknown): Warning | null {
 
 function computeAppState_(raw: SheetData, todayISO: string) {
   const { plan, lectures, lifeData: life } = raw;
-  const facts = buildDailyFacts_(lectures, raw.dailyVals, todayISO, plan);
+  const { facts, guardrails, match, stats, quant, v1146 } = computePipeline(raw, todayISO);
+  const lifeTab = safeLifeTab(facts, life, todayISO);
+  const worm = safeWorm(facts, stats.goal, todayISO);
+  const { history: _fullHistory, ...lifeData } = life; // full history stays on the server
+  const warn = lastOnEditWarning(raw.healthMeta.lastOnEditError);
+  if (warn) facts.warnings.push(warn);
+  const tv = todayView(facts, todayISO);
+  return {
+    version: CONFIG.VERSION, todayISO,
+    deadlineISO: firstStr(plan.deadlineISO, CONFIG.DEADLINE_ISO), revDeadlineISO: firstStr(plan.revDeadlineISO, CONFIG.REV_DEADLINE_ISO), planConfig: plan,
+    config: { version: CONFIG.VERSION, revRatio: CONFIG.REV_RATIO, plan, defaultMainSyllabusHrs: CONFIG.DEFAULT_MAIN_SYLLABUS_HRS },
+    outOfPlanRange: facts.outOfPlanRange, warnings: facts.warnings, health: raw.healthMeta,
+    todayLabel: tv.label, todayDayShort: tv.dayShort,
+    todaySheetRow: facts.todayRowIdx, todayTargetMins: facts.todayTargetMins, todayWatchedMins: facts.todayWatchedMins,
+    todayRevDoneMins: facts.todayRevDoneMins, todayRevTargetMins: facts.todayRevTargetMins,
+    todayDone: tv.done, todayIsRain: tv.isRain, todayIsPlannedOff: tv.isPlannedOff,
+    todayWeekendMode: tv.weekendMode, todayStopLec: tv.stopLec, todayStopTimeHrs: tv.stopTimeHrs,
+    todayRevTill: tv.revTill, latestStopLec: facts.latestStopLec, latestStopTimeHrs: facts.latestStopTimeHrs,
+    prevRevLectureHrs: r2(facts.prevRevLectureHrs), todayNotes: tv.notes,
+    todayStartPos: tv.startPos,
+    offDates: facts.offDates, testDates: facts.testDates, basePrevCumHrs: facts.basePrevCumHrs,
+    overall: overallOf(facts, match), liveMatch: liveMatchOf(facts, match),
+    studyStats: { ...stats, worm, perfTier: quant.forecastLabel }, quantStats: quant,
+    coachCards: computeCoach_({ facts, stats, q: quant, life, g: guardrails, v: v1146 }), v1146,
+    experiment: raw.activeExperiment ? computeExperiment_(facts, raw.activeExperiment, todayISO) : null,
+    lifeData, life: lifeTab, disciplineIndex: computeDisciplineIndex_(facts, todayISO), guardrails, uiModes: raw.uiModes,
+    fixtures: facts.chapters, lectures
+  };
+}
+
+/** The maths, in dependency order. */
+function computePipeline(raw: SheetData, todayISO: string) {
+  const { plan, lifeData: life } = raw;
+  const facts = buildDailyFacts_(raw.lectures, raw.dailyVals, todayISO, plan);
   applyOfficeFairTargets_(facts, life); // v12.8.11: Fair Target (DLS) stamped once; Plan Target untouched
   // v12.8.12: guardrails first (facts + Life Data only); tonight's cap then re-clamps today's Fair Target for every view
   const guardrails = computeGuardrails_(facts, life, todayISO);
@@ -74,53 +107,55 @@ function computeAppState_(raw: SheetData, todayISO: string) {
   const match = computeMatch_(facts, todayISO);
   const stats = computeStats_(facts, match, todayISO, plan);
   const quant = computeQuantStats_(facts, stats, todayISO, plan);
-  const v1146 = computeV1146Analytics_(facts, quant, life, todayISO);
-  let lifeTab: ReturnType<typeof computeLife_> | { error: string };
+  return { facts, guardrails, match, stats, quant, v1146: computeV1146Analytics_(facts, quant, life, todayISO) };
+}
+
+/** The Life tab never breaks the whole reply. */
+function safeLifeTab(facts: Facts, life: LifeData, todayISO: string): ReturnType<typeof computeLife_> | { error: string } {
   try {
-    lifeTab = computeLife_(facts, life, todayISO);
+    return computeLife_(facts, life, todayISO);
   } catch (e) {
-    lifeTab = { error: errMsg(e) };
+    return { error: errMsg(e) };
   }
-  let worm: ReturnType<typeof computeWorm_> = null;
+}
+
+function safeWorm(facts: Facts, goal: Goal, todayISO: string): ReturnType<typeof computeWorm_> {
   try {
-    worm = computeWorm_(facts, stats.goal, todayISO);
+    return computeWorm_(facts, goal, todayISO);
   } catch {
-    worm = null;
+    return null;
   }
-  const { history: _fullHistory, ...lifeData } = life; // full history stays on the server
-  const warn = lastOnEditWarning(raw.healthMeta.lastOnEditError);
-  if (warn) facts.warnings.push(warn);
+}
+
+/** Today's row as the screens read it; with no row, a blank day at the last position. */
+function todayView(facts: Facts, todayISO: string) {
   const t = facts.todayObj;
+  if (!t) {
+    return {
+      label: formatIsoToShort_(todayISO), dayShort: '', done: false, isRain: false, isPlannedOff: false,
+      weekendMode: null, stopLec: '', stopTimeHrs: 0, revTill: '', notes: '', startPos: facts.basePrevCumHrs
+    };
+  }
+  return {
+    label: t.label, dayShort: t.dayShort, done: t.done, isRain: t.isRainExplicit, isPlannedOff: t.isPlannedOff,
+    weekendMode: t.weekendMode, stopLec: t.stopLec, stopTimeHrs: t.stopLec !== '' ? t.stopTimeHrs : 0, revTill: t.revTill, notes: t.notes, startPos: t.startPos
+  };
+}
+
+function overallOf(facts: Facts, match: MatchResult) {
+  return {
+    mainSyllabusHrs: r2(facts.mainSyllabusHrs), watchedHrs: r2(facts.latestCumHrs), aheadHrs: r2(facts.latestAheadHrs),
+    revisedTillCode: facts.latestRevTill, revisedLectureHrs: r2(facts.revisedLectureHrs), revDebtMins: facts.revDebtMins,
+    wins: match.wins, played: match.liveChapterIdx
+  };
+}
+
+function liveMatchOf(facts: Facts, match: MatchResult) {
   const lm = match.liveMatch;
   return {
-    version: CONFIG.VERSION, todayISO,
-    deadlineISO: firstStr(plan.deadlineISO, CONFIG.DEADLINE_ISO), revDeadlineISO: firstStr(plan.revDeadlineISO, CONFIG.REV_DEADLINE_ISO), planConfig: plan,
-    config: { version: CONFIG.VERSION, revRatio: CONFIG.REV_RATIO, plan, defaultMainSyllabusHrs: CONFIG.DEFAULT_MAIN_SYLLABUS_HRS },
-    outOfPlanRange: facts.outOfPlanRange, warnings: facts.warnings, health: raw.healthMeta,
-    todayLabel: t ? t.label : formatIsoToShort_(todayISO), todayDayShort: t?.dayShort ?? '',
-    todaySheetRow: facts.todayRowIdx, todayTargetMins: facts.todayTargetMins, todayWatchedMins: facts.todayWatchedMins,
-    todayRevDoneMins: facts.todayRevDoneMins, todayRevTargetMins: facts.todayRevTargetMins,
-    todayDone: t?.done ?? false, todayIsRain: t?.isRainExplicit ?? false, todayIsPlannedOff: t?.isPlannedOff ?? false,
-    todayWeekendMode: t?.weekendMode ?? null, todayStopLec: t?.stopLec ?? '', todayStopTimeHrs: t && t.stopLec !== '' ? t.stopTimeHrs : 0,
-    todayRevTill: t?.revTill ?? '', latestStopLec: facts.latestStopLec, latestStopTimeHrs: facts.latestStopTimeHrs,
-    prevRevLectureHrs: r2(facts.prevRevLectureHrs), todayNotes: t?.notes ?? '',
-    todayStartPos: t ? t.startPos : facts.basePrevCumHrs,
-    offDates: facts.offDates, testDates: facts.testDates, basePrevCumHrs: facts.basePrevCumHrs,
-    overall: {
-      mainSyllabusHrs: r2(facts.mainSyllabusHrs), watchedHrs: r2(facts.latestCumHrs), aheadHrs: r2(facts.latestAheadHrs),
-      revisedTillCode: facts.latestRevTill, revisedLectureHrs: r2(facts.revisedLectureHrs), revDebtMins: facts.revDebtMins,
-      wins: match.wins, played: match.liveChapterIdx
-    },
-    liveMatch: {
-      id: lm.id, chapter: lm.chapter, opp: lm.opp, code: lm.code, target: lm.target, hrs: lm.hrs,
-      runs: Math.max(0, Math.round((facts.latestCumHrs - lm.startHrs) * 6)), wickets: match.matchWickets, oversDec: match.matchOversDec,
-      totalOversDec: lm.hrs, innings: match.matchInnings, fow: match.fow, weekBalls: match.weekBalls
-    },
-    studyStats: { ...stats, worm, perfTier: quant.forecastLabel }, quantStats: quant,
-    coachCards: computeCoach_(facts, stats, quant, life, guardrails, v1146), v1146,
-    experiment: raw.activeExperiment ? computeExperiment_(facts, raw.activeExperiment, todayISO) : null,
-    lifeData, life: lifeTab, disciplineIndex: computeDisciplineIndex_(facts, todayISO), guardrails, uiModes: raw.uiModes,
-    fixtures: facts.chapters, lectures
+    id: lm.id, chapter: lm.chapter, opp: lm.opp, code: lm.code, target: lm.target, hrs: lm.hrs,
+    runs: Math.max(0, Math.round((facts.latestCumHrs - lm.startHrs) * 6)), wickets: match.matchWickets, oversDec: match.matchOversDec,
+    totalOversDec: lm.hrs, innings: match.matchInnings, fow: match.fow, weekBalls: match.weekBalls
   };
 }
 type AppState = ReturnType<typeof computeAppState_>;

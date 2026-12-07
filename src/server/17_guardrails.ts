@@ -82,27 +82,39 @@ function chainBreakerOf(byDate: Partial<Record<string, FeedRow>>, life: LifeData
 
 /** Today's Boom-Bust, else yesterday's (same formula either side of the rollover). */
 function boomBustGuard(facts: Facts, byDate: Partial<Record<string, FeedRow>>, todayISO: string, cutoffMin: number) {
-  const t = facts.todayObj;
-  const today = t
-    ? boomBustOf(dayCreditLecHrs_(t) + t.revDoneHrs, t.lecTargetHrs + t.revTargetHrs, byDate[todayISO]?.sleepMin ?? null, t.isDayOff)
-    : boomBustOf(facts.todayWatchedMins / 60 + facts.todayRevDoneMins / 60, facts.todayTargetMins / 60 + facts.todayRevTargetMins / 60, byDate[todayISO]?.sleepMin ?? null, false);
-  const yestISO = addDaysISO_(todayISO, -1);
-  const y = facts.dailyRows.find((d) => d.iso === yestISO);
-  const yest = !today && y ? boomBustOf(dayCreditLecHrs_(y) + y.revDoneHrs, y.lecTargetHrs + y.revTargetHrs, byDate[yestISO]?.sleepMin ?? null, y.isDayOff) : null;
-  const hit = today ?? yest;
+  const hit = boomBustToday(facts, byDate[todayISO]) ?? boomBustYesterday(facts, byDate, todayISO);
   return { active: hit !== null, ratio: hit?.ratio ?? 0, sleepMin: hit?.sleepMin ?? null, cutoffMin };
 }
 
-/** Travel-safe Day Mode metadata from today's pings. */
+const boomBustOfDay = (d: DayRow, sleepMin: number | null): ReturnType<typeof boomBustOf> =>
+  boomBustOf(dayCreditLecHrs_(d) + d.revDoneHrs, d.lecTargetHrs + d.revTargetHrs, sleepMin, d.isDayOff);
+
+function boomBustToday(facts: Facts, ld: FeedRow | undefined): ReturnType<typeof boomBustOf> {
+  const sleepMin = ld?.sleepMin ?? null;
+  const t = facts.todayObj;
+  if (t) return boomBustOfDay(t, sleepMin);
+  return boomBustOf(facts.todayWatchedMins / 60 + facts.todayRevDoneMins / 60, facts.todayTargetMins / 60 + facts.todayRevTargetMins / 60, sleepMin, false);
+}
+
+function boomBustYesterday(facts: Facts, byDate: Partial<Record<string, FeedRow>>, todayISO: string): ReturnType<typeof boomBustOf> {
+  const yestISO = addDaysISO_(todayISO, -1);
+  const y = facts.dailyRows.find((d) => d.iso === yestISO);
+  return y ? boomBustOfDay(y, byDate[yestISO]?.sleepMin ?? null) : null;
+}
+
+/** Feed-row and today-signal fields for the same ping. */
+const TRAVEL_PINGS = [
+  ['libraryArrivalTime', 'todayLibraryArrivalTime'], ['officeArrivalTime', 'todayOfficeArrivalTime'],
+  ['officeDepartureTime', 'todayOfficeDepartureTime'], ['homeDepartureTime', 'todayHomeDepartureTime']
+] as const;
+
+/** Travel-safe Day Mode metadata from today's pings: any place ping or 2,500+ steps confirms the commute. */
 function dayModeOf(todayLd: FeedRow | undefined, life: LifeData, isWeekend: boolean) {
   const sig = life.today;
-  const libArr = firstStr(todayLd?.libraryArrivalTime, sig?.todayLibraryArrivalTime);
-  const homeDep = firstStr(todayLd?.homeDepartureTime, sig?.todayHomeDepartureTime);
-  const offArr = firstStr(todayLd?.officeArrivalTime, sig?.todayOfficeArrivalTime);
-  const offDep = firstStr(todayLd?.officeDepartureTime, sig?.todayOfficeDepartureTime);
   const steps = todayLd?.steps ?? sig?.todaySteps ?? null;
-  const confirmed = [libArr, offArr, offDep, homeDep].some((x) => x !== '') || (steps !== null && steps >= 2500);
-  return { isWeekend, travelState: isWeekend ? 'weekend' : confirmed ? 'commute_confirmed' : 'uncertain', confirmedOfficeOrTravel: confirmed };
+  const confirmed = TRAVEL_PINGS.some(([feedKey, sigKey]) => firstStr(todayLd?.[feedKey], sig?.[sigKey]) !== '') || (steps !== null && steps >= 2500);
+  const weekdayState = confirmed ? 'commute_confirmed' : 'uncertain';
+  return { isWeekend, travelState: isWeekend ? 'weekend' : weekdayState, confirmedOfficeOrTravel: confirmed };
 }
 
 type GuardPriority = 'recovery' | 'chain_breaker' | 'boom_bust' | 'monday_guard' | 'pace_cap';

@@ -31,34 +31,41 @@ function officeHomeArrMin(h: LifeDay): number | null {
 function applyOfficeFairTargets_(facts: Facts, life: LifeData | null): void {
   const byDate = indexBy(life?.history ?? [], (h) => h.date);
   const capMin = sleepPlan_(life).paceCapMin;
-  const K = OFFICE_DLS_;
   for (const d of facts.dailyRows) {
     const planT = dayTotTgtHrs_(d);
     d.fairTargetHrs = planT;
     d.fairMode = null;
     d.officeLostHrs = 0;
     const h = byDate[d.iso];
-    if (d.dayType !== 'wd' || d.isDayOff || d.testHrs > 0 || planT <= 0 || !h) continue;
-    const homeArr = officeHomeArrMin(h);
-    if (homeArr === null) continue;
-    d.dlsHomeArrMin = homeArr;
-    const floor = Math.min(planT, K.MORNING_FLOOR_HRS);
-    const runway = Math.max(0, (capMin - (homeArr + K.SETTLE_MIN)) / 60);
-    if (homeArr > K.NORMAL_HOME_ARR_MIN) {
-      const fair = r2(Math.max(floor, Math.min(planT, floor + runway)));
-      if (fair < planT - 0.05) {
-        d.fairTargetHrs = fair;
-        d.fairMode = 'late_office';
-        d.officeLostHrs = r2(planT - fair);
-      }
-    } else if (homeArr < K.NORMAL_HOME_ARR_MIN) {
-      const fair = r2(planT + Math.min(K.MAX_EARLY_EXTRA_HRS, (K.NORMAL_HOME_ARR_MIN - homeArr) / 60));
-      if (fair > planT + 0.05) {
-        d.fairTargetHrs = fair;
-        d.fairMode = 'early_office';
-      }
-    }
+    const homeArr = h && !skipsOfficeFair(d, planT) ? officeHomeArrMin(h) : null;
+    if (homeArr !== null) stampOfficeFair(d, planT, homeArr, capMin);
   }
+}
+
+function skipsOfficeFair(d: DayRow, planT: number): boolean {
+  return d.dayType !== 'wd' || d.isDayOff || d.testHrs > 0 || planT <= 0;
+}
+
+/** Home late: the evening runway to the cap sets the target (never below the morning floor). Home early: a bit more. */
+function stampOfficeFair(d: DayRow, planT: number, homeArr: number, capMin: number): void {
+  const K = OFFICE_DLS_;
+  d.dlsHomeArrMin = homeArr;
+  if (homeArr < K.NORMAL_HOME_ARR_MIN) {
+    const fair = r2(planT + Math.min(K.MAX_EARLY_EXTRA_HRS, (K.NORMAL_HOME_ARR_MIN - homeArr) / 60));
+    if (fair > planT + 0.05) {
+      d.fairTargetHrs = fair;
+      d.fairMode = 'early_office';
+    }
+    return;
+  }
+  if (!(homeArr > K.NORMAL_HOME_ARR_MIN)) return;
+  const floor = Math.min(planT, K.MORNING_FLOOR_HRS);
+  const runway = Math.max(0, (capMin - (homeArr + K.SETTLE_MIN)) / 60);
+  const fair = r2(Math.max(floor, Math.min(planT, floor + runway)));
+  if (fair >= planT - 0.05) return;
+  d.fairTargetHrs = fair;
+  d.fairMode = 'late_office';
+  d.officeLostHrs = r2(planT - fair);
 }
 
 /**
@@ -81,6 +88,10 @@ function applyGuardrailCapToFair_(facts: Facts, life: LifeData | null, hardCapMi
   d.fairTargetHrs = capped;
   d.fairCapMin = hard;
   d.capLostHrs = r2(preCap - capped);
+  settleCapMode(d, capped, planT);
+}
+
+function settleCapMode(d: DayRow, capped: number, planT: number): void {
   if (capped > planT + 0.05) d.fairMode = 'early_office';
   else if (capped < planT - 0.05) d.fairMode = d.fairMode === 'late_office' ? 'late_office' : 'guardrail_cap';
   else {

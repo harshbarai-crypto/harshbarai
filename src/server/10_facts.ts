@@ -15,6 +15,37 @@ function optNumCell(v: Cell | undefined): number | null {
 /** One Daily Plan row's own cells (no running totals). Formula errors become warnings and read as empty. */
 function parseDayCells(row: Cell[], col: Record<DailyCol, number>, iso: string, warnings: Warning[]) {
   const at = (k: DailyCol): Cell | undefined => cellAt(row, col[k]);
+  const err = sheetErrorCols(at, iso, warnings);
+  const ok = (k: DailyCol): boolean => !err.has(k);
+  const read = <T>(k: DailyCol, conv: (v: Cell | undefined) => T, empty: T): T => (ok(k) ? conv(at(k)) : empty);
+  const dayShort = txt(at('day'));
+  const dayType = dayTypeOf(dayShort);
+  const lecTargetHrs = read('lecHrs', num, 0);
+  const revTargetHrs = read('revHrs', num, 0);
+  const dayOffY = isY(at('dayOff'));
+  const isDayOff = dayOffY || (ok('lecHrs') && ok('revHrs') && lecTargetHrs <= 0 && revTargetHrs <= 0);
+  const wfh = optNumCell(at('ovLec')) === 5 && optNumCell(at('ovRev')) === 0;
+  const notes = txt(at('notes'));
+  const isRainExplicit = isDayOff && /\brain\b/i.test(notes);
+  return {
+    dayShort, dayType, lecTargetHrs, revTargetHrs, dayOffY, isDayOff, notes, isRainExplicit,
+    hasRowErr: err.size > 0, lecErr: !ok('lecHrs'),
+    weekendMode: weekendModeOf(dayType, dayOffY, wfh),
+    done: txt(at('done')).toLowerCase() === 'yes',
+    stopLec: read('stopLec', txt, ''),
+    stopTimeHrs: read('stopTime', toHours_, 0),
+    revTill: read('revTill', txt, ''),
+    isSick: /\b(sick|fever|ill|unwell)\b/i.test(notes),
+    planPos: read<number | null>('planPos', num, null),
+    startPos: read('startPos', num, 0),
+    aheadHrs: read('ahead', (v) => (typeof v === 'number' && !isNaN(v) ? v : null), null),
+    testHrs: read('testHrs', num, 0)
+  };
+}
+type DayCells = ReturnType<typeof parseDayCells>;
+
+/** Columns holding a formula error (#REF! etc.), each with a warning. */
+function sheetErrorCols(at: (k: DailyCol) => Cell | undefined, iso: string, warnings: Warning[]): Set<DailyCol> {
   const err = new Set<DailyCol>();
   for (const [k, field, label] of SHEET_ERROR_FIELDS) {
     const raw = at(k);
@@ -22,31 +53,13 @@ function parseDayCells(row: Cell[], col: Record<DailyCol, number>, iso: string, 
     err.add(k);
     warnings.push({ code: 'sheet_error', iso, field, value: String(raw), message: `Sheet formula error in ${label} on ${formatIsoToShort_(iso)}: ${String(raw)}` });
   }
-  const ok = (k: DailyCol): boolean => !err.has(k);
-  const dayShort = txt(at('day'));
-  const dayType = dayTypeOf(dayShort);
-  const lecTargetHrs = ok('lecHrs') ? num(at('lecHrs')) : 0;
-  const revTargetHrs = ok('revHrs') ? num(at('revHrs')) : 0;
-  const dayOffY = isY(at('dayOff'));
-  const isDayOff = dayOffY || (ok('lecHrs') && ok('revHrs') && lecTargetHrs <= 0 && revTargetHrs <= 0);
-  const wfh = optNumCell(at('ovLec')) === 5 && optNumCell(at('ovRev')) === 0;
-  const notes = txt(at('notes'));
-  const isRainExplicit = isDayOff && /\brain\b/i.test(notes);
-  const ahead = ok('ahead') ? at('ahead') : null;
-  return {
-    dayShort, dayType, lecTargetHrs, revTargetHrs, dayOffY, isDayOff, notes, isRainExplicit,
-    hasRowErr: err.size > 0, lecErr: !ok('lecHrs'),
-    weekendMode: dayType === 'wd' ? null : dayOffY ? 'off' : wfh ? 'wfh' : ('normal' as WeekendMode | null),
-    done: txt(at('done')).toLowerCase() === 'yes',
-    stopLec: ok('stopLec') ? txt(at('stopLec')) : '',
-    stopTimeHrs: ok('stopTime') ? toHours_(at('stopTime')) : 0,
-    revTill: ok('revTill') ? txt(at('revTill')) : '',
-    isSick: /\b(sick|fever|ill|unwell)\b/i.test(notes),
-    planPos: ok('planPos') ? num(at('planPos')) : null,
-    startPos: ok('startPos') ? num(at('startPos')) : 0,
-    aheadHrs: typeof ahead === 'number' && !isNaN(ahead) ? ahead : null,
-    testHrs: ok('testHrs') ? num(at('testHrs')) : 0
-  };
+  return err;
+}
+
+function weekendModeOf(dayType: DayType, dayOffY: boolean, wfh: boolean): WeekendMode | null {
+  if (dayType === 'wd') return null;
+  if (dayOffY) return 'off';
+  return wfh ? 'wfh' : 'normal';
 }
 
 function buildChapters(lecByCode: Facts['lecByCode']): Chapter[] {
@@ -60,128 +73,198 @@ function buildChapters(lecByCode: Facts['lecByCode']): Chapter[] {
   });
 }
 
+interface FactsCtx { lecByCode: Facts['lecByCode']; mainSyllabusHrs: number; todayISO: string; warnings: Warning[] }
+
+/** Running totals while walking the Daily Plan rows top to bottom. */
+interface DayWalk {
+  todayRowIdx: number; prevCumHrs: number; latestCumHrs: number; latestPlanPosAsOfYest: number;
+  latestRevTill: string; prevRevTill: string; prevRevLecHrsRunning: number; hasSeenRevTill: boolean;
+  latestStopLec: string; latestStopTimeHrs: number; daysElapsed: number;
+  offDates: string[]; testDates: string[]; pendingGap: DayRow[]; dailyRows: DayRow[];
+}
+
+interface DayIn { r: number; iso: string; label: string; c: DayCells }
+interface Credit { creditedWatchedHrs: number; scoreWatchedHrs: number; dataTrust: DataTrust; isGap: boolean }
+interface DayCalc extends DayIn {
+  stopFound: boolean; validStop: boolean; cumAtDay: number; watchedHrs: number; revLecEndDay: number; revDoneHrs: number;
+}
+
 function buildDailyFacts_(lectures: Lecture[], dailyVals: Grid, todayISO: string, plan: PlanConfig): Facts {
-  const warnings: Warning[] = [];
   const lecByCode: Facts['lecByCode'] = indexBy(lectures, (l) => l.code);
-  const mainSyllabusHrs = lecByCode[MAIN_SYLLABUS_END_LEC]?.endHrs ?? CONFIG.DEFAULT_MAIN_SYLLABUS_HRS;
+  const ctx: FactsCtx = { lecByCode, mainSyllabusHrs: lecByCode[MAIN_SYLLABUS_END_LEC]?.endHrs ?? CONFIG.DEFAULT_MAIN_SYLLABUS_HRS, todayISO, warnings: [] };
   const layout = dailyLayout(dailyVals);
-
-  let todayRowIdx = -1, prevCumHrs = 0, latestCumHrs = 0, latestPlanPosAsOfYest = 0;
-  let latestRevTill = '', prevRevTill = '', prevRevLecHrsRunning = 0, hasSeenRevTill = false;
-  let latestStopLec = '', latestStopTimeHrs = 0, daysElapsed = 0;
-  const offDates: string[] = [], testDates: string[] = [], pendingGap: DayRow[] = [], dailyRows: DayRow[] = [];
-
+  const w: DayWalk = {
+    todayRowIdx: -1, prevCumHrs: 0, latestCumHrs: 0, latestPlanPosAsOfYest: 0,
+    latestRevTill: '', prevRevTill: '', prevRevLecHrsRunning: 0, hasSeenRevTill: false,
+    latestStopLec: '', latestStopTimeHrs: 0, daysElapsed: 0, offDates: [], testDates: [], pendingGap: [], dailyRows: []
+  };
   for (const { r, iso, row } of datedRows(layout)) {
-    const c = parseDayCells(row, layout.col, iso, warnings);
-    const isPastOrToday = iso <= todayISO;
-    if (dailyRows.length === 0 && c.startPos > 0) {
-      prevCumHrs = c.startPos;
-      latestCumHrs = Math.max(latestCumHrs, c.startPos);
-    }
-    const stopL = lecByCode[c.stopLec];
-    const revL = lecByCode[c.revTill];
-    if (c.stopLec !== '' && !stopL && isPastOrToday) {
-      warnings.push({ code: 'unknown_code', iso, field: 'stopLec', value: c.stopLec, message: `Unknown lecture code "${c.stopLec}" on ${formatIsoToShort_(iso)}` });
-    }
-    if (c.revTill !== '' && !revL && isPastOrToday) {
-      warnings.push({ code: 'unknown_code', iso, field: 'revTill', value: c.revTill, message: `Unknown revision code "${c.revTill}" on ${formatIsoToShort_(iso)}` });
-    }
-    const validStop = stopL !== undefined && isPastOrToday;
-    let cumAtDay = prevCumHrs;
-    if (validStop) {
-      const stopAt = Math.min(stopL.durHrs, c.stopTimeHrs);
-      cumAtDay = stopL.startHrs + stopAt;
-      if (cumAtDay >= latestCumHrs) {
-        latestCumHrs = cumAtDay;
-        latestStopLec = c.stopLec;
-        latestStopTimeHrs = stopAt;
-      }
-    }
-    if (revL && isPastOrToday) latestRevTill = c.revTill;
-    if (c.planPos !== null && (iso < todayISO || (iso === todayISO && c.done))) latestPlanPosAsOfYest = c.planPos;
-
-    const watchedHrs = validStop ? Math.max(0, cumAtDay - prevCumHrs) : 0;
-    // First-ever "Revised till" is the opening baseline (0h that day); later ones add (lecture hrs / 3).
-    const revLecEndDay = revL ? Math.min(mainSyllabusHrs, revL.endHrs) : prevRevLecHrsRunning;
-    let revDoneHrs = 0;
-    if (revL && isPastOrToday) {
-      if (hasSeenRevTill) revDoneHrs = Math.max(0, (revLecEndDay - prevRevLecHrsRunning) / CONFIG.REV_RATIO);
-      else prevRevLecHrsRunning = revLecEndDay;
-      hasSeenRevTill = true;
-    }
-
-    let creditedWatchedHrs = watchedHrs, scoreWatchedHrs = watchedHrs;
-    let dataTrust: DataTrust = 'real';
-    const isPastStudyDay = iso < todayISO && !c.isDayOff && c.testHrs <= 0 && c.lecTargetHrs > 0;
-    const isGap = isPastStudyDay && stopL === undefined && revDoneHrs <= 0.01;
-    if (isGap) {
-      // Unlogged: the next logged stop's hours get shared across the gap
-      dataTrust = 'unlogged';
-      warnings.push({ code: 'unlogged_day', iso, message: 'Unlogged past study day on ' + formatIsoToShort_(iso) });
-    } else if (validStop && pendingGap.length > 0) {
-      const share = watchedHrs / (pendingGap.length + 1);
-      for (const g of pendingGap) {
-        g.creditedWatchedHrs = share;
-        g.scoreWatchedHrs = Math.min(share, g.lecTargetHrs * 0.45);
-        g.pct = g.lecTargetHrs > 0 ? Math.round((g.scoreWatchedHrs / g.lecTargetHrs) * 100) : 100;
-      }
-      creditedWatchedHrs = share;
-      scoreWatchedHrs = Math.min(share, c.lecTargetHrs > 0 ? c.lecTargetHrs : share);
-      dataTrust = 'estimated';
-      pendingGap.length = 0;
-    }
-
-    if (iso < todayISO) {
-      daysElapsed++;
-      if (stopL) prevCumHrs = Math.max(prevCumHrs, cumAtDay);
-      if (revL) { prevRevTill = c.revTill; prevRevLecHrsRunning = Math.max(prevRevLecHrsRunning, revLecEndDay); }
-    } else if (iso === todayISO) {
-      todayRowIdx = r + 1;
-    }
-    if (c.dayOffY) offDates.push(iso);
-    if (c.testHrs > 0) testDates.push(iso);
-    if (c.hasRowErr) dataTrust = 'error';
-
-    const day: DayRow = {
-      sheetRow: r + 1, iso, label: formatShortDate_(row[layout.col.date] as Date), dayShort: c.dayShort, dayType: c.dayType,
-      lecTargetHrs: c.lecTargetHrs, revTargetHrs: c.revTargetHrs, isDayOff: c.isDayOff, isRainExplicit: c.isRainExplicit,
-      isPlannedOff: c.isDayOff && !c.isRainExplicit, isSick: c.isSick,
-      logged: stopL !== undefined || c.isDayOff || c.testHrs > 0 || (revDoneHrs > 0.01 && (iso < todayISO || c.done)),
-      dataTrust, done: c.done, stopLec: c.stopLec, stopTimeHrs: c.stopTimeHrs, watchedHrs, creditedWatchedHrs, scoreWatchedHrs,
-      revDoneHrs, hasRevProgress: revDoneHrs > 0.01, isRevOnlyWin: watchedHrs <= 0.01 && revDoneHrs > 0.01,
-      pct: c.lecErr ? null : c.lecTargetHrs > 0 ? Math.round((scoreWatchedHrs / c.lecTargetHrs) * 100) : 100,
-      cumHrs: cumAtDay, planPos: c.planPos, startPos: c.startPos, aheadHrs: c.aheadHrs,
-      testHrs: c.testHrs, revTill: c.revTill, notes: c.notes, weekendMode: c.weekendMode
-    };
-    if (isGap) pendingGap.push(day);
-    dailyRows.push(day);
+    const c = parseDayCells(row, layout.col, iso, ctx.warnings);
+    walkDay(w, ctx, { r, iso, c, label: formatShortDate_(row[layout.col.date] as Date) });
   }
+  return factsOf(w, ctx, lectures, plan);
+}
 
+function walkDay(w: DayWalk, ctx: FactsCtx, d: DayIn): void {
+  const { iso, c } = d;
+  const isPastOrToday = iso <= ctx.todayISO;
+  if (w.dailyRows.length === 0) startAt(w, c.startPos);
+  if (isPastOrToday) warnUnknownCodes(ctx, iso, c);
+  const stopL = ctx.lecByCode[c.stopLec], revL = ctx.lecByCode[c.revTill];
+  const validStop = stopL !== undefined && isPastOrToday;
+  const cumAtDay = validStop ? advanceStop(w, c, stopL) : w.prevCumHrs;
+  const revLecEndDay = revL ? Math.min(ctx.mainSyllabusHrs, revL.endHrs) : w.prevRevLecHrsRunning;
+  const calc: DayCalc = {
+    ...d, stopFound: stopL !== undefined, validStop, cumAtDay, revLecEndDay,
+    watchedHrs: validStop ? Math.max(0, cumAtDay - w.prevCumHrs) : 0,
+    revDoneHrs: revL && isPastOrToday ? revisedHrsOf(w, revLecEndDay) : 0
+  };
+  const credit = creditOf(w, ctx, calc);
+  closeDay(w, ctx, calc, revL !== undefined);
+  const day = dayRowOf(ctx, calc, credit);
+  if (credit.isGap) w.pendingGap.push(day);
+  w.dailyRows.push(day);
+}
+
+/** The first row's start position is the opening syllabus position. */
+function startAt(w: DayWalk, startPos: number): void {
+  if (startPos <= 0) return;
+  w.prevCumHrs = startPos;
+  w.latestCumHrs = Math.max(w.latestCumHrs, startPos);
+}
+
+function warnUnknownCodes(ctx: FactsCtx, iso: string, c: DayCells): void {
+  if (c.stopLec !== '' && !ctx.lecByCode[c.stopLec]) {
+    ctx.warnings.push({ code: 'unknown_code', iso, field: 'stopLec', value: c.stopLec, message: `Unknown lecture code "${c.stopLec}" on ${formatIsoToShort_(iso)}` });
+  }
+  if (c.revTill !== '' && !ctx.lecByCode[c.revTill]) {
+    ctx.warnings.push({ code: 'unknown_code', iso, field: 'revTill', value: c.revTill, message: `Unknown revision code "${c.revTill}" on ${formatIsoToShort_(iso)}` });
+  }
+}
+
+/** Syllabus hours at this day's stop; the furthest stop so far becomes the latest position. */
+function advanceStop(w: DayWalk, c: DayCells, stopL: Lecture): number {
+  const stopAt = Math.min(stopL.durHrs, c.stopTimeHrs);
+  const cum = stopL.startHrs + stopAt;
+  if (cum >= w.latestCumHrs) {
+    w.latestCumHrs = cum;
+    w.latestStopLec = c.stopLec;
+    w.latestStopTimeHrs = stopAt;
+  }
+  return cum;
+}
+
+/** First-ever "Revised till" is the opening baseline (0h that day); later ones add (lecture hrs / 3). */
+function revisedHrsOf(w: DayWalk, revLecEndDay: number): number {
+  const first = !w.hasSeenRevTill;
+  w.hasSeenRevTill = true;
+  if (!first) return Math.max(0, (revLecEndDay - w.prevRevLecHrsRunning) / CONFIG.REV_RATIO);
+  w.prevRevLecHrsRunning = revLecEndDay;
+  return 0;
+}
+
+/** An unlogged past study day joins the gap; the next logged stop's hours are shared across it. */
+function creditOf(w: DayWalk, ctx: FactsCtx, d: DayCalc): Credit {
+  const { iso, c, watchedHrs } = d;
+  if (isUnloggedStudyDay(ctx, d)) {
+    ctx.warnings.push({ code: 'unlogged_day', iso, message: 'Unlogged past study day on ' + formatIsoToShort_(iso) });
+    return { creditedWatchedHrs: watchedHrs, scoreWatchedHrs: watchedHrs, dataTrust: 'unlogged', isGap: true };
+  }
+  if (!d.validStop || w.pendingGap.length === 0) return { creditedWatchedHrs: watchedHrs, scoreWatchedHrs: watchedHrs, dataTrust: 'real', isGap: false };
+  const share = watchedHrs / (w.pendingGap.length + 1);
+  for (const g of w.pendingGap) {
+    g.creditedWatchedHrs = share;
+    g.scoreWatchedHrs = Math.min(share, g.lecTargetHrs * 0.45);
+    g.pct = pctOfTarget(g.scoreWatchedHrs, g.lecTargetHrs);
+  }
+  w.pendingGap.length = 0;
+  return { creditedWatchedHrs: share, scoreWatchedHrs: Math.min(share, c.lecTargetHrs > 0 ? c.lecTargetHrs : share), dataTrust: 'estimated', isGap: false };
+}
+
+/** A past day that should have had lectures but has no stop and no revision logged. */
+function isUnloggedStudyDay(ctx: FactsCtx, d: DayCalc): boolean {
+  const { c } = d;
+  const isPastStudyDay = d.iso < ctx.todayISO && !c.isDayOff && c.testHrs <= 0 && c.lecTargetHrs > 0;
+  return isPastStudyDay && !d.stopFound && d.revDoneHrs <= 0.01;
+}
+
+function pctOfTarget(hrs: number, targetHrs: number): number {
+  return targetHrs > 0 ? Math.round((hrs / targetHrs) * 100) : 100;
+}
+
+/** Past days move the running totals; today notes its sheet row. */
+function closeDay(w: DayWalk, ctx: FactsCtx, d: DayCalc, revFound: boolean): void {
+  const { iso, c } = d;
+  noteLatest(w, ctx, d, revFound);
+  if (iso === ctx.todayISO) w.todayRowIdx = d.r + 1;
+  if (c.dayOffY) w.offDates.push(iso);
+  if (c.testHrs > 0) w.testDates.push(iso);
+  if (iso >= ctx.todayISO) return;
+  w.daysElapsed++;
+  if (d.stopFound) w.prevCumHrs = Math.max(w.prevCumHrs, d.cumAtDay);
+  if (!revFound) return;
+  w.prevRevTill = c.revTill;
+  w.prevRevLecHrsRunning = Math.max(w.prevRevLecHrsRunning, d.revLecEndDay);
+}
+
+function noteLatest(w: DayWalk, ctx: FactsCtx, d: DayCalc, revFound: boolean): void {
+  const { iso, c } = d;
+  if (revFound && iso <= ctx.todayISO) w.latestRevTill = c.revTill;
+  if (c.planPos !== null && (iso < ctx.todayISO || (iso === ctx.todayISO && c.done))) w.latestPlanPosAsOfYest = c.planPos;
+}
+
+function dayRowOf(ctx: FactsCtx, d: DayCalc, credit: Credit): DayRow {
+  const { iso, c, watchedHrs, revDoneHrs } = d;
+  const revLogged = revDoneHrs > 0.01 && (iso < ctx.todayISO || c.done);
+  return {
+    sheetRow: d.r + 1, iso, label: d.label, dayShort: c.dayShort, dayType: c.dayType,
+    lecTargetHrs: c.lecTargetHrs, revTargetHrs: c.revTargetHrs, isDayOff: c.isDayOff, isRainExplicit: c.isRainExplicit,
+    isPlannedOff: c.isDayOff && !c.isRainExplicit, isSick: c.isSick,
+    logged: d.stopFound || c.isDayOff || c.testHrs > 0 || revLogged,
+    dataTrust: c.hasRowErr ? 'error' : credit.dataTrust, done: c.done, stopLec: c.stopLec, stopTimeHrs: c.stopTimeHrs,
+    watchedHrs, creditedWatchedHrs: credit.creditedWatchedHrs, scoreWatchedHrs: credit.scoreWatchedHrs,
+    revDoneHrs, hasRevProgress: revDoneHrs > 0.01, isRevOnlyWin: watchedHrs <= 0.01 && revDoneHrs > 0.01,
+    pct: c.lecErr ? null : pctOfTarget(credit.scoreWatchedHrs, c.lecTargetHrs),
+    cumHrs: d.cumAtDay, planPos: c.planPos, startPos: c.startPos, aheadHrs: c.aheadHrs,
+    testHrs: c.testHrs, revTill: c.revTill, notes: c.notes, weekendMode: c.weekendMode
+  };
+}
+
+function factsOf(w: DayWalk, ctx: FactsCtx, lectures: Lecture[], plan: PlanConfig): Facts {
+  const { lecByCode, mainSyllabusHrs, todayISO, warnings } = ctx;
+  const { dailyRows, latestCumHrs } = w;
   const exactToday = dailyRows.find((d) => d.iso === todayISO);
   const outOfPlanRange = !exactToday && dailyRows.length > 0;
   if (outOfPlanRange) {
     warnings.push({ code: 'out_of_plan_range', iso: todayISO, message: `Today (${formatIsoToShort_(todayISO)}) is outside Daily Plan rows` });
   }
-  const todayObj = exactToday ?? dailyRows[Math.min(dailyRows.length - 1, Math.max(0, daysElapsed))] ?? null;
-  const defWdLec = numOrDefault(plan.wdLec, CONFIG.DEFAULT_PLAN.wdLec);
-  const defWdRev = numOrDefault(plan.wdRev, CONFIG.DEFAULT_PLAN.wdRev);
+  const todayObj = exactToday ?? dailyRows[Math.min(dailyRows.length - 1, Math.max(0, w.daysElapsed))] ?? null;
   const syllabusHrsOf = (code: string): number => Math.min(mainSyllabusHrs, lecByCode[code]?.endHrs ?? 0);
-  const revisedLectureHrs = syllabusHrsOf(latestRevTill);
-  const prevRevLectureHrs = syllabusHrsOf(prevRevTill);
-  const todayRevLecHrs = todayObj && lecByCode[todayObj.revTill] ? syllabusHrsOf(todayObj.revTill) : prevRevLectureHrs;
+  const revisedLectureHrs = syllabusHrsOf(w.latestRevTill);
   const unrevisedLecHrs = Math.max(0, Math.min(mainSyllabusHrs, latestCumHrs) - revisedLectureHrs);
-
   return {
     lectures, lecByCode, mainSyllabusHrs, chapters: buildChapters(lecByCode), dailyRows, warnings, outOfPlanRange,
-    todayObj, todayRowIdx: exactToday ? todayRowIdx : -1, basePrevCumHrs: prevCumHrs, latestCumHrs,
-    latestAheadHrs: latestPlanPosAsOfYest > 0 ? latestCumHrs - latestPlanPosAsOfYest : 0,
-    latestRevTill, prevRevLectureHrs, latestStopLec, latestStopTimeHrs, daysElapsed, offDates, testDates,
-    todayWatchedMins: todayObj ? Math.round(todayObj.watchedHrs * 60) : 0,
-    todayTargetMins: Math.round((todayObj ? todayObj.lecTargetHrs : defWdLec) * 60),
-    todayRevTargetMins: Math.round((todayObj ? todayObj.revTargetHrs : defWdRev) * 60),
-    todayRevDoneMins: todayObj ? Math.round(todayObj.revDoneHrs * 60) : Math.max(0, Math.round((todayRevLecHrs - prevRevLectureHrs) * (60 / CONFIG.REV_RATIO))),
+    todayObj, todayRowIdx: exactToday ? w.todayRowIdx : -1, basePrevCumHrs: w.prevCumHrs, latestCumHrs,
+    latestAheadHrs: w.latestPlanPosAsOfYest > 0 ? latestCumHrs - w.latestPlanPosAsOfYest : 0,
+    latestRevTill: w.latestRevTill, prevRevLectureHrs: syllabusHrsOf(w.prevRevTill), latestStopLec: w.latestStopLec,
+    latestStopTimeHrs: w.latestStopTimeHrs, daysElapsed: w.daysElapsed, offDates: w.offDates, testDates: w.testDates,
+    ...todayMins(todayObj, plan),
     revisedLectureHrs,
     revDebtMins: Math.round((unrevisedLecHrs / CONFIG.REV_RATIO) * CONFIG.REV_MINS_PER_3HRS),
     revDoneHrs: ((revisedLectureHrs / CONFIG.REV_RATIO) * CONFIG.REV_MINS_PER_3HRS) / 60
+  };
+}
+
+/** Today's minutes; with no Daily Plan row, the weekday plan and nothing done. */
+function todayMins(t: DayRow | null, plan: PlanConfig) {
+  if (t === null) {
+    return {
+      todayWatchedMins: 0, todayTargetMins: Math.round(numOrDefault(plan.wdLec, CONFIG.DEFAULT_PLAN.wdLec) * 60),
+      todayRevTargetMins: Math.round(numOrDefault(plan.wdRev, CONFIG.DEFAULT_PLAN.wdRev) * 60), todayRevDoneMins: 0
+    };
+  }
+  return {
+    todayWatchedMins: Math.round(t.watchedHrs * 60), todayTargetMins: Math.round(t.lecTargetHrs * 60),
+    todayRevTargetMins: Math.round(t.revTargetHrs * 60), todayRevDoneMins: Math.round(t.revDoneHrs * 60)
   };
 }

@@ -12,9 +12,6 @@ function widgetPayload(state: ReturnType<typeof getAppState>, isAuthed: boolean)
   const s = state as AppState; // the friend view keeps every field read here; private ones are read only when authed
   const { liveMatch: lm, studyStats: st, v1146: v } = s;
   const trend = v.backlogTrend14;
-  const last = trend[trend.length - 1];
-  const bkTot = last ? r1(last.totalBacklog) : null, bkRev = last ? r1(last.revBacklog) : null;
-  const top = isAuthed ? s.coachCards[0] : undefined; // friends never get coach cards
   return {
     version: CONFIG.VERSION, todayISO: s.todayISO, generatedAt: new Date().toISOString(),
     todayLabel: s.todayLabel, todayDayShort: s.todayDayShort, todayIsRain: s.todayIsRain, todayIsPlannedOff: s.todayIsPlannedOff,
@@ -25,20 +22,39 @@ function widgetPayload(state: ReturnType<typeof getAppState>, isAuthed: boolean)
     weekLecHrs: st.thisWeekLecHrs, weekLecTarget: numOrDefault(st.thisWeekLecTargetHrs, 32),
     oldestUnrevCode: st.oldestUnrevCode, oldestUnrevDays: st.oldestUnrevDays,
     lecLeftHrs: Math.round(st.goal.lecLeftHrs), revLeftHrs: Math.round(st.goal.revLeftHrs), warningCount: s.warnings.length,
-    sleepMin: isAuthed && isNum(s.lifeData.today?.sleepMin) ? Math.round(s.lifeData.today.sleepMin) : null,
-    screenTimeMin: isAuthed && isNum(s.lifeData.today?.screenTimeMin) ? Math.round(s.lifeData.today.screenTimeMin) : null,
-    hrvMs: isAuthed ? s.lifeData.yesterdayHrv?.value ?? null : null, rhrBpm: isAuthed ? s.lifeData.latestHr?.value ?? null : null,
+    ...widgetHealth(s, isAuthed),
     weekDays: trend.slice(-7).map((r) => ({
       day: r.dayShort.slice(0, 3), iso: r.iso, actualH: r1(r.totalActual), targetH: r1(r.totalTarget),
       pct: r.totalTarget > 0 ? Math.round((r.totalActual / r.totalTarget) * 100) : 0, isOff: r.isOff, isToday: r.iso === s.todayISO
     })),
     crashRiskPct: isAuthed ? v.crashRiskPct : null, sleepDebt7dHrs: isAuthed ? v.sleepDebt7dHrs : null,
-    coachTop: top
-      ? { level: top.severity === 'CRITICAL' ? 'alert' : top.severity === 'HIGH' ? 'warn' : 'info', title: firstStr(top.number, top.tag), msg: firstStr(top.copy, top.tapeLine) }
-      : null,
-    revDroughtDays: v.revDroughtDays, wakeLabel: isAuthed ? v.wakeLabel : '', backlogTotalHrs: bkTot,
-    backlogRevSharePct: bkTot !== null && bkTot > 0 && bkRev !== null ? clamp(Math.round((bkRev / bkTot) * 100), 0, 100) : 0
+    coachTop: isAuthed ? coachTopOf(s.coachCards[0]) : null, // friends never get coach cards
+    revDroughtDays: v.revDroughtDays, wakeLabel: isAuthed ? v.wakeLabel : '',
+    ...widgetBacklog(trend[trend.length - 1])
   };
+}
+
+/** Last night's sleep, screen time, HRV and resting HR: owner only. */
+function widgetHealth(s: AppState, isAuthed: boolean) {
+  if (!isAuthed) return { sleepMin: null, screenTimeMin: null, hrvMs: null, rhrBpm: null };
+  const today = s.lifeData.today;
+  return {
+    sleepMin: isNum(today?.sleepMin) ? Math.round(today.sleepMin) : null,
+    screenTimeMin: isNum(today?.screenTimeMin) ? Math.round(today.screenTimeMin) : null,
+    hrvMs: s.lifeData.yesterdayHrv?.value ?? null, rhrBpm: s.lifeData.latestHr?.value ?? null
+  };
+}
+
+const WIDGET_LEVEL: Record<Severity, 'alert' | 'warn' | 'info'> = { CRITICAL: 'alert', HIGH: 'warn', WATCH: 'info' };
+function coachTopOf(top: CoachCard | undefined) {
+  return top ? { level: WIDGET_LEVEL[top.severity], title: firstStr(top.number, top.tag), msg: firstStr(top.copy, top.tapeLine) } : null;
+}
+
+/** Today's backlog and the share of it that is revision. */
+function widgetBacklog(last: LedgerDay | undefined) {
+  if (!last) return { backlogTotalHrs: null, backlogRevSharePct: 0 };
+  const bkTot = r1(last.totalBacklog), bkRev = r1(last.revBacklog);
+  return { backlogTotalHrs: bkTot, backlogRevSharePct: bkTot > 0 ? clamp(Math.round((bkRev / bkTot) * 100), 0, 100) : 0 };
 }
 
 function doGet(e?: { parameter?: Record<string, string | undefined> }) {
@@ -65,14 +81,7 @@ function doPost(e?: { postData?: { contents?: unknown } }) {
   const reply = (body: object) => ContentService.createTextOutput(JSON.stringify(body)).setMimeType(ContentService.MimeType.JSON);
   try {
     REQUEST_AUTHED_ = false;
-    const body = e?.postData?.contents;
-    const raw = typeof body === 'string' ? body : '';
-    if (raw.trim() === '') throw new Error('Missing POST body.');
-    const parsed = JSON.parse(raw) as unknown;
-    const fn = isObj(parsed) && typeof parsed.fn === 'string' ? parsed.fn.trim() : '';
-    const args = isObj(parsed) && Array.isArray(parsed.args) ? (parsed.args as unknown[]) : [];
-    const handler = hasOwn(RPC_, fn) ? RPC_[fn] : undefined;
-    if (!handler) throw new Error('Forbidden RPC function: ' + firstStr(fn, '(empty)'));
+    const { handler, args } = rpcCall(rpcBody(e));
     return reply({ ok: true, data: handler(...args) });
   } catch (err) {
     console.error(err);
@@ -80,6 +89,20 @@ function doPost(e?: { postData?: { contents?: unknown } }) {
     const shown = msg.startsWith('Read-only mode: owner PIN required.') || msg.startsWith('Too many failed PIN attempts') || REQUEST_AUTHED_;
     return reply({ ok: false, error: shown ? msg : 'Request failed.' });
   }
+}
+
+function rpcBody(e?: { postData?: { contents?: unknown } }): unknown {
+  const body = e?.postData?.contents;
+  if (typeof body !== 'string' || body.trim() === '') throw new Error('Missing POST body.');
+  return JSON.parse(body) as unknown;
+}
+
+function rpcCall(parsed: unknown): { handler: (...args: unknown[]) => unknown; args: unknown[] } {
+  const fn = isObj(parsed) && typeof parsed.fn === 'string' ? parsed.fn.trim() : '';
+  const args = isObj(parsed) && Array.isArray(parsed.args) ? (parsed.args as unknown[]) : [];
+  const handler = hasOwn(RPC_, fn) ? RPC_[fn] : undefined;
+  if (!handler) throw new Error('Forbidden RPC function: ' + firstStr(fn, '(empty)'));
+  return { handler, args };
 }
 
 // ----- Installed triggers (trailing underscore: not callable from google.script.run) -----
@@ -118,12 +141,16 @@ function autoMarkYesterdayDone(ss: Spreadsheet, endedISO: string): void {
     recordOnEditError_(new Error(`Sheet formula error on ${endedISO} blocked autoCloseDay Done check.`), '1 AM run');
     return;
   }
-  const isOff = isY(cellAt(hit.row, col.dayOff)) || (num(lecH) <= 0 && num(revH) <= 0);
-  const hasLog = txt(cellAt(hit.row, col.stopLec)) !== '' || txt(cellAt(hit.row, col.revTill)) !== '';
-  if (!isOff && hasLog && txt(cellAt(hit.row, col.done)) === '') {
-    g.sheet.getRange(hit.r + 1, col.done + 1).setValue('Yes');
-    SpreadsheetApp.flush();
-  }
+  if (!loggedButOpen(hit.row, col, num(lecH) <= 0 && num(revH) <= 0)) return;
+  g.sheet.getRange(hit.r + 1, col.done + 1).setValue('Yes');
+  SpreadsheetApp.flush();
+}
+
+/** Not an off day (Y, or no lecture and no revision target), something logged, and not yet marked Done. */
+function loggedButOpen(row: Cell[], col: Record<DailyCol, number>, noTarget: boolean): boolean {
+  const isOff = isY(cellAt(row, col.dayOff)) || noTarget;
+  const hasLog = txt(cellAt(row, col.stopLec)) !== '' || txt(cellAt(row, col.revTill)) !== '';
+  return !isOff && hasLog && txt(cellAt(row, col.done)) === '';
 }
 
 /** 1:00 AM IST: lock past targets, stamp the run, prune a stale day mode, auto-close yesterday. */
@@ -213,12 +240,18 @@ function auditInvariants_() {
     if (prevIso !== '' && diffDaysISO_(prevIso, iso) !== 1) issues.push(`I1 gap ${prevIso}->${iso}`);
     seen.add(iso);
     prevIso = iso;
-    const [dH, eH, fH, ac] = [row[3], row[4], row[5], row[28]];
-    if (isSheetErrorVal_(ac) || typeof dH !== 'number' || typeof eH !== 'number' || typeof fH !== 'number') issues.push(`I3 err/non-num row ${i + 5}`);
-    else if (Math.abs(dH + eH + num(ac) - fH) > 0.001) issues.push(`I5 sum mismatch row ${i + 5}`);
+    const sumErr = sumIssue(row, i + 5);
+    if (sumErr !== null) issues.push(sumErr);
   }
   Logger.log(`Invariant issues: ${issues.length}${issues.length > 0 ? ' -> ' + issues.join('; ') : ' (CLEAN)'}`);
   return { ok: issues.length === 0, issues };
+}
+
+/** I3 types and I5 D + E + AC = F for one row. */
+function sumIssue(row: Cell[], rowNo: number): string | null {
+  const [dH, eH, fH, ac] = [row[3], row[4], row[5], row[28]];
+  if (isSheetErrorVal_(ac) || typeof dH !== 'number' || typeof eH !== 'number' || typeof fH !== 'number') return `I3 err/non-num row ${rowNo}`;
+  return Math.abs(dH + eH + num(ac) - fH) > 0.001 ? `I5 sum mismatch row ${rowNo}` : null;
 }
 
 function runLiveAudits(): void {

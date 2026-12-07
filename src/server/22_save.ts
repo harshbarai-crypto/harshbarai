@@ -9,12 +9,16 @@ interface SaveInput {
 }
 
 function parseSave(p: Record<string, unknown>): SaveInput {
-  const kind: SaveKind = Boolean(p.isUndo) ? 'undo' : Boolean(p.isRain) ? 'rain' : 'log';
   return {
-    kind, raw: p, targetISO: str(p.targetISO), stopLecRaw: str(p.stopLec), stopLec: str(p.stopLec).trim(),
+    kind: saveKindOf(p), raw: p, targetISO: str(p.targetISO), stopLecRaw: str(p.stopLec), stopLec: str(p.stopLec).trim(),
     stopTime: str(p.stopTime).trim(), revTill: str(p.revisedTill).trim(), notes: str(p.notes),
     isDone: Boolean(p.isDone), isRain: Boolean(p.isRain), clientTs: Number(p.clientTs ?? 0), clientMutId: str(p.clientMutationId).trim()
   };
+}
+
+function saveKindOf(p: Record<string, unknown>): SaveKind {
+  if (Boolean(p.isUndo)) return 'undo';
+  return Boolean(p.isRain) ? 'rain' : 'log';
 }
 
 /** The Daily Plan row by targetISO, else by sheetRow (must be a dated row). */
@@ -73,15 +77,18 @@ function assertNotBackwards(g: DailyLayout, sheetRow: number, s: SaveInput, lecB
 
 /** v11.1.4 (F-09): stopTime H:MM[:SS] in range; stopLec / revisedTill must be known lecture codes. */
 function assertSaveFields(s: SaveInput, lectures: readonly Lecture[]): void {
-  if (s.stopTime !== '') {
-    const m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(s.stopTime);
-    const [h, mi, se] = m ? [Number(m[1]), Number(m[2]), m[3] !== undefined ? Number(m[3]) : 0] : [-1, -1, -1];
-    if (!m || h > 23 || mi > 59 || se > 59 || h < 0) throw new Error('Invalid stopTime format (expected H:MM or HH:MM:SS with 00-59 min/sec): ' + s.stopTime.slice(0, 30));
-  }
+  assertStopTime(s.stopTime);
   if (lectures.length === 0) return;
   const known = new Set(lectures.map((l) => l.code));
   if (s.stopLec !== '' && !known.has(s.stopLec)) throw new Error('Unknown lecture code: ' + s.stopLec.slice(0, 40));
   if (s.revTill !== '' && !known.has(s.revTill)) throw new Error('Unknown revision lecture code: ' + s.revTill.slice(0, 40));
+}
+
+function assertStopTime(t: string): void {
+  if (t === '') return;
+  const m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(t);
+  const ok = m !== null && Number(m[1]) <= 23 && Number(m[2]) <= 59 && Number(m[3] ?? 0) <= 59;
+  if (!ok) throw new Error('Invalid stopTime format (expected H:MM or HH:MM:SS with 00-59 min/sec): ' + t.slice(0, 30));
 }
 
 /** The row as it stood before this save (so a post-rollover Undo never blanks a row). */
@@ -111,27 +118,31 @@ const rainNote = (n: string): string => {
 
 /** What to write, by kind. Missing fields are left as they are. */
 function saveWrites(s: SaveInput, prior: PriorSnapshot): SaveWrites {
-  const done = s.isDone ? 'Yes' : '';
   switch (s.kind) {
-    case 'undo':
-      return {
-        dayOff: s.isRain ? 'Y' : '', stopLec: sanitizeSheetText_(s.stopLec, 40),
-        stopTime: s.stopLec !== '' ? sanitizeSheetText_(firstStr(s.stopTime, '00:00:00'), 16) : '',
-        revTill: sanitizeSheetText_(s.revTill, 40), done, notes: sanitizeSheetText_(s.notes, 500)
-      };
-    case 'rain':
-      return { dayOff: 'Y', done: '', notes: sanitizeSheetText_(rainNote(s.notes.trim()), 500) };
-    case 'log': {
-      const w: SaveWrites = { dayOff: prior.isRain && s.stopLec === '' ? 'Y' : '', done, notes: sanitizeSheetText_(s.notes, 500) };
-      if (s.stopLec !== '') {
-        w.stopLec = sanitizeSheetText_(s.stopLec, 40);
-        if (s.stopTime !== '') w.stopTime = sanitizeSheetText_(s.stopTime, 16);
-        else if (prior.stopLec !== '' && prior.stopLec !== s.stopLec) w.stopTime = '00:00:00'; // moved to a new lecture
-      }
-      if (s.revTill !== '') w.revTill = sanitizeSheetText_(s.revTill, 40);
-      return w;
-    }
+    case 'undo': return undoWrites(s);
+    case 'rain': return { dayOff: 'Y', done: '', notes: sanitizeSheetText_(rainNote(s.notes.trim()), 500) };
+    case 'log': return logWrites(s, prior);
   }
+}
+
+/** Undo puts back the snapshot it was given, every field. */
+function undoWrites(s: SaveInput): SaveWrites {
+  return {
+    dayOff: s.isRain ? 'Y' : '', stopLec: sanitizeSheetText_(s.stopLec, 40),
+    stopTime: s.stopLec !== '' ? sanitizeSheetText_(firstStr(s.stopTime, '00:00:00'), 16) : '',
+    revTill: sanitizeSheetText_(s.revTill, 40), done: s.isDone ? 'Yes' : '', notes: sanitizeSheetText_(s.notes, 500)
+  };
+}
+
+function logWrites(s: SaveInput, prior: PriorSnapshot): SaveWrites {
+  const w: SaveWrites = { dayOff: prior.isRain && s.stopLec === '' ? 'Y' : '', done: s.isDone ? 'Yes' : '', notes: sanitizeSheetText_(s.notes, 500) };
+  if (s.stopLec !== '') {
+    w.stopLec = sanitizeSheetText_(s.stopLec, 40);
+    if (s.stopTime !== '') w.stopTime = sanitizeSheetText_(s.stopTime, 16);
+    else if (prior.stopLec !== '' && prior.stopLec !== s.stopLec) w.stopTime = '00:00:00'; // moved to a new lecture
+  }
+  if (s.revTill !== '') w.revTill = sanitizeSheetText_(s.revTill, 40);
+  return w;
 }
 
 /** Per-row bookkeeping in Script Properties: client time, row revision and the last 10 mutation IDs. */
@@ -150,6 +161,9 @@ function committedMutIds(k: ReturnType<typeof saveKeys>): string[] {
   return legacy !== '' && !ids.includes(legacy) ? [...ids, legacy] : ids;
 }
 
+type SaveKeys = ReturnType<typeof saveKeys>;
+interface SaveCtx { s: SaveInput; iso: string; k: SaveKeys; currentRev: string }
+
 function saveEndOfDay(payload: unknown) {
   if (!isObj(payload)) throw new Error('Invalid payload.');
   assertClientAuthorized_(payload);
@@ -161,38 +175,61 @@ function saveEndOfDay(payload: unknown) {
     const ref = resolveSaveRow(g, s);
     assertSaveWindow(ref.iso, Boolean(payload.allowHistoricalEdit));
     const k = saveKeys(ref.iso);
-    const currentRev = prop(k.rev).trim();
+    const c: SaveCtx = { s, iso: ref.iso, k, currentRev: prop(k.rev).trim() };
     const mutIds = committedMutIds(k);
-    if (s.clientMutId !== '' && mutIds.includes(s.clientMutId)) {
-      // Lost-ack retry: report, never re-write. currentRev only when this mutation is still the latest (Undo safety).
-      const isLatest = prop(k.mut).trim() === s.clientMutId;
-      return { ...getAppState(payload), lastWriteMeta: { targetISO: ref.iso, rowRevision: currentRev, isLatestRevision: isLatest, superseded: !isLatest, clientMutationId: s.clientMutId, deduplicated: true, alreadyCommitted: true } };
-    }
-    if (s.kind === 'undo' && currentRev !== '' && str(payload.expectedRowRevision).trim() !== currentRev) {
-      throw new Error(`UNDO_CONFLICT: a newer save exists for ${formatIsoToShort_(ref.iso)} from another device. Refresh first.`);
-    }
-    if (s.kind !== 'undo' && isStaleClientSave_(props().getProperty(k.ts), s.clientTs, Date.now())) {
-      throw new Error(`Conflict: a newer save already exists for ${formatIsoToShort_(ref.iso)} from another device. Please refresh first.`);
-    }
-    const checkBackwards = s.kind === 'log' && !Boolean(payload.confirmBackwards) && s.stopLecRaw !== '';
-    const checkCodes = s.kind !== 'rain' && (s.stopLec !== '' || s.revTill !== '');
-    const lectures = checkBackwards || checkCodes ? readLectures_(ss) : [];
-    if (checkBackwards) assertNotBackwards(g, ref.r + 1, s, indexBy(lectures, (l) => l.code));
+    if (s.clientMutId !== '' && mutIds.includes(s.clientMutId)) return alreadyCommittedReply(c);
+    assertNoNewerSave(c);
+    assertSaveInput(ss, g, ref, s);
     const prior = priorSnapshotOf(g, ref);
-    if (s.kind !== 'rain') assertSaveFields(s, lectures);
     const writes = saveWrites(s, prior);
     for (const key of SAVE_COLS) {
-      const v = writes[key], c = g.col[key];
-      if (v !== undefined && c >= 0) g.sheet.getRange(ref.r + 1, c + 1).setValue(v);
+      const v = writes[key], col = g.col[key];
+      if (v !== undefined && col >= 0) g.sheet.getRange(ref.r + 1, col + 1).setValue(v);
     }
     SpreadsheetApp.flush();
-    const nextRev = String(Math.max(Date.now(), numOrDefault(currentRev, 0) + 1));
-    if (s.clientTs > 0) props().setProperty(k.ts, String(Math.min(s.clientTs, Date.now())));
-    props().setProperty(k.rev, nextRev);
-    if (s.clientMutId !== '') {
-      props().setProperty(k.mut, s.clientMutId);
-      props().setProperty(k.mutList, JSON.stringify([...mutIds, s.clientMutId].slice(-10)));
-    }
+    const nextRev = recordSave(c, mutIds);
     return { ...getAppState(payload), lastWriteMeta: { targetISO: ref.iso, rowRevision: nextRev, clientMutationId: s.clientMutId, priorSnapshot: prior } };
   });
+}
+
+/** Lost-ack retry: report, never re-write. currentRev only when this mutation is still the latest (Undo safety). */
+function alreadyCommittedReply(c: SaveCtx) {
+  const isLatest = prop(c.k.mut).trim() === c.s.clientMutId;
+  return {
+    ...getAppState(c.s.raw),
+    lastWriteMeta: { targetISO: c.iso, rowRevision: c.currentRev, isLatestRevision: isLatest, superseded: !isLatest, clientMutationId: c.s.clientMutId, deduplicated: true, alreadyCommitted: true }
+  };
+}
+
+/** Undo needs the row revision it saw; other saves lose to a newer save from another device. */
+function assertNoNewerSave(c: SaveCtx): void {
+  const { s, iso, currentRev } = c;
+  if (s.kind === 'undo' && currentRev !== '' && str(s.raw.expectedRowRevision).trim() !== currentRev) {
+    throw new Error(`UNDO_CONFLICT: a newer save exists for ${formatIsoToShort_(iso)} from another device. Refresh first.`);
+  }
+  if (s.kind !== 'undo' && isStaleClientSave_(props().getProperty(c.k.ts), s.clientTs, Date.now())) {
+    throw new Error(`Conflict: a newer save already exists for ${formatIsoToShort_(iso)} from another device. Please refresh first.`);
+  }
+}
+
+/** Backwards-stop check (unless confirmed) and known lecture codes; the Lectures tab is read only when needed. */
+function assertSaveInput(ss: Spreadsheet, g: DailyLayout, ref: DailyRowRef, s: SaveInput): void {
+  const checkBackwards = s.kind === 'log' && !Boolean(s.raw.confirmBackwards) && s.stopLecRaw !== '';
+  const checkCodes = s.kind !== 'rain' && (s.stopLec !== '' || s.revTill !== '');
+  const lectures = checkBackwards || checkCodes ? readLectures_(ss) : [];
+  if (checkBackwards) assertNotBackwards(g, ref.r + 1, s, indexBy(lectures, (l) => l.code));
+  if (s.kind !== 'rain') assertSaveFields(s, lectures);
+}
+
+/** Bumps the row revision and remembers this mutation ID (the last 10). */
+function recordSave(c: SaveCtx, mutIds: readonly string[]): string {
+  const { s, k } = c;
+  const nextRev = String(Math.max(Date.now(), numOrDefault(c.currentRev, 0) + 1));
+  if (s.clientTs > 0) props().setProperty(k.ts, String(Math.min(s.clientTs, Date.now())));
+  props().setProperty(k.rev, nextRev);
+  if (s.clientMutId !== '') {
+    props().setProperty(k.mut, s.clientMutId);
+    props().setProperty(k.mutList, JSON.stringify([...mutIds, s.clientMutId].slice(-10)));
+  }
+  return nextRev;
 }

@@ -2,6 +2,7 @@
 
 type Spreadsheet = GoogleAppsScript.Spreadsheet.Spreadsheet;
 type Sheet = GoogleAppsScript.Spreadsheet.Sheet;
+type Range = GoogleAppsScript.Spreadsheet.Range;
 
 const props = (): GoogleAppsScript.Properties.Properties => PropertiesService.getScriptProperties();
 const cache = (): GoogleAppsScript.Cache.Cache => CacheService.getScriptCache();

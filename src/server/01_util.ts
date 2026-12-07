@@ -113,20 +113,23 @@ function getCurrentStudyDayISO_(nowMs: number = Date.now()): string {
  * durations of 24h+ (1899-12-31 = +24h). Text 'H:MM[:SS]' and plain numbers also parse.
  */
 function toHours_(val: unknown): number {
-  if (val instanceof Date) {
-    const [y, m, d] = isoParts(Utilities.formatDate(val, CONFIG.TZ, 'yyyy-MM-dd'));
-    const [hh, mm, ss] = Utilities.formatDate(val, CONFIG.TZ, 'HH:mm:ss').split(':').map(Number);
-    const dCnt = y >= 1899 && y <= 1900 ? Math.round((Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86400000) : 0;
-    const extraDays = dCnt > 0 && dCnt <= 31 ? dCnt : 0;
-    return extraDays * 24 + (hh ?? 0) + (mm ?? 0) / 60 + (ss ?? 0) / 3600;
-  }
+  if (val instanceof Date) return dateCellHours(val);
   if (typeof val === 'number') return isFinite(val) && val >= 0 ? val : 0;
-  const str = txt(val);
-  if (/^\d{1,3}:\d{2}(?::\d{2}(?:\.\d+)?)?$/.test(str)) {
-    const [h = 0, mi = 0, s] = str.split(':').map(Number);
-    if (mi <= 59 && (s === undefined || s < 60)) return h + mi / 60 + (s ?? 0) / 3600;
-  }
-  return /^\d+(?:\.\d+)?$/.test(str) ? Number(str) : 0;
+  const s = txt(val);
+  return clockTextHours(s) ?? (/^\d+(?:\.\d+)?$/.test(s) ? Number(s) : 0);
+}
+function dateCellHours(val: Date): number {
+  const [y, m, d] = isoParts(Utilities.formatDate(val, CONFIG.TZ, 'yyyy-MM-dd'));
+  const [hh = 0, mm = 0, ss = 0] = Utilities.formatDate(val, CONFIG.TZ, 'HH:mm:ss').split(':').map(Number);
+  const dCnt = y >= 1899 && y <= 1900 ? Math.round((Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86400000) : 0;
+  const extraDays = dCnt > 0 && dCnt <= 31 ? dCnt : 0;
+  return extraDays * 24 + hh + mm / 60 + ss / 3600;
+}
+/** 'H:MM[:SS]' text to hours; null when it is not a clock duration. */
+function clockTextHours(s: string): number | null {
+  if (!/^\d{1,3}:\d{2}(?::\d{2}(?:\.\d+)?)?$/.test(s)) return null;
+  const [h = 0, mi = 0, sec] = s.split(':').map(Number);
+  return mi <= 59 && (sec === undefined || sec < 60) ? h + mi / 60 + (sec ?? 0) / 3600 : null;
 }
 
 function medianOf(nums: readonly number[]): number | null {

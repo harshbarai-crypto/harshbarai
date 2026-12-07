@@ -28,44 +28,17 @@ function lockPastPlanTargets_(ss: Spreadsheet, cutoffISO: string, editCtx?: Lock
   return withScriptLock('Busy locking past targets — please retry.', () => {
     const g = readDaily(ss);
     const sum = readSummary(ss);
-    const { lockLec, lockRev } = g.col;
-    if (g.vals.length < 5 || g.width < 24 || g.col.date < 0 || g.col.day < 0 || lockLec < 0 || lockRev < 0) return { lockedRows: 0 };
-
-    const preRates: Rates = { ...sum.plan };
-    const key = RATE_KEYS[(editCtx?.editedRow ?? 0) - 4];
-    if (key !== undefined && typeof editCtx?.oldValue === 'number') preRates[key] = editCtx.oldValue;
+    if (lockColsMissing(g)) return { lockedRows: 0 };
     const oldB10 = sum.plan.newHoursFromISO;
     const advance = oldB10 === '' || cutoffISO > oldB10;
-    const newB10 = advance ? cutoffISO : oldB10;
-    const fnName = editCtx === undefined ? 'lockPastPlanTargets_' : firstStr(str(editCtx.caller), 'onEdit');
-    const ts = formatTimestampIST_();
-
-    const updates: { row: number; w: number; x: number }[] = [];
-    const backup: Cell[][] = [];
-    for (const { r, iso, row } of datedRows(g)) {
-      if (iso >= cutoffISO) break;
-      if (oldB10 !== '' && iso < oldB10) continue;
-      const base = rateFor(preRates, dayTypeOf(txt(row[g.col.day])));
-      const off = isY(cellAt(row, g.col.dayOff));
-      const w = off ? 0 : numCell(cellAt(row, g.col.ovLec)) ?? base.lec;
-      const x = off ? 0 : numCell(cellAt(row, g.col.ovRev)) ?? base.rev;
-      const oldW = blankAsEmpty(row[lockLec]);
-      const oldX = blankAsEmpty(row[lockRev]);
-      if (oldW === w && oldX === x) continue;
-      updates.push({ row: r + 1, w, x });
-      backup.push([ts, fnName, iso, oldW, oldX, oldB10, w, x, newB10]);
-    }
-    if (backup.length === 0 && advance) backup.push([ts, fnName, cutoffISO, '', '', oldB10, '', '', newB10]);
+    const run: LockRun = {
+      cutoffISO, oldB10, newB10: advance ? cutoffISO : oldB10, rates: ratesBeforeEdit(sum.plan, editCtx), ts: formatTimestampIST_(),
+      fnName: editCtx === undefined ? 'lockPastPlanTargets_' : firstStr(str(editCtx.caller), 'onEdit')
+    };
+    const { updates, backup } = pastLockChanges(g, run);
+    if (backup.length === 0 && advance) backup.push([run.ts, run.fnName, cutoffISO, '', '', oldB10, '', '', run.newB10]);
     appendLockBackupRows_(ss, backup);
-
-    for (const u of updates) {
-      if (lockRev === lockLec + 1) {
-        g.sheet.getRange(u.row, lockLec + 1, 1, 2).setValues([[u.w, u.x]]);
-      } else {
-        g.sheet.getRange(u.row, lockLec + 1).setValue(u.w);
-        g.sheet.getRange(u.row, lockRev + 1).setValue(u.x);
-      }
-    }
+    writeLockCells(g, updates);
     if (advance) {
       const [y, m, d] = isoParts(cutoffISO);
       sum.sheet.getRange(10, 2).setValue(new Date(y, m - 1, d));
@@ -73,6 +46,57 @@ function lockPastPlanTargets_(ss: Spreadsheet, cutoffISO: string, editCtx?: Lock
     SpreadsheetApp.flush();
     return { lockedRows: updates.length, cutoffISO };
   });
+}
+
+interface LockRun { cutoffISO: string; oldB10: string; newB10: string; rates: Rates; ts: string; fnName: string }
+interface LockUpdate { row: number; w: number; x: number }
+
+function lockColsMissing(g: DailyGrid): boolean {
+  const { date, day, lockLec, lockRev } = g.col;
+  return g.vals.length < 5 || g.width < 24 || [date, day, lockLec, lockRev].some((c) => c < 0);
+}
+
+/** The plan rates as they were before this edit (the edited Summary cell's old value). */
+function ratesBeforeEdit(plan: PlanConfig, editCtx?: LockEditCtx): Rates {
+  const rates: Rates = { ...plan };
+  const key = RATE_KEYS[(editCtx?.editedRow ?? 0) - 4];
+  if (key !== undefined && typeof editCtx?.oldValue === 'number') rates[key] = editCtx.oldValue;
+  return rates;
+}
+
+/** W/X for each unlocked day in [B10, cutoff) that changes, with one backup row per change. */
+function pastLockChanges(g: DailyGrid, run: LockRun): { updates: LockUpdate[]; backup: Cell[][] } {
+  const updates: LockUpdate[] = [];
+  const backup: Cell[][] = [];
+  for (const { r, iso, row } of datedRows(g)) {
+    if (iso >= run.cutoffISO) break;
+    if (run.oldB10 !== '' && iso < run.oldB10) continue;
+    const { w, x } = lockedTargetsOf(g, row, run.rates);
+    const oldW = blankAsEmpty(row[g.col.lockLec]);
+    const oldX = blankAsEmpty(row[g.col.lockRev]);
+    if (oldW === w && oldX === x) continue;
+    updates.push({ row: r + 1, w, x });
+    backup.push([run.ts, run.fnName, iso, oldW, oldX, run.oldB10, w, x, run.newB10]);
+  }
+  return { updates, backup };
+}
+
+function lockedTargetsOf(g: DailyGrid, row: Cell[], rates: Rates): { w: number; x: number } {
+  if (isY(cellAt(row, g.col.dayOff))) return { w: 0, x: 0 };
+  const base = rateFor(rates, dayTypeOf(txt(row[g.col.day])));
+  return { w: numCell(cellAt(row, g.col.ovLec)) ?? base.lec, x: numCell(cellAt(row, g.col.ovRev)) ?? base.rev };
+}
+
+function writeLockCells(g: DailyGrid, updates: readonly LockUpdate[]): void {
+  const { lockLec, lockRev } = g.col;
+  for (const u of updates) {
+    if (lockRev === lockLec + 1) {
+      g.sheet.getRange(u.row, lockLec + 1, 1, 2).setValues([[u.w, u.x]]);
+    } else {
+      g.sheet.getRange(u.row, lockLec + 1).setValue(u.w);
+      g.sheet.getRange(u.row, lockRev + 1).setValue(u.x);
+    }
+  }
 }
 
 interface LockIssue { iso: string; row: number; field: 'W'; current: number; curX: Cell; expected: number }
@@ -127,18 +151,25 @@ function onEdit(e: GoogleAppsScript.Events.SheetsOnEdit | null): void {
       cache().remove(CONFIG.CACHE_KEY_LECS);
       return;
     }
-    if (!name.includes(SHEETS.SUMMARY.toLowerCase())) return;
-    const r = e.range.getRow(), c = e.range.getColumn(), nRows = e.range.getNumRows(), nCols = e.range.getNumColumns();
-    if (!(c <= 2 && c + nCols - 1 >= 2 && r <= 9 && r + nRows - 1 >= 4)) return;
-    const old = e.oldValue as string | undefined;
-    if ((nRows > 1 || nCols > 1) && (old === undefined || old === '')) {
-      recordOnEditError_(new Error('Multi-cell paste on Summary!B4:B9 skipped past-day lock — edit one cell at a time so prior targets are preserved.'));
-      return;
-    }
-    const oldValue = old !== undefined && old !== '' && !isNaN(Number(old)) ? Number(old) : null;
-    lockPastPlanTargets_(sh.getParent(), getCurrentStudyDayISO_(), { editedRow: r, oldValue, caller: 'onEdit' });
-    props().deleteProperty('LAST_ONEDIT_ERROR');
+    if (name.includes(SHEETS.SUMMARY.toLowerCase()) && touchesRateCells(e.range)) lockAfterRateEdit(e.range, e.oldValue);
   } catch (err) {
     recordOnEditError_(err);
   }
+}
+
+/** The edit overlaps Summary!B4:B9, the plan rate cells. */
+function touchesRateCells(range: Range): boolean {
+  const r = range.getRow(), c = range.getColumn();
+  return c <= 2 && c + range.getNumColumns() - 1 >= 2 && r <= 9 && r + range.getNumRows() - 1 >= 4;
+}
+
+function lockAfterRateEdit(range: Range, old: string | undefined): void {
+  const hasOld = old !== undefined && old !== '';
+  if ((range.getNumRows() > 1 || range.getNumColumns() > 1) && !hasOld) {
+    recordOnEditError_(new Error('Multi-cell paste on Summary!B4:B9 skipped past-day lock — edit one cell at a time so prior targets are preserved.'));
+    return;
+  }
+  const oldValue = hasOld && !isNaN(Number(old)) ? Number(old) : null;
+  lockPastPlanTargets_(range.getSheet().getParent(), getCurrentStudyDayISO_(), { editedRow: range.getRow(), oldValue, caller: 'onEdit' });
+  props().deleteProperty('LAST_ONEDIT_ERROR');
 }

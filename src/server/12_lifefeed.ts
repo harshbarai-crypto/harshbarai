@@ -78,28 +78,33 @@ function toCircuitStatus_(val: unknown): CircuitStatus {
 
 /** 'HH:mm' (IST) from a Date, an ISO timestamp with zone, or 'h:mm[:ss][ AM|PM]' text; anything else ''. */
 function normalizeFeedTimeStr_(val: MaybeCell): string {
-  if (val instanceof Date && !isNaN(val.getTime())) return Utilities.formatDate(val, CONFIG.TZ, 'HH:mm');
+  if (val instanceof Date) return isNaN(val.getTime()) ? '' : Utilities.formatDate(val, CONFIG.TZ, 'HH:mm');
   if (val === null || val === undefined) return '';
   const s = String(val).trim();
   if (s === '' || isSheetErrorToken_(s)) return '';
+  return zonedClock(s) ?? plainClock(s);
+}
+/** '2026-05-01T21:05:00+05:30' -> IST 'HH:mm' ('' when invalid); null when the text has no zone. */
+function zonedClock(s: string): string | null {
   const z = /^(\d{4}-\d{2}-\d{2})[T\s](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})$/i.exec(s);
-  if (z) {
-    const ok = normalizeFeedDateIso_(z[1]) !== '' && Number(z[2]) <= 23 && Number(z[3]) <= 59 && Number(z[4] ?? 0) <= 59;
-    const dt = new Date(s.replace(' ', 'T'));
-    return ok && !isNaN(dt.getTime()) ? Utilities.formatDate(dt, CONFIG.TZ, 'HH:mm') : '';
-  }
+  if (!z) return null;
+  const ok = normalizeFeedDateIso_(z[1]) !== '' && Number(z[2]) <= 23 && Number(z[3]) <= 59 && Number(z[4] ?? 0) <= 59;
+  const dt = new Date(s.replace(' ', 'T'));
+  return ok && !isNaN(dt.getTime()) ? Utilities.formatDate(dt, CONFIG.TZ, 'HH:mm') : '';
+}
+/** '[yyyy-MM-dd ]h:mm[:ss][ AM|PM]' -> 'HH:mm', else ''. */
+function plainClock(s: string): string {
   const m = /^(?:(\d{4}-\d{2}-\d{2})[T\s])?(\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*(AM|PM)?$/i.exec(s);
   if (!m || (m[1] !== undefined && normalizeFeedDateIso_(m[1]) === '') || Number(m[4] ?? 0) > 59) return '';
-  let h = parseInt(m[2] ?? '', 10);
-  const mm = parseInt(m[3] ?? '', 10);
-  const ap = (m[5] ?? '').toUpperCase();
-  if (ap !== '') {
-    if (h < 1 || h > 12) return '';
-    if (ap === 'PM' && h < 12) h += 12;
-    if (ap === 'AM' && h === 12) h = 0;
-  }
-  if (h > 23 || mm > 59) return '';
-  return String(h).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+  const h = hour24(Number(m[2]), str(m[5]).toUpperCase());
+  const mm = Number(m[3]);
+  return h === null || h > 23 || mm > 59 ? '' : `${String(h).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+}
+function hour24(h: number, ap: string): number | null {
+  if (ap === '') return h;
+  if (h < 1 || h > 12) return null;
+  if (ap === 'PM' && h < 12) return h + 12;
+  return ap === 'AM' && h === 12 ? 0 : h;
 }
 
 /** 'HH:mm' -> minutes since midnight, else null. */
@@ -193,31 +198,38 @@ function parseRawDays(values: Grid | null, todayISO: string): Record<string, Raw
   return out;
 }
 
+const NO_RAW: RawDay = {
+  bedtimeRelMin: null, bedtimeLabel: '', wakeMin: null, wakeLabel: '', rawSleepMin: null, homeDepartureTime: '', libraryArrivalTime: '',
+  officeArrivalTime: '', officeDepartureTime: '', libraryDepartureTime: '', homeArrivalTime: '', trainLeaveTime: '',
+  phonePrevMin: null, steps: null, restingHrBpm: null, hrvSdnnMs: null
+};
+
 /** WC27 Feed values win; Daily Raw fills the gaps. feed = null for a Daily-Raw-only day. */
 function feedRow(iso: string, raw: RawDay | null, feed: Record<string, Cell | undefined> | null): FeedRow {
-  const f = feed ?? {};
-  const n = (k: string): number | null => toFiniteNumOrNull_(f[k]);
+  const rw = raw ?? NO_RAW;
+  const cell = (k: string): Cell | undefined => feed?.[k];
+  const n = (k: string): number | null => toFiniteNumOrNull_(cell(k));
   const screenPrev = n('screenPrev');
   return {
     date: iso,
-    sleepMin: n('sleep') ?? raw?.rawSleepMin ?? null,
+    sleepMin: n('sleep') ?? rw.rawSleepMin,
     sleep7dAvgMin: n('sleep7d'),
     screenTimeMin: screenPrev ?? n('appOnDate'),
     ...(feed ? { screenTimeDate: screenPrev !== null ? addDaysISO_(iso, -1) : iso } : {}),
-    libraryArrivalTime: firstStr(normalizeFeedTimeStr_(f.libArr), raw?.libraryArrivalTime),
-    steps: n('steps') ?? raw?.steps ?? null,
+    libraryArrivalTime: firstStr(normalizeFeedTimeStr_(cell('libArr')), rw.libraryArrivalTime),
+    steps: n('steps') ?? rw.steps,
     exerciseMin: n('exMin'),
-    restingHrBpm: n('rhr') ?? raw?.restingHrBpm ?? null,
-    hrvSdnnMs: n('hrv') ?? raw?.hrvSdnnMs ?? null,
-    homeDepartureTime: raw?.homeDepartureTime ?? '',
-    officeArrivalTime: raw?.officeArrivalTime ?? '',
-    officeDepartureTime: firstStr(normalizeFeedTimeStr_(f.offDep), raw?.officeDepartureTime),
-    isLateOfficeExit: toBoolOrNull_(f.lateExit),
-    bedtimeRelMin: raw?.bedtimeRelMin ?? null, bedtimeLabel: raw?.bedtimeLabel ?? '',
-    wakeMin: raw?.wakeMin ?? null, wakeLabel: raw?.wakeLabel ?? '',
-    libraryDepartureTime: raw?.libraryDepartureTime ?? '', homeArrivalTime: raw?.homeArrivalTime ?? '',
-    trainLeaveTime: raw?.trainLeaveTime ?? '', phonePrevMin: raw?.phonePrevMin ?? null,
-    circuitStatus: toCircuitStatus_(f.circuit), rhrDelta28d: n('rhrDelta28'), hrvLnZ28d: n('hrvLnZ28')
+    restingHrBpm: n('rhr') ?? rw.restingHrBpm,
+    hrvSdnnMs: n('hrv') ?? rw.hrvSdnnMs,
+    homeDepartureTime: rw.homeDepartureTime,
+    officeArrivalTime: rw.officeArrivalTime,
+    officeDepartureTime: firstStr(normalizeFeedTimeStr_(cell('offDep')), rw.officeDepartureTime),
+    isLateOfficeExit: toBoolOrNull_(cell('lateExit')),
+    bedtimeRelMin: rw.bedtimeRelMin, bedtimeLabel: rw.bedtimeLabel,
+    wakeMin: rw.wakeMin, wakeLabel: rw.wakeLabel,
+    libraryDepartureTime: rw.libraryDepartureTime, homeArrivalTime: rw.homeArrivalTime,
+    trainLeaveTime: rw.trainLeaveTime, phonePrevMin: rw.phonePrevMin,
+    circuitStatus: toCircuitStatus_(cell('circuit')), rhrDelta28d: n('rhrDelta28'), hrvLnZ28d: n('hrvLnZ28')
   };
 }
 
@@ -267,19 +279,23 @@ function toLifeDay(r: FeedRow): LifeDay {
   };
 }
 
-function todaySignals(todayRow: FeedRow | null, recent: FeedRow[], todayISO: string, sleep7dRow: FeedRow | null, circuit: LifeData['circuit']) {
+const roundOrNull = (v: number | null | undefined): number | null => (isNum(v) ? Math.round(v) : null);
+
+function todaySignals(byDate: Record<string, FeedRow | undefined>, recent: FeedRow[], todayISO: string, circuit: LifeData['circuit']) {
+  const t = byDate[todayISO] ?? feedRow(todayISO, null, null);
+  const sleep7dRow = [byDate[todayISO], byDate[addDaysISO_(todayISO, -1)]].find((r) => r !== undefined && r.sleep7dAvgMin !== null);
   const latest = [...recent].reverse();
-  const screen = latest.find((r) => r.screenTimeMin !== null && feedAge(todayISO, r.date) <= 2);
-  const lib = latest.find((r) => r.libraryArrivalTime !== '' && feedAge(todayISO, r.date) <= 2);
-  const roundOrNull = (v: number | null | undefined): number | null => (isNum(v) ? Math.round(v) : null);
+  const fresh = (r: FeedRow): boolean => feedAge(todayISO, r.date) <= 2;
+  const screen = latest.find((r) => r.screenTimeMin !== null && fresh(r));
+  const lib = latest.find((r) => r.libraryArrivalTime !== '' && fresh(r));
   return {
-    date: todayISO, sleepMin: roundOrNull(todayRow?.sleepMin), sleep7dAvgMin: roundOrNull(sleep7dRow?.sleep7dAvgMin),
+    date: todayISO, sleepMin: roundOrNull(t.sleepMin), sleep7dAvgMin: roundOrNull(sleep7dRow?.sleep7dAvgMin),
     screenTimeMin: roundOrNull(screen?.screenTimeMin), screenTimeDate: screen ? screen.screenTimeDate ?? screen.date : '',
     libraryArrivalTime: lib?.libraryArrivalTime ?? '',
-    todayLibraryArrivalTime: todayRow?.libraryArrivalTime ?? '', todayHomeDepartureTime: todayRow?.homeDepartureTime ?? '',
-    todayOfficeArrivalTime: todayRow?.officeArrivalTime ?? '', todayOfficeDepartureTime: todayRow?.officeDepartureTime ?? '',
-    todaySteps: roundOrNull(todayRow?.steps),
-    wakeMin: todayRow?.wakeMin ?? null, wakeLabel: todayRow?.wakeLabel ?? '', circuit
+    todayLibraryArrivalTime: t.libraryArrivalTime, todayHomeDepartureTime: t.homeDepartureTime,
+    todayOfficeArrivalTime: t.officeArrivalTime, todayOfficeDepartureTime: t.officeDepartureTime,
+    todaySteps: roundOrNull(t.steps),
+    wakeMin: t.wakeMin, wakeLabel: t.wakeLabel, circuit
   };
 }
 
@@ -301,90 +317,34 @@ function parseLifeDataFeedRows_(values: Grid, todayISO: string, rawValues: Grid 
   if (parsed.length === 0) return emptyLifeData(todayISO, true);
 
   const recent = parsed.slice(-14).map(({ libraryDepartureTime: _a, homeArrivalTime: _b, phonePrevMin: _c, trainLeaveTime: _d, ...rest }) => rest);
-  const latestDate = recent[recent.length - 1]?.date ?? '';
-  const ageDays = feedAge(todayISO, latestDate);
-  const health = [...parsed].reverse().find((r) => [r.sleepMin, r.wakeMin, r.steps, r.restingHrBpm, r.hrvSdnnMs].some((v) => v !== null));
-  const latestHealthDate = health?.date ?? '';
-  const healthAgeDays = health ? feedAge(todayISO, health.date) : null;
-  const todayRow = byDate[todayISO] ?? null;
-  const yestRow = byDate[addDaysISO_(todayISO, -1)] ?? null;
-  const sleep7dRow = [todayRow, yestRow].find((r) => r !== null && r.sleep7dAvgMin !== null) ?? null;
+  const ageDays = feedAge(todayISO, recent[recent.length - 1]?.date ?? '');
   const latest = [...recent].reverse();
-  const move = latest.find((r) => r.steps !== null);
-  const moveSteps = move?.steps ?? null;
-  const hr = latest.find((r) => r.restingHrBpm !== null);
-  const hrBpm = hr?.restingHrBpm ?? null;
   const circuit = latestCircuit_(parsed, todayISO);
   return {
-    configured: true, ageDays, isStale: ageDays > 2, latestHealthDate, healthMissing: healthAgeDays === null ? true : healthAgeDays >= 2,
-    today: todaySignals(todayRow, recent, todayISO, sleep7dRow, circuit),
+    configured: true, ageDays, isStale: ageDays > 2, ...healthFreshness(parsed, todayISO),
+    today: todaySignals(byDate, recent, todayISO, circuit),
     yesterdayHrv: yesterdayHrvOf(byDate, recent, todayISO),
-    latestMovement: move && moveSteps !== null ? { date: move.date, steps: Math.round(moveSteps), exerciseMin: move.exerciseMin !== null ? Math.round(move.exerciseMin) : null } : null,
-    latestHr: hr && hrBpm !== null ? { date: hr.date, value: Math.round(hrBpm) } : null,
+    latestMovement: latestMovementOf(latest), latestHr: latestHrOf(latest),
     bedtime7d: computeBedtime7d_(parsed, todayISO), circuit, recent, history: parsed.map(toLifeDay)
   };
 }
 
-/** Social jetlag = mean sleep midpoint on free mornings (Sat/Sun) minus work mornings (Mon-Fri), in hours. */
-function socialJetlagFromMids_(mids: readonly { iso: string; mid: number }[]): Jetlag {
-  let fS = 0, fN = 0, wS = 0, wN = 0;
-  for (const m of mids) {
-    const dow = isoDow_(m.iso);
-    if (dow === 0 || dow === 6) { fS += m.mid; fN++; } else { wS += m.mid; wN++; }
-  }
-  if (fN < 2 || wN < 2) return { hrs: null, freeN: fN, workN: wN };
-  return { hrs: Math.round((fS / fN - wS / wN) / 60 * 100) / 100, freeN: fN, workN: wN };
-}
-/** A night's sleep midpoint (minutes) when onset and wake make a sane night (under 16h). */
-function sleepMid(on: number | null, wk: number | null): number | null {
-  return on !== null && wk !== null && wk > on && wk - on <= 960 ? (on + wk) / 2 : null;
+/** The newest day with any health reading; missing when none or 2+ days old. */
+function healthFreshness(parsed: readonly FeedRow[], todayISO: string): { latestHealthDate: string; healthMissing: boolean } {
+  const health = [...parsed].reverse().find((r) => [r.sleepMin, r.wakeMin, r.steps, r.restingHrBpm, r.hrvSdnnMs].some((v) => v !== null));
+  return { latestHealthDate: health?.date ?? '', healthMissing: health ? feedAge(todayISO, health.date) >= 2 : true };
 }
 
-/** v12.8.7: 6-month baseline (last 183 days of the tab): mean RHR, HRV, and social jetlag. */
-function parseHealthBaseline_(values: Grid): Baseline | null {
-  if (values.length < 3) return null;
-  const hdr = headerOf(values);
-  const [cD, cOn, cWk, cR, cH] = ['date', 'sleep_onset_at', 'wake_at', 'resting_hr_bpm', 'hrv_sdnn_ms'].map((h) => hdr.indexOf(h)) as [number, number, number, number, number];
-  if (cD < 0) return null;
-  const rows = values.slice(1).map((row) => ({ iso: normalizeFeedDateIso_(row[cD]), row })).filter((r) => r.iso !== '');
-  if (rows.length === 0) return null;
-  rows.sort((a, b) => (a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : 0));
-  const toIso = rows[rows.length - 1]?.iso ?? '';
-  const fromIso = addDaysISO_(toIso, -182);
-  const rhr: number[] = [], hrv: number[] = [], mids: { iso: string; mid: number }[] = [];
-  for (const { iso, row } of rows.filter((x) => x.iso >= fromIso)) {
-    const r = toFiniteNumOrNull_(cellOf(row, cR)), h = toFiniteNumOrNull_(cellOf(row, cH));
-    if (r !== null && r > 30 && r < 140) rhr.push(r);
-    if (h !== null && h > 0 && h < 250) hrv.push(h);
-    const mid = sleepMid(parseBedtimeRelMin_(cellOf(row, cOn)), parseClockMin_(cellOf(row, cWk)));
-    if (mid !== null) mids.push({ iso, mid });
-  }
-  const avg = (xs: number[]): number | null => (xs.length > 0 ? r1(sum(xs) / xs.length) : null);
-  return { fromISO: fromIso, toISO: toIso, rhr: avg(rhr), hrv: avg(hrv), jetlag: socialJetlagFromMids_(mids) };
+function latestMovementOf(latest: readonly FeedRow[]): LifeData['latestMovement'] {
+  const move = latest.find((r) => r.steps !== null);
+  if (move?.steps === undefined || move.steps === null) return null;
+  return { date: move.date, steps: Math.round(move.steps), exerciseMin: roundOrNull(move.exerciseMin) };
 }
 
-/** Settings tab: the row with the latest effective_from on or before today. */
-function parseLifeSettings_(values: Grid, todayISO: string): LifeSettings | null {
-  if (values.length < 2) return null;
-  const hdr = headerOf(values);
-  const c = (name: string): number => hdr.indexOf(name);
-  let pick: Cell[] | null = null, pickIso = '';
-  for (const row of values.slice(1)) {
-    if (row.every((v) => v === '')) continue;
-    const iso = c('effective_from') >= 0 ? normalizeFeedDateIso_(row[c('effective_from')]) : '';
-    if (iso > todayISO) continue;
-    if (!pick || (iso !== '' && iso >= pickIso)) { pick = row; pickIso = firstStr(iso, pickIso); }
-  }
-  if (!pick) return null;
-  const p = pick;
-  return {
-    effectiveFrom: pickIso,
-    wakeTargetMin: parseClockMin_(cellOf(p, c('wake_target_time'))),
-    sleepTargetMin: toFiniteNumOrNull_(cellOf(p, c('sleep_target_min'))),
-    lateExitMin: parseClockMin_(cellOf(p, c('late_exit_time'))),
-    libraryPlanStart: normalizeFeedTimeStr_(cellOf(p, c('library_plan_start'))),
-    libraryPlanEnd: normalizeFeedTimeStr_(cellOf(p, c('library_plan_end')))
-  };
+function latestHrOf(latest: readonly FeedRow[]): LifeData['latestHr'] {
+  const hr = latest.find((r) => r.restingHrBpm !== null);
+  if (hr?.restingHrBpm === undefined || hr.restingHrBpm === null) return null;
+  return { date: hr.date, value: Math.round(hr.restingHrBpm) };
 }
 
 const gridOf = (sh: Sheet, maxRows: number, maxCols: number): Grid =>
@@ -394,21 +354,26 @@ function readLifeWorkbook(lifeSs: Spreadsheet, todayISO: string): LifeData {
   const feedSheet = lifeSs.getSheetByName('WC27 Feed');
   if (!feedSheet) return { ...emptyLifeData(todayISO, true), error: 'WC27 Feed tab not found' };
   const feedValues = feedSheet.getLastRow() >= 2 && feedSheet.getLastColumn() >= 1 ? gridOf(feedSheet, 1500, 20) : [];
-  let rawValues: Grid | null = null, rawError = '';
-  try {
-    const raw = lifeSs.getSheetByName('Daily Raw');
-    if (raw && raw.getLastRow() >= 2 && raw.getLastColumn() >= 4) rawValues = gridOf(raw, 1500, 16);
-  } catch (e) {
-    rawError = errMsg(e);
-    console.error('Daily Raw read error:', rawError);
-  }
-  const result = parseLifeDataFeedRows_(feedValues, todayISO, rawValues);
-  if (rawError !== '') result.rawError = rawError;
+  const raw = readDailyRaw(lifeSs);
+  const result = parseLifeDataFeedRows_(feedValues, todayISO, raw.values);
+  if (raw.error !== '') result.rawError = raw.error;
   const settings = lifeSs.getSheetByName('Settings');
   if (settings && settings.getLastRow() >= 2) result.settings = parseLifeSettings_(gridOf(settings, 60, 20), todayISO);
   const base = lifeSs.getSheets().find((sh) => /^health baseline/i.test(sh.getName()));
   if (base && base.getLastRow() >= 3) result.baseline = parseHealthBaseline_(gridOf(base, 800, 10));
   return result;
+}
+
+/** The Daily Raw tab is optional; a read error is kept and shown, never thrown. */
+function readDailyRaw(lifeSs: Spreadsheet): { values: Grid | null; error: string } {
+  try {
+    const raw = lifeSs.getSheetByName('Daily Raw');
+    return { values: raw && raw.getLastRow() >= 2 && raw.getLastColumn() >= 4 ? gridOf(raw, 1500, 16) : null, error: '' };
+  } catch (e) {
+    const error = errMsg(e);
+    console.error('Daily Raw read error:', error);
+    return { values: null, error };
+  }
 }
 
 /** Cached 3 min per study day; pull-to-refresh (forceFresh) skips the cache so a new ping shows at once. */

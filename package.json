@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "eslint src/server --max-warnings 83",
+    "lint": "eslint src/server --max-warnings 0",
     "build": "tsc -p tsconfig.json && node scripts/build-server.mjs",
     "golden": "node test/golden.mjs",
     "check": "npm run typecheck && npm run lint && npm run build && npm run golden"

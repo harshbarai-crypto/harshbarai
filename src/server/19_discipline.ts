@@ -104,17 +104,23 @@ function experimentWindow(rows: readonly DayRow[], filter: DayFilter, asOfISO: s
   const excl = { offDays: 0, testDays: 0, unloggedDays: 0, futureDays: 0, revOnlyDays: 0 };
   const eligible: DayRow[] = [];
   for (const d of rows) {
-    if ((filter === 'wknd' && d.dayType === 'wd') || (filter === 'wd' && d.dayType !== 'wd')) continue;
-    if (d.iso > asOfISO) excl.futureDays++;
-    else if (d.isDayOff) excl.offDays++;
-    else if (d.testHrs > 0) excl.testDays++;
-    else if (!d.logged) excl.unloggedDays++;
-    else {
-      if (d.isRevOnlyWin) excl.revOnlyDays++;
-      eligible.push(d);
+    if (filter !== 'all' && (filter === 'wd') !== (d.dayType === 'wd')) continue;
+    const why = exclusionOf(d, asOfISO);
+    if (why !== null) {
+      excl[why]++;
+      continue;
     }
+    if (d.isRevOnlyWin) excl.revOnlyDays++;
+    eligible.push(d);
   }
   return { eligible, excl };
+}
+
+function exclusionOf(d: DayRow, asOfISO: string): 'futureDays' | 'offDays' | 'testDays' | 'unloggedDays' | null {
+  if (d.iso > asOfISO) return 'futureDays';
+  if (d.isDayOff) return 'offDays';
+  if (d.testHrs > 0) return 'testDays';
+  return d.logged ? null : 'unloggedDays';
 }
 
 function experimentSummary(rows: readonly DayRow[]) {
@@ -144,6 +150,12 @@ function welchCi90(pre: ExpSummary, post: ExpSummary, delta: number): [number, n
   return [r2(delta - tCrit * se), r2(delta + tCrit * se)];
 }
 
+function verdictOf(pre: ExpSummary, post: ExpSummary, ci90: [number, number] | null, deltaHrs: number): string {
+  if (pre.n < 3 || post.n < 3) return 'TOO EARLY (n < 3)';
+  if (ci90 && ci90[0] > 0) return `HIGHER LECTURE HRS (+${deltaHrs}h/d)`;
+  return ci90 && ci90[1] < 0 ? `LOWER LECTURE HRS (${deltaHrs}h/d)` : 'INCONCLUSIVE (CI crosses 0)';
+}
+
 function computeExperiment_(facts: Facts, exp: Experiment, todayISO: string) {
   const win = Math.max(3, exp.windowDays);
   const preStart = addDaysISO_(exp.startISO, -win), postEnd = addDaysISO_(exp.startISO, win - 1);
@@ -152,9 +164,7 @@ function computeExperiment_(facts: Facts, exp: Experiment, todayISO: string) {
   const pre = experimentSummary(preCls.eligible), post = experimentSummary(postCls.eligible);
   const deltaHrs = r2(post.meanHrs - pre.meanHrs);
   const ci90 = welchCi90(pre, post, deltaHrs);
-  const verdict = pre.n < 3 || post.n < 3 ? 'TOO EARLY (n < 3)'
-    : ci90 && ci90[0] > 0 ? `HIGHER LECTURE HRS (+${deltaHrs}h/d)`
-      : ci90 && ci90[1] < 0 ? `LOWER LECTURE HRS (${deltaHrs}h/d)` : 'INCONCLUSIVE (CI crosses 0)';
+  const verdict = verdictOf(pre, post, ci90, deltaHrs);
   return {
     id: exp.id, name: exp.name, startISO: exp.startISO, windowDays: win, dayFilter: exp.dayFilter,
     outcomeMeasured: 'Credited lecture hrs & >=90% lecture-target hit rate (observational, not causal)',

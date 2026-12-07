@@ -37,15 +37,19 @@ function normalizeScenario(sc: Record<string, unknown>) {
 /** Any stored or posted shape -> a valid UiModes. A day mode only counts for the study day it was set on. */
 function normalizeUiModes_(raw: unknown, todayISO: string) {
   const src = isObj(raw) ? raw : {};
-  const dm = isObj(src.dayMode) ? src.dayMode : null;
-  const mode = dm ? optionOf(dm.mode, DAY_MODES) : undefined;
-  const iso = dm ? str(dm.iso).trim() : '';
   const rev = intOf(src.rev);
   return {
     rev: isFinite(rev) && rev >= 0 ? rev : 0,
-    dayMode: mode !== undefined && isValidCalendarIso_(iso) && iso === todayISO ? { mode, iso } : null,
+    dayMode: storedDayMode(src.dayMode, todayISO),
     scenario: normalizeScenario(isObj(src.scenario) ? src.scenario : {})
   };
+}
+
+function storedDayMode(dm: unknown, todayISO: string) {
+  if (!isObj(dm)) return null;
+  const mode = optionOf(dm.mode, DAY_MODES);
+  const iso = str(dm.iso).trim();
+  return mode !== undefined && isValidCalendarIso_(iso) && iso === todayISO ? { mode, iso } : null;
 }
 type UiModes = ReturnType<typeof normalizeUiModes_>;
 
@@ -85,21 +89,24 @@ function saveUiModes(payload: unknown) {
     const next: { rev: number; dayMode: UiModes['dayMode']; scenario: Record<string, unknown> } = { rev: existing.rev + 1, dayMode: existing.dayMode, scenario: { ...existing.scenario } };
     const posted = hasOwn(payload, 'dayMode') ? postedDayMode(payload, todayISO) : null;
     if (posted && !posted.stale) next.dayMode = posted.dayMode;
-    const updatedAt = new Date().toISOString();
-    const sc = payload.scenario;
-    const hasScenarioObj = hasOwn(payload, 'scenario') && isObj(sc);
-    if (hasScenarioObj) next.scenario = { ...next.scenario, ...sc, updatedAt };
-    else if (hasOwn(payload, 'scenarioMode')) {
-      const sm = firstStr(str(payload.scenarioMode), 'normal').trim().toLowerCase();
-      if (optionOf(sm, SCENARIOS) === undefined) throw new Error('Invalid scenarioMode: ' + sm);
-      next.scenario = { ...next.scenario, mode: sm, updatedAt };
-    }
+    const scenario = postedScenario(payload, next.scenario, new Date().toISOString());
+    if (scenario) next.scenario = scenario;
     const stale = posted?.stale === true;
-    if (stale && !hasScenarioObj && !hasOwn(payload, 'scenarioMode')) return { ok: true, todayISO, staleDayModeIgnored: true, uiModes: existing };
+    if (stale && !scenario) return { ok: true, todayISO, staleDayModeIgnored: true, uiModes: existing };
     const uiModes = normalizeUiModes_(next, todayISO);
     props().setProperty('UI_MODES_JSON', JSON.stringify(uiModes));
     return { ok: true, todayISO, staleDayModeIgnored: stale, uiModes };
   });
+}
+
+/** A posted scenario object merges over the stored one; a bare scenarioMode changes only the mode. null = neither posted. */
+function postedScenario(payload: Record<string, unknown>, current: Record<string, unknown>, updatedAt: string): Record<string, unknown> | null {
+  const sc = payload.scenario;
+  if (hasOwn(payload, 'scenario') && isObj(sc)) return { ...current, ...sc, updatedAt };
+  if (!hasOwn(payload, 'scenarioMode')) return null;
+  const sm = firstStr(str(payload.scenarioMode), 'normal').trim().toLowerCase();
+  if (optionOf(sm, SCENARIOS) === undefined) throw new Error('Invalid scenarioMode: ' + sm);
+  return { ...current, mode: sm, updatedAt };
 }
 
 // ----- Personal experiment (one at a time, Script Property ACTIVE_EXPERIMENT_JSON) -----

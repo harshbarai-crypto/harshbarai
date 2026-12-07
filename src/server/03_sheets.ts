@@ -101,7 +101,7 @@ function parsePlanConfig_(summaryRows: Grid): PlanConfig {
     if (!hit) continue;
     const key = hit[1];
     if (key.endsWith('ISO')) {
-      const iso = val instanceof Date ? formatDateISO_(val) : typeof val === 'string' && /^\d{4}-\d{2}-\d{2}/.test(val.trim()) ? val.trim().slice(0, 10) : null;
+      const iso = isoCell(val);
       if (iso !== null) (cfg as unknown as Record<string, string>)[key] = iso;
     } else if (typeof val === 'number' && !isNaN(val)) {
       (cfg as unknown as Record<string, number>)[key] = val;
@@ -109,6 +109,12 @@ function parsePlanConfig_(summaryRows: Grid): PlanConfig {
   }
   if (cfg.revDeadlineISO === '' || cfg.revDeadlineISO < cfg.deadlineISO) cfg.revDeadlineISO = cfg.deadlineISO;
   return cfg;
+}
+
+/** A Date cell or 'yyyy-MM-dd…' text as 'yyyy-MM-dd'; anything else is null. */
+function isoCell(val: Cell | undefined): string | null {
+  if (val instanceof Date) return formatDateISO_(val);
+  return typeof val === 'string' && /^\d{4}-\d{2}-\d{2}/.test(val.trim()) ? val.trim().slice(0, 10) : null;
 }
 
 function readSummary(ss: Spreadsheet): { sheet: Sheet; plan: PlanConfig } {

@@ -10,23 +10,22 @@ const card = (c: Omit<CoachCard, 'tapeLine'> & { tapeLine?: string }): CoachCard
 function crashRiskLine_(v: V1146): string {
   const f = v.crashFactors;
   if (v.crashRiskPct === null || f.n === 0) return '';
-  const kind = (f.isWeekend ? 'weekend' : 'weekday') + (f.wakeKnown ? (f.wakeLate === true ? ' late-wake' : ' on-time') : '');
+  const wake = f.wakeLate === true ? ' late-wake' : ' on-time';
+  const kind = (f.isWeekend ? 'weekend' : 'weekday') + (f.wakeKnown ? wake : '');
   return `Crash Risk ${v.crashRiskPct}% (${f.crashes} of ${f.n} ${kind} days crashed)`;
 }
 const riskSuffix = (v: V1146): string => (crashRiskLine_(v) !== '' ? ' · ' + crashRiskLine_(v) : '');
 
-function coachContext(facts: Facts, stats: StudyStats, q: QuantStats, life: LifeData, g: Guardrails, v: V1146) {
+interface CoachIn { facts: Facts; stats: StudyStats; q: QuantStats; life: LifeData; g: Guardrails; v: V1146 }
+
+function coachContext(i: CoachIn) {
+  const { facts, stats, q, g, v } = i;
   const t = facts.todayObj;
-  const sp = sleepPlan_(life);
-  const istHour = new Date(Date.now() + 5.5 * 3600000).getUTCHours();
-  const isRecovery = g.recovery.active, isChainBreaker = g.chainBreaker.active;
-  const isSleepRedline = (v.sleepDebt7dHrs !== null && v.sleepDebt7dHrs >= 5.0) || v.wakeLate;
-  const dlsMode = t && !t.isDayOff ? t.fairMode ?? null : null;
-  const dlsPlanH = t ? dayTotTgtHrs_(t) : 0, dlsFairH = t ? dayFairTgtHrs_(t) : 0, dlsDoneH = t ? dayTotScoreHrs_(t) : 0;
+  const sp = sleepPlan_(i.life);
   const todayIso = t?.iso ?? '';
   return {
-    facts, stats, q, v, g, t, sp, istHour, isRecovery, isChainBreaker, isSleepRedline, todayIso,
-    sleepOverride: isRecovery || isChainBreaker || isSleepRedline,
+    facts, stats, q, v, g, t, sp, todayIso, ...sleepFlags(g, v), ...dlsOf(t),
+    istHour: new Date(Date.now() + 5.5 * 3600000).getUTCHours(),
     dlLabel: formatIsoToDayMon_(firstStr(q.deadlineISO, CONFIG.DEADLINE_ISO)) + ' + ' + formatIsoToDayMon_(firstStr(q.revDeadlineISO, q.deadlineISO, CONFIG.REV_DEADLINE_ISO)),
     nextCode: firstStr(shortLecCode_(stats.oldestUnrevCode), 'oldest chapter'),
     capLbl: g.hardCapLabel, wakeLbl: sp.wakeLabel,
@@ -34,13 +33,29 @@ function coachContext(facts: Facts, stats: StudyStats, q: QuantStats, life: Life
     probPct: q.monteCarlo.probByDeadlinePct, acwrVal: v.ewmaAcwr !== 0 ? v.ewmaAcwr : 1.0, mtbfDays: v.mtbfDays,
     waitStr: q.littlesLaw.waitDays >= 99 ? '>30d' : `${q.littlesLaw.waitDays}d`,
     daySeed: num(todayIso.slice(-2)), lecSpi: v.lecSpi !== 0 ? v.lecSpi : q.spi,
-    sunTrap: v.sunN >= 2 && v.sunN - v.sunHits >= 2 && v.sunMedPct < 50,
-    dlsMode, dlsPlanH, dlsFairH, dlsDoneH,
-    lateOfficeBanked: dlsMode === 'late_office' && dlsDoneH >= Math.min(dlsPlanH, OFFICE_DLS_.MORNING_FLOOR_HRS) - 0.01,
-    dlsOpen: t !== null && !t.done && dlsDoneH < dlsFairH - 0.01
+    sunTrap: v.sunN >= 2 && v.sunN - v.sunHits >= 2 && v.sunMedPct < 50
   };
 }
 type CoachCtx = ReturnType<typeof coachContext>;
+
+/** Sleep guardrails that override hero-marathon orders. */
+function sleepFlags(g: Guardrails, v: V1146) {
+  const isRecovery = g.recovery.active, isChainBreaker = g.chainBreaker.active;
+  const isSleepRedline = (v.sleepDebt7dHrs !== null && v.sleepDebt7dHrs >= 5.0) || v.wakeLate;
+  return { isRecovery, isChainBreaker, isSleepRedline, sleepOverride: isRecovery || isChainBreaker || isSleepRedline };
+}
+
+/** Today's Office DLS numbers: plan, fair and done hours, and whether the morning floor is banked. */
+function dlsOf(t: DayRow | null): { dlsMode: FairMode; dlsPlanH: number; dlsFairH: number; dlsDoneH: number; lateOfficeBanked: boolean; dlsOpen: boolean } {
+  if (!t) return { dlsMode: null, dlsPlanH: 0, dlsFairH: 0, dlsDoneH: 0, lateOfficeBanked: false, dlsOpen: false };
+  const dlsMode = t.isDayOff ? null : t.fairMode ?? null;
+  const dlsPlanH = dayTotTgtHrs_(t), dlsFairH = dayFairTgtHrs_(t), dlsDoneH = dayTotScoreHrs_(t);
+  return {
+    dlsMode, dlsPlanH, dlsFairH, dlsDoneH,
+    lateOfficeBanked: dlsMode === 'late_office' && dlsDoneH >= Math.min(dlsPlanH, OFFICE_DLS_.MORNING_FLOOR_HRS) - 0.01,
+    dlsOpen: !t.done && dlsDoneH < dlsFairH - 0.01
+  };
+}
 
 /** Recovery split for the hours the office ate: over the rest of this week's study days (through Sunday). */
 function officeRecoveryLine(c: CoachCtx, lostHrs: number, who: string): string {
@@ -54,35 +69,36 @@ function officeRecoveryLine(c: CoachCtx, lostHrs: number, who: string): string {
   return `${ate}: recover +${fmtHm(Math.ceil(lostMin / rest.length))}/day over the next ${rest.length} day${rest.length === 1 ? '' : 's'}${sat}.`;
 }
 
-function officeCards(c: CoachCtx): CoachCard[] {
+function lateOfficeCard(c: CoachCtx): CoachCard | null {
   const { t, capLbl, dlsFairH: fair, dlsPlanH: plan, dlsDoneH: done } = c;
-  const out: CoachCard[] = [];
-  if (c.lateOfficeBanked && t) {
-    const capLost = t.capLostHrs ?? 0; // v12.8.12: hours tonight's earlier guardrail cap took
-    const split = officeRecoveryLine(c, (t.officeLostHrs ?? 0) + capLost, capLost > 0.005 ? `Cipla + tonight's ${capLbl} cap` : 'Cipla');
-    const msg = `Late Cipla exit — 2:15 PM target banked, protect ${capLbl} cap.`;
-    out.push(card({
-      id: 'late_office_dls', priority: 1.15, severity: 'WATCH', tag: 'Office DLS',
-      number: `Fair ${fmtHm(fair * 60)} of plan ${fmtHm(plan * 60)} · ${fmtHm(done * 60)} banked`,
-      copy: msg + (split !== '' ? ' ' + split : ''), tapeLine: msg,
-      rawMath: `Fair target = 3h 45m morning floor + evening runway (home + 45m settle to ${capLbl}), capped at plan. Plan target stays for ahead/behind, worm and deadline maths.`,
-      why: firstStr(split, 'Office ate the evening; the morning floor is banked.'),
-      action: `Hard Call: Close books at ${capLbl}.` + (split !== '' ? ' ' + split : '')
-    }));
-  }
-  if (c.dlsMode === 'early_office' && c.dlsOpen && t) {
-    const extraMin = Math.round((fair - plan) * 60);
-    const homeLbl = t.dlsHomeArrMin !== undefined ? formatRelMinClock_(t.dlsHomeArrMin) : 'early';
-    out.push(card({
-      id: 'early_office_runway', priority: 1.7, severity: 'HIGH', tag: 'Office DLS',
-      number: `Fair ${fmtHm(fair * 60)} (plan ${fmtHm(plan * 60)} + ${fmtHm(extraMin)}) · ${fmtHm(done * 60)} done`,
-      copy: `Early Cipla exit — home by ${homeLbl}, so you have ${fmtHm(extraMin)} of extra runway before ${capLbl}. Fair target today ${fmtHm(fair * 60)}, ${fmtHm((fair - done) * 60)} left.`,
-      rawMath: 'Early home = extra evening runway (up to +3h, 1h per hour before 8:00 PM). Missing it counts as a miss on Form and lowers Discipline C.',
-      why: 'The free runway is time you already have tonight.',
-      action: `Hard Call: Use the extra ${fmtHm(extraMin)} before ${capLbl}.`
-    }));
-  }
-  return out;
+  if (!c.lateOfficeBanked || !t) return null;
+  const capLost = t.capLostHrs ?? 0; // v12.8.12: hours tonight's earlier guardrail cap took
+  const split = officeRecoveryLine(c, (t.officeLostHrs ?? 0) + capLost, capLost > 0.005 ? `Cipla + tonight's ${capLbl} cap` : 'Cipla');
+  const splitTail = split !== '' ? ' ' + split : '';
+  const msg = `Late Cipla exit — 2:15 PM target banked, protect ${capLbl} cap.`;
+  return card({
+    id: 'late_office_dls', priority: 1.15, severity: 'WATCH', tag: 'Office DLS',
+    number: `Fair ${fmtHm(fair * 60)} of plan ${fmtHm(plan * 60)} · ${fmtHm(done * 60)} banked`,
+    copy: msg + splitTail, tapeLine: msg,
+    rawMath: `Fair target = 3h 45m morning floor + evening runway (home + 45m settle to ${capLbl}), capped at plan. Plan target stays for ahead/behind, worm and deadline maths.`,
+    why: firstStr(split, 'Office ate the evening; the morning floor is banked.'),
+    action: `Hard Call: Close books at ${capLbl}.` + splitTail
+  });
+}
+
+function earlyOfficeCard(c: CoachCtx): CoachCard | null {
+  const { t, capLbl, dlsFairH: fair, dlsPlanH: plan, dlsDoneH: done } = c;
+  if (c.dlsMode !== 'early_office' || !c.dlsOpen || !t) return null;
+  const extraMin = Math.round((fair - plan) * 60);
+  const homeLbl = t.dlsHomeArrMin !== undefined ? formatRelMinClock_(t.dlsHomeArrMin) : 'early';
+  return card({
+    id: 'early_office_runway', priority: 1.7, severity: 'HIGH', tag: 'Office DLS',
+    number: `Fair ${fmtHm(fair * 60)} (plan ${fmtHm(plan * 60)} + ${fmtHm(extraMin)}) · ${fmtHm(done * 60)} done`,
+    copy: `Early Cipla exit — home by ${homeLbl}, so you have ${fmtHm(extraMin)} of extra runway before ${capLbl}. Fair target today ${fmtHm(fair * 60)}, ${fmtHm((fair - done) * 60)} left.`,
+    rawMath: 'Early home = extra evening runway (up to +3h, 1h per hour before 8:00 PM). Missing it counts as a miss on Form and lowers Discipline C.',
+    why: 'The free runway is time you already have tonight.',
+    action: `Hard Call: Use the extra ${fmtHm(extraMin)} before ${capLbl}.`
+  });
 }
 
 /** P1: Recovery Lock > Chain-Breaker > Sleep Supply Line. */
@@ -129,15 +145,14 @@ function sleepCard(c: CoachCtx): CoachCard | null {
 
 /** P2: revision debt and drought (Kobe < Goggins < Hannibal as it ages). */
 function revisionCard(c: CoachCtx): CoachCard | null {
-  const { v, nextCode, capLbl, revHrs, revDrought: drought } = c;
+  const { v, nextCode, revHrs, revDrought: drought } = c;
   const debt = Number(revHrs);
   if (!(debt >= 4 || c.stats.oldestUnrevDays >= 3 || drought >= 3)) return null;
   const tiers = ['I never get bored with the basics.', 'Denial is the ultimate comfort zone.', 'You know how to win victory, you do not know how to use it.'] as const;
-  const lead = tiers[drought >= 7 ? 2 : drought >= 5 || debt >= 8 ? 1 : 0];
+  const lead = tiers[revTier(drought, debt)];
   const days = v.revTrackedDayCount;
   const gap = days > 0 ? `${v.zeroRevDays} of ${days} days you watched lectures and skipped revision.` : `Lectures ran while revision stalled for ${drought} days.`;
-  const order = !c.sleepOverride ? `Open ${nextCode} first, no new lectures.`
-    : c.isRecovery ? `Your single hour today goes to ${nextCode}, zero lectures.` : `Bank 45m on ${nextCode}, then sleep at ${capLbl}.`;
+  const order = revOrder(c);
   const copy = `${lead} ${gap} ${order}`;
   const spis = `Lecture SPI ${c.lecSpi} vs Revision SPI ${v.revSpi}`;
   return card({
@@ -147,6 +162,18 @@ function revisionCard(c: CoachCtx): CoachCard | null {
     why: `${spis} (${v.zeroRevDays}/${days} days had 0h revision).`,
     action: 'Hard Call: ' + order
   });
+}
+
+/** 0 = basics, 1 = denial (5+ dry days or 8h+ debt), 2 = a full week dry. */
+function revTier(drought: number, debt: number): 0 | 1 | 2 {
+  if (drought >= 7) return 2;
+  return drought >= 5 || debt >= 8 ? 1 : 0;
+}
+
+/** What to revise first; under a sleep guardrail, a smaller ask that fits the cutoff. */
+function revOrder(c: CoachCtx): string {
+  if (!c.sleepOverride) return `Open ${c.nextCode} first, no new lectures.`;
+  return c.isRecovery ? `Your single hour today goes to ${c.nextCode}, zero lectures.` : `Bank 45m on ${c.nextCode}, then sleep at ${c.capLbl}.`;
 }
 
 /** P3: recurring Sunday collapse (folded into the sleep card when that one already shows it). */
@@ -246,19 +273,28 @@ function paceCard(c: CoachCtx): CoachCard {
   });
 }
 
+type Cadence = 'overload' | 'crashing' | 'steady';
+function cadenceOf(c: CoachCtx): Cadence {
+  if (c.acwrVal > 1.5) return 'overload';
+  return c.v.crashCount > 0 && c.mtbfDays < 7 ? 'crashing' : 'steady';
+}
+
 /** P7: workload cadence (EWMA ACWR) and crash cycle, unless a surge card already speaks. */
 function cadenceCard(c: CoachCtx): CoachCard {
   const { v, acwrVal, mtbfDays } = c;
   const acwr = `EWMA ACWR ${acwrVal.toFixed(2)}`;
-  const isOverload = acwrVal > 1.5;
-  const isLowMtbf = v.crashCount > 0 && mtbfDays < 7;
+  const mode = cadenceOf(c);
+  const isOverload = mode === 'overload';
   const peril = 'The moment of greatest peril is the moment of victory.';
+  const number: Record<Cadence, string> = { overload: `${acwr} · Overload`, crashing: `Crashing every ${mtbfDays} days`, steady: `${acwr} · MTBF ${mtbfDays}d` };
+  const copy: Record<Cadence, string> = {
+    overload: `${peril} Pull back inside 0.8-1.3 ACWR tomorrow before a fatigue cliff hits.`,
+    crashing: `${peril} Drop the 10h spikes and do 6.5h two days straight.`,
+    steady: "I'm a carthorse when it comes to work. Keep stacking clean days inside the 0.8-1.3 band."
+  };
   return card({
     id: 'acwr_pulse', priority: isOverload ? 2.1 : 4.0, severity: isOverload ? 'HIGH' : 'WATCH', tag: 'Cadence',
-    number: isOverload ? `${acwr} · Overload` : isLowMtbf ? `Crashing every ${mtbfDays} days` : `${acwr} · MTBF ${mtbfDays}d`,
-    copy: isOverload ? `${peril} Pull back inside 0.8-1.3 ACWR tomorrow before a fatigue cliff hits.`
-      : isLowMtbf ? `${peril} Drop the 10h spikes and do 6.5h two days straight.`
-        : "I'm a carthorse when it comes to work. Keep stacking clean days inside the 0.8-1.3 band.",
+    number: number[mode], copy: copy[mode],
     rawMath: `${acwr} · 7d acute ${v.acuteHrs}h vs 28d chronic ${v.chronicHrs}h · MTBF ${mtbfDays} study days.`,
     why: `7d acute ${v.acuteHrs}h vs 28d chronic ${v.chronicHrs}h · MTBF ${mtbfDays}d.`,
     action: 'Hard Call: ' + (isOverload ? 'Pull back inside 0.8-1.3 ACWR tomorrow.' : 'Stack steady 6.5h days back-to-back.')
@@ -298,9 +334,9 @@ function dayOffCard(c: CoachCtx): CoachCard {
   });
 }
 
-function computeCoach_(facts: Facts, stats: StudyStats, quant: QuantStats, life: LifeData, g: Guardrails, v: V1146): CoachCard[] {
-  const c = coachContext(facts, stats, quant, life, g, v);
-  const cards = [...officeCards(c), sleepCard(c), revisionCard(c), sundayCard(c), surgeCard(c), new100Card(c), paceCard(c)]
+function computeCoach_(i: CoachIn): CoachCard[] {
+  const c = coachContext(i);
+  const cards = [lateOfficeCard(c), earlyOfficeCard(c), sleepCard(c), revisionCard(c), sundayCard(c), surgeCard(c), new100Card(c), paceCard(c)]
     .filter((x): x is CoachCard => x !== null);
   if (!cards.some((x) => x.id === 'surge_cap' || x.id === 'boom_bust')) cards.push(cadenceCard(c));
   cards.push(...anchorCards(c).slice(0, Math.max(0, 3 - cards.length)));

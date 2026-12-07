@@ -17,7 +17,8 @@ function lifeContext(facts: Facts, life: LifeData, todayISO: string) {
     facts, life, todayISO, hist, sp: sleepPlan_(life), settings: life.settings ?? null,
     byDate: indexBy(hist.filter((h) => h.date !== ''), (h) => h.date),
     rowByIso: indexBy(facts.dailyRows, (d) => d.iso),
-    lateExitMin: life.settings?.lateExitMin ?? OFFICE_DLS_.NORMAL_OFF_DEP_MIN
+    lateExitMin: life.settings?.lateExitMin ?? OFFICE_DLS_.NORMAL_OFF_DEP_MIN,
+    planStartMin: lifeClockMin_(life.settings?.libraryPlanStart), planEndMin: lifeClockMin_(life.settings?.libraryPlanEnd)
   };
 }
 type LifeCtx = ReturnType<typeof lifeContext>;
@@ -25,27 +26,41 @@ const phoneOn = (c: LifeCtx, iso: string): number | null => c.byDate[addDaysISO_
 
 /** One day's Time Audit (raw parts; the browser does the live clock maths). */
 function timeAuditOf(c: LifeCtx, iso: string) {
-  const { facts, settings } = c;
   const isToday = iso === c.todayISO;
-  const t = c.byDate[iso], row = c.rowByIso[iso];
-  // v12.8.12: shared gap hours (same as Form); v12.8.11: the need uses the Fair Target
-  const studyMin = row ? Math.round((dayCreditLecHrs_(row) + Math.max(0, row.revDoneHrs)) * 60) : isToday ? Math.round(facts.todayWatchedMins + facts.todayRevDoneMins) : 0;
-  const targetMin = row ? Math.round(dayFairTgtHrs_(row) * 60) : isToday ? Math.round(facts.todayTargetMins + facts.todayRevTargetMins) : 0;
-  const offDep = lifeClockMin_(t?.offDep), trainLeave = lifeClockMin_(t?.trainLeave);
-  // v12.8.16: the day's Train Ping leave time replaces the Settings library_plan_end when present
-  const planStart = lifeClockMin_(settings?.libraryPlanStart), planEnd = trainLeave ?? lifeClockMin_(settings?.libraryPlanEnd);
-  const la = lifeClockMin_(t?.libArr);
+  const p = pingParts(c, c.byDate[iso]);
+  const m = auditMinutes(c, iso);
   return {
-    date: iso, wakeMin: t?.wakeMin ?? null,
-    capMin: isToday && facts.tonightCapMin !== undefined ? facts.tonightCapMin : c.sp.paceCapMin,
-    sleepMin: t && isNum(t.sleepMin) && t.sleepMin > 0 ? Math.round(t.sleepMin) : null,
-    pings: { homeDep: t?.homeDep ?? '', libArr: t?.libArr ?? '', libDep: t?.libDep ?? '', offArr: t?.offArr ?? '', offDep: t?.offDep ?? '', homeArr: t?.homeArr ?? '' },
-    trainLeave: trainLeave !== null ? t?.trainLeave ?? '' : '',
-    studyMin, isPlannedOff: row?.isDayOff ?? false, travelMin: lifeTravelMin_(t),
-    libDeltaMin: la !== null && planStart !== null ? la - planStart : null,
+    date: iso, wakeMin: p.wakeMin,
+    capMin: isToday && c.facts.tonightCapMin !== undefined ? c.facts.tonightCapMin : c.sp.paceCapMin,
+    sleepMin: p.sleepMin, pings: p.pings, trainLeave: p.trainLeave,
+    studyMin: m.studyMin, isPlannedOff: m.isPlannedOff, travelMin: p.travelMin, libDeltaMin: p.libDeltaMin, lateByMin: p.lateByMin,
+    settleMin: OFFICE_DLS_.SETTLE_MIN, planMin: m.planMin, libPlanStartMin: c.planStartMin, libPlanEndMin: p.libPlanEndMin, isWeekday: isWeekdayIso(iso)
+  };
+}
+
+/** Study and target minutes from the Daily Plan row (shared gap hours, Fair Target), else today's live totals. */
+function auditMinutes(c: LifeCtx, iso: string): { studyMin: number; isPlannedOff: boolean; planMin: number } {
+  const row = c.rowByIso[iso], f = c.facts;
+  // v12.8.12: shared gap hours (same as Form); v12.8.11: the need uses the Fair Target
+  if (row) return { studyMin: Math.round((dayCreditLecHrs_(row) + Math.max(0, row.revDoneHrs)) * 60), isPlannedOff: row.isDayOff, planMin: Math.round((row.lecTargetHrs + row.revTargetHrs) * 60) };
+  if (iso !== c.todayISO) return { studyMin: 0, isPlannedOff: false, planMin: 0 };
+  return { studyMin: Math.round(f.todayWatchedMins + f.todayRevDoneMins), isPlannedOff: false, planMin: Math.round(f.todayTargetMins + f.todayRevTargetMins) };
+}
+
+const NO_PINGS = { homeDep: '', libArr: '', libDep: '', offArr: '', offDep: '', homeArr: '' };
+
+/** The day's pings and what they say: library arrival vs plan, minutes past the late-exit time. */
+function pingParts(c: LifeCtx, t: LifeDay | undefined) {
+  if (!t) return { wakeMin: null, sleepMin: null, pings: NO_PINGS, trainLeave: '', travelMin: null, libDeltaMin: null, lateByMin: 0, libPlanEndMin: c.planEndMin };
+  const offDep = lifeClockMin_(t.offDep), trainLeave = lifeClockMin_(t.trainLeave), la = lifeClockMin_(t.libArr);
+  return {
+    wakeMin: t.wakeMin, sleepMin: isNum(t.sleepMin) && t.sleepMin > 0 ? Math.round(t.sleepMin) : null,
+    pings: { homeDep: t.homeDep, libArr: t.libArr, libDep: t.libDep, offArr: t.offArr, offDep: t.offDep, homeArr: t.homeArr },
+    trainLeave: trainLeave !== null ? t.trainLeave : '', travelMin: lifeTravelMin_(t),
+    libDeltaMin: la !== null && c.planStartMin !== null ? la - c.planStartMin : null,
     lateByMin: offDep !== null && offDep > c.lateExitMin ? offDep - c.lateExitMin : 0,
-    settleMin: OFFICE_DLS_.SETTLE_MIN, planMin: row ? Math.round((row.lecTargetHrs + row.revTargetHrs) * 60) : targetMin,
-    libPlanStartMin: planStart, libPlanEndMin: planEnd, isWeekday: isWeekdayIso(iso)
+    // v12.8.16: the day's Train Ping leave time replaces the Settings library_plan_end when present
+    libPlanEndMin: trainLeave ?? c.planEndMin
   };
 }
 
@@ -121,6 +136,13 @@ function homeLever(c: LifeCtx, wk: LifeStudyDay[]) {
   });
 }
 
+/** Today's wake on the lever: a = by 4:30 AM, b = after 5:00 AM, null = between or unknown. */
+function wakeSide(wake: number | null): 'a' | 'b' | null {
+  if (wake === null) return null;
+  if (wake <= 270) return 'a';
+  return wake > 300 ? 'b' : null;
+}
+
 function leversOf(c: LifeCtx, days: LifeStudyDay[], todayWake: number | null) {
   const wk = days.filter((x) => isWeekdayDow(x.dow));
   const libA = wk.filter((x) => x.library), libB = wk.filter((x) => !x.library);
@@ -132,7 +154,7 @@ function leversOf(c: LifeCtx, days: LifeStudyDay[], todayWake: number | null) {
     lever({
       key: 'wake', label: 'Wake ≤4:30 AM vs after 5:00 AM', aLabel: '≤4:30', bLabel: '>5:00',
       a: days.filter((x) => x.wake !== null && x.wake <= 270), b: days.filter((x) => x.wake !== null && x.wake > 300),
-      extra: { todaySide: todayWake === null ? null : todayWake <= 270 ? 'a' : todayWake > 300 ? 'b' : null }
+      extra: { todaySide: wakeSide(todayWake) }
     }),
     homeLever(c, wk),
     lever({
@@ -154,7 +176,7 @@ function leversOf(c: LifeCtx, days: LifeStudyDay[], todayWake: number | null) {
 function lifeLast7(c: LifeCtx) {
   return [6, 5, 4, 3, 2, 1, 0].map((k) => {
     const iso = addDaysISO_(c.todayISO, -k);
-    const d = c.rowByIso[iso], h = c.byDate[iso];
+    const h = c.byDate[iso];
     const bed = h?.bedtimeRelMin ?? null, phone = phoneOn(c, iso);
     return {
       iso, dow: isoDow_(iso), isToday: iso === c.todayISO, wakeMin: h?.wakeMin ?? null,
@@ -162,10 +184,14 @@ function lifeLast7(c: LifeCtx) {
       // v12.8.20: the night before (sleep onset on this date's row); bedRelMin < 0 = before midnight
       bedRelMin: bed !== null ? Math.round(bed) : null,
       phoneMin: phone !== null ? Math.round(phone) : null, travelMin: lifeTravelMin_(h),
-      afmHrs: d ? r1(dayTotCreditHrs_(d)) : null, tgtHrs: d ? r1(d.lecTargetHrs + d.revTargetHrs) : null,
-      fairTgtHrs: d ? r1(dayFairTgtHrs_(d)) : null, dls: Boolean(d?.fairMode), isOff: d?.isDayOff ?? false
+      ...last7Study(c.rowByIso[iso])
     };
   });
+}
+
+function last7Study(d: DayRow | undefined) {
+  if (!d) return { afmHrs: null, tgtHrs: null, fairTgtHrs: null, dls: false, isOff: false };
+  return { afmHrs: r1(dayTotCreditHrs_(d)), tgtHrs: r1(d.lecTargetHrs + d.revTargetHrs), fairTgtHrs: r1(dayFairTgtHrs_(d)), dls: Boolean(d.fairMode), isOff: d.isDayOff };
 }
 
 /** Body & Focus extras: HRV and RHR vs the 6-month baseline, social jetlag. */
@@ -173,17 +199,27 @@ function lifeBody(c: LifeCtx) {
   const { hist, todayISO } = c;
   const base = c.life.baseline ?? null;
   const past = hist.filter((h) => h.date <= todayISO);
-  const lastHrv = [...past].reverse().find((h) => h.hrvSdnnMs !== null), lastRhr = [...past].reverse().find((h) => h.restingHrBpm !== null);
   const mids = past.filter((h) => h.date > addDaysISO_(todayISO, -28))
     .flatMap((h) => { const mid = sleepMid(h.bedtimeRelMin, h.wakeMin); return mid !== null ? [{ iso: h.date, mid }] : []; });
   const jet = socialJetlagFromMids_(mids);
   return {
-    hrv: lastHrv ? { date: lastHrv.date, value: r1(lastHrv.hrvSdnnMs ?? 0) } : null,
-    rhr: lastRhr ? { date: lastRhr.date, value: Math.round(lastRhr.restingHrBpm ?? 0) } : null,
-    baseRhr: base?.rhr ?? null, baseHrv: base?.hrv ?? null, baseFrom: base?.fromISO ?? '', baseTo: base?.toISO ?? '',
+    ...latestVitals(past), ...baselineParts(base),
     jetlagHrs: jet.hrs, jetlagFreeN: jet.freeN, jetlagWorkN: jet.workN, jetlagBaseHrs: base?.jetlag.hrs ?? null,
     showJetlag: [5, 6].includes(isoDow_(todayISO)) && jet.hrs !== null && jet.hrs > 1.5
   };
+}
+
+function latestVitals(past: readonly LifeDay[]) {
+  const lastHrv = [...past].reverse().find((h) => h.hrvSdnnMs !== null), lastRhr = [...past].reverse().find((h) => h.restingHrBpm !== null);
+  return {
+    hrv: lastHrv ? { date: lastHrv.date, value: r1(lastHrv.hrvSdnnMs ?? 0) } : null,
+    rhr: lastRhr ? { date: lastRhr.date, value: Math.round(lastRhr.restingHrBpm ?? 0) } : null
+  };
+}
+
+function baselineParts(base: Baseline | null) {
+  if (!base) return { baseRhr: null, baseHrv: null, baseFrom: '', baseTo: '' };
+  return { baseRhr: base.rhr, baseHrv: base.hrv, baseFrom: base.fromISO, baseTo: base.toISO };
 }
 
 function computeLife_(facts: Facts, life: LifeData, todayISO: string) {
