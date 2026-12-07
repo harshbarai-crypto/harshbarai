@@ -50,7 +50,7 @@ function readSheetData_(ss: Spreadsheet, forceFresh = false) {
   const lectures = readLectures_(ss);
   const todayISO = getCurrentStudyDayISO_();
   return {
-    plan, lectures, dailyVals: readDaily(ss).vals, healthMeta: readHealthMeta_(), activeExperiment: readActiveExperiment_(),
+    plan, lectures, dailyVals: readDaily(ss).vals, healthMeta: readHealthMeta_(),
     uiModes: readUiModes_(todayISO),
     // v12.8.14: pull-to-refresh also skips the Life Data cache, so a new office / home ping shows at once
     lifeData: readLifeDataFeed_(todayISO, forceFresh)
@@ -90,7 +90,6 @@ function computeAppState_(raw: SheetData, todayISO: string) {
     overall: overallOf(facts, match), liveMatch: liveMatchOf(facts, match),
     studyStats: { ...stats, worm, perfTier: quant.forecastLabel }, quantStats: quant,
     coachCards: computeCoach_({ facts, stats, q: quant, life, g: guardrails, v: v1146 }), v1146,
-    experiment: raw.activeExperiment ? computeExperiment_(facts, raw.activeExperiment, todayISO) : null,
     lifeData, life: lifeTab, disciplineIndex: computeDisciplineIndex_(facts, todayISO), guardrails, uiModes: raw.uiModes,
     fixtures: facts.chapters, lectures
   };
@@ -168,7 +167,7 @@ const PUBLIC_STATE_FIELDS_ = [
   'todayRevDoneMins', 'todayRevTargetMins', 'todayDone', 'todayIsRain', 'todayIsPlannedOff', 'todayWeekendMode',
   'todayStopLec', 'todayStopTimeHrs', 'todayRevTill', 'latestStopLec', 'latestStopTimeHrs',
   'prevRevLectureHrs', 'todayStartPos', 'offDates', 'testDates',
-  'basePrevCumHrs', 'overall', 'liveMatch', 'studyStats', 'quantStats', 'experiment', 'uiModes', 'fixtures', 'lectures'
+  'basePrevCumHrs', 'overall', 'liveMatch', 'studyStats', 'quantStats', 'uiModes', 'fixtures', 'lectures'
 ];
 const PUBLIC_V1146_FIELDS_ = [
   'sortino', 'meanRatioPct', 'ewmaAcwr', 'acuteHrs', 'chronicHrs', 'mtbfDays', 'crashCount',

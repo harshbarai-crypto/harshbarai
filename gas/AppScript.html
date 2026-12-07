@@ -1273,15 +1273,6 @@
           ],
           act: gl.needPerDay != null ? `Hold ${gl.needPerDay}h/day of lectures + revision to ride the dashed line to the target.` : 'Ride the dashed line to the target.'
         },
-        experiment: {
-          title: 'Personal Experiment (Before vs After Test)',
-          bullets: [
-            'What it does\nTests one routine tweak (e.g. "Bedtime <11 PM" or "Phone away at 10 PM") over a 7–21 day window.',
-            'How it compares\nYour real sheet hours & hit rate before vs after the start date, on matching day types (All, Weekdays, or Weekends).',
-            'Why it helps\nEach habit change is judged against your own numbers.'
-          ],
-          act: 'Run one habit tweak at a time for 14 days so you know for sure what actually moves your hours.'
-        },
         coachRead: {
           title: "Coach's Read (Live Priority Advice)",
           bullets: [
@@ -2222,7 +2213,6 @@
       applyFriendTabs_();
       renderLifeTab();
       renderWormChart();
-      renderExperimentCard();
       renderGuideTab();
 
       // Standing overview (Combined = Lectures + Revision at 1h per 3h rule)
@@ -4566,118 +4556,6 @@
         why.className = 'text-[10px] font-semibold tabular-nums whitespace-nowrap ' + (red ? 'circuit-why-red' : 'circuit-why-amber');
       }
       if (act) act.textContent = red ? `Lock ${sleepPlanLbl_('paceCapMin')} lights-out · no extra load` : 'Caffeine ≤1:15 PM · no extra load';
-    }
-
-    function toggleExperimentForm(forceState) {
-      const wrap = document.getElementById('expFormWrap');
-      if (!wrap) return;
-      const show = typeof forceState === 'boolean' ? forceState : wrap.classList.contains('hidden');
-      wrap.classList.toggle('hidden', !show);
-      if (show) {
-        const exp = appState && appState.experiment;
-        const nameEl = document.getElementById('expNameInput');
-        const startEl = document.getElementById('expStartInput');
-        const winEl = document.getElementById('expWindowInput');
-        const fltEl = document.getElementById('expFilterInput');
-        if (nameEl) nameEl.value = exp ? (exp.name || '') : '';
-        if (startEl) startEl.value = exp ? (exp.startISO || '') : ((appState && appState.todayISO) || getIstStudyDayISO());
-        if (winEl) winEl.value = exp ? String(exp.windowDays || 14) : '14';
-        if (fltEl) fltEl.value = exp ? (exp.dayFilter || 'all') : 'all';
-      }
-    }
-
-    function renderExperimentCard() {
-      const body = document.getElementById('expStatusBody');
-      const btn = document.getElementById('expToggleFormBtn');
-      if (!body) return;
-      const exp = appState && appState.experiment;
-      if (!exp) {
-        if (btn) btn.textContent = 'Start';
-        body.innerHTML = 'No active experiment. Try one routine tweak (e.g. earlier bedtime) for 7 to 14 days.';
-        return;
-      }
-      if (btn) btn.textContent = 'Edit';
-      const v = String(exp.verdict || '');
-      const vCls = v.startsWith('LIKELY HELPED')
-        ? 'bg-emerald-100/90 border-emerald-300 text-emerald-800'
-        : (v.startsWith('LIKELY HURT')
-          ? 'bg-rose-100/90 border-rose-300 text-rose-700'
-          : 'bg-slate-100 border-slate-200 text-[#475569]');
-      const ciStr = (exp.ci90 && exp.ci90.length === 2) ? `90% CI [${exp.ci90[0] >= 0 ? '+' : ''}${exp.ci90[0]}, ${exp.ci90[1] >= 0 ? '+' : ''}${exp.ci90[1]}h]` : 'Need ≥2d pre & post for CI';
-      const fltLbl = exp.dayFilter === 'wd' ? 'Weekdays' : (exp.dayFilter === 'wknd' ? 'Weekend' : 'All days');
-      body.innerHTML = `
-        <div class="space-y-2">
-          <div class="flex items-start justify-between gap-2">
-            <div class="min-w-0">
-              <div class="font-bold text-[#0f172a] truncate">${escapeHtml_(exp.name)}</div>
-              <div class="text-[10px] text-[#556070]">From ${fmtIsoHuman(exp.startISO)} · ±${exp.windowDays}d · ${fltLbl}</div>
-            </div>
-            <span class="shrink-0 rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase ${vCls}">${v}</span>
-          </div>
-          <div class="grid grid-cols-3 gap-1.5 text-center">
-            <div class="glass-sub rounded-xl p-1.5">
-              <div class="text-[9px] uppercase text-[#556070]">Pre Lec (n=${exp.pre.n})</div>
-              <div class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums">${exp.pre.meanHrs.toFixed(1)}h/d</div>
-              <div class="text-[9px] text-[#556070]">${exp.pre.hitPct}% hit · ${exp.pre.revDays || 0}d rev</div>
-            </div>
-            <div class="glass-sub rounded-xl p-1.5">
-              <div class="text-[9px] uppercase text-[#556070]">Post Lec (n=${exp.post.n})</div>
-              <div class="font-broadcast text-sm font-semibold text-[#1d4ed8] tabular-nums">${exp.post.meanHrs.toFixed(1)}h/d</div>
-              <div class="text-[9px] text-[#556070]">${exp.post.hitPct}% hit · ${exp.post.revDays || 0}d rev</div>
-            </div>
-            <div class="glass-sub rounded-xl p-1.5">
-              <div class="text-[9px] uppercase text-[#556070]">Lec Delta</div>
-              <div class="font-broadcast text-sm font-semibold ${exp.deltaHrs >= 0 ? 'text-emerald-800' : 'text-rose-700'} tabular-nums">${exp.deltaHrs >= 0 ? '+' : ''}${exp.deltaHrs.toFixed(1)}h/d</div>
-              <div class="text-[9px] text-[#556070]">${exp.deltaHitPct >= 0 ? '+' : ''}${exp.deltaHitPct}% hit</div>
-            </div>
-          </div>
-          <div class="text-[10px] text-[#556070] leading-snug">
-            Measures credited lecture hrs &amp; ≥90% hit rate on logged study days (excl. off/test/unlogged; observational, not causal).
-          </div>
-          <div class="flex items-center justify-between gap-2 text-[10px] text-[#556070]">
-            <span>${ciStr}</span>
-            <button type="button" onclick="endExperiment()" class="text-rose-700 font-semibold hover:underline">End</button>
-          </div>
-        </div>`;
-    }
-
-    function submitExperiment() {
-      const name = (document.getElementById('expNameInput')?.value || '').trim();
-      const startISO = (document.getElementById('expStartInput')?.value || '').trim();
-      const windowDays = parseInt(document.getElementById('expWindowInput')?.value, 10) || 14;
-      const dayFilter = document.getElementById('expFilterInput')?.value || 'all';
-      if (!name || !startISO) { showToast('Enter experiment name and start date'); return; }
-      if (!hasGasRun()) { showToast('Preview mode — deploy in Apps Script to save'); return; }
-      showToast('Saving experiment…');
-      google.script.run
-        .withSuccessHandler(function(fresh) {
-          appState = fresh;
-          saveLocalCache(fresh);
-          toggleExperimentForm(false);
-          renderAll();
-          showToast('Experiment saved ✓');
-        })
-        .withFailureHandler(function(err) {
-          showToast('Save failed: ' + ((err && err.message) || err));
-        })
-        .saveExperiment({ name, startISO, windowDays, dayFilter, apiKey: getLocalApiKey() });
-    }
-
-    function endExperiment() {
-      if (!hasGasRun()) { showToast('Preview mode — deploy in Apps Script to clear'); return; }
-      showToast('Ending experiment…');
-      google.script.run
-        .withSuccessHandler(function(fresh) {
-          appState = fresh;
-          saveLocalCache(fresh);
-          toggleExperimentForm(false);
-          renderAll();
-          showToast('Experiment ended');
-        })
-        .withFailureHandler(function(err) {
-          showToast('Failed: ' + ((err && err.message) || err));
-        })
-        .clearExperiment({ apiKey: getLocalApiKey() });
     }
 
     function toggleDayBreakdown() {

@@ -6,8 +6,7 @@ import path from 'node:path';
 
 // Page/web-app calls (no "_"), then triggers and the golden test's direct calls ("_", so not callable from the page).
 const ENTRY = [
-  'doGet', 'doPost', 'onEdit', 'include', 'getAppState', 'saveEndOfDay', 'saveUiModes', 'saveExperiment',
-  'clearExperiment', 'setDayMode', 'runLiveAudits',
+  'doGet', 'doPost', 'onEdit', 'include', 'getAppState', 'saveEndOfDay', 'saveUiModes', 'setDayMode', 'runLiveAudits',
   'autoCloseDay_', 'weeklyBackupCsv_', 'setupTriggers_', 'lockPastPlanTargets_', 'repairLockedTargets_',
   'auditInvariants_', 'auditErrorSweep_', 'extractApiKey_',
 ];

@@ -691,43 +691,6 @@
           </div>
         </div>
 
-        <!-- Personal Experiment (Pre vs Post Study Change) -->
-        <div id="experimentCard" class="paper-card p-3.5 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <button type="button" onclick="showStatTip('experiment')" class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] cursor-pointer text-left">Personal Experiment&nbsp;<span class="normal-case">ⓘ</span></button>
-            <button id="expToggleFormBtn" type="button" onclick="toggleExperimentForm()" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#1d4ed8] hover:bg-white transition">Start</button>
-          </div>
-          <div id="expStatusBody" class="text-xs text-[#556070]">No active experiment. Try one routine tweak (e.g. earlier bedtime) for 7 to 14 days.</div>
-          <div id="expFormWrap" class="hidden space-y-2 pt-2 border-t border-white/60">
-            <input id="expNameInput" aria-label="Experiment name" type="text" placeholder="e.g. Bedtime before 11 PM" class="w-full rounded-full border border-white/85 bg-white/80 px-3 py-1.5 text-xs text-[#0f172a]" />
-            <div class="grid grid-cols-12 gap-1.5 items-end">
-              <div class="col-span-6 min-w-0">
-                <label for="expStartInput" class="block text-[9px] font-semibold uppercase text-[#556070] mb-0.5">Start Date</label>
-                <input id="expStartInput" type="date" class="block min-w-0 w-full max-w-full appearance-none rounded-full border border-white/85 bg-white/80 px-2.5 py-1.5 text-center text-xs font-semibold text-[#0f172a]" />
-              </div>
-              <div class="col-span-3 min-w-0">
-                <label for="expWindowInput" class="block text-[9px] font-semibold uppercase text-[#556070] mb-0.5">Window</label>
-                <select id="expWindowInput" class="w-full rounded-full border border-white/85 bg-white/80 px-2 py-1.5 text-xs font-semibold text-[#0f172a]">
-                  <option value="7">7d</option>
-                  <option value="14" selected>14d</option>
-                  <option value="21">21d</option>
-                </select>
-              </div>
-              <div class="col-span-3 min-w-0">
-                <label for="expFilterInput" class="block text-[9px] font-semibold uppercase text-[#556070] mb-0.5">Days</label>
-                <select id="expFilterInput" class="w-full rounded-full border border-white/85 bg-white/80 px-2 py-1.5 text-xs font-semibold text-[#0f172a]">
-                  <option value="all" selected>All</option>
-                  <option value="wd">Wkday</option>
-                  <option value="wknd">Wknd</option>
-                </select>
-              </div>
-            </div>
-            <div class="flex items-center justify-end gap-2">
-              <button type="button" onclick="toggleExperimentForm(false)" class="glass-sub rounded-full px-3 py-1 text-[11px] font-semibold text-[#475569]">Cancel</button>
-              <button type="button" onclick="submitExperiment()" class="rounded-full bg-[#1d63dc] px-3.5 py-1 text-[11px] font-semibold text-white">Save</button>
-            </div>
-          </div>
-        </div>
       </div>
       <!-- SUB-TAB 3: GUIDE (PERSONAL PLAYBOOK, LIVE GUARDRAILS & HEALTH RESEARCH) -->
       <!-- SUB-TAB 3: LIFE (v12.8.7 · owner only: Time Audit · Body & Focus · What Moves Your AFM · Last 7 Days) -->
@@ -1400,15 +1363,11 @@
         </div>
 
         <div class="paper-card p-3.5 space-y-2">
-          <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Pitch Report &amp; Experiments</div>
+          <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Pitch Report</div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div class="glass-sub rounded-xl p-2.5 space-y-1">
               <div class="font-broadcast text-xs font-semibold text-[#0b1526]">Pitch Report</div>
               <p class="text-[11px] text-[#334155] leading-relaxed">Raw morning check (Sleep, 7d Avg, Yesterday's HRV) at the top of Live.</p>
-            </div>
-            <div class="glass-sub rounded-xl p-2.5 space-y-1">
-              <div class="font-broadcast text-xs font-semibold text-[#0b1526]">Personal Experiment</div>
-              <p class="text-[11px] text-[#334155] leading-relaxed">Compares before and after rows on your sheet whenever you test a new habit like bedtime before 11 PM.</p>
             </div>
           </div>
         </div>

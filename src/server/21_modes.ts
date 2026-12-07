@@ -1,4 +1,4 @@
-// Saved UI modes (today's day mode + the planner scenario), the personal experiment, and the weekend mode switch.
+// Saved UI modes (today's day mode + the planner scenario) and the weekend mode switch.
 
 const DAY_MODES = ['commute', 'home', 'recovery'] as const;
 const SCENARIOS = ['normal', 'backlog', 'nrr'] as const;
@@ -107,44 +107,6 @@ function postedScenario(payload: Record<string, unknown>, current: Record<string
   const sm = firstStr(str(payload.scenarioMode), 'normal').trim().toLowerCase();
   if (optionOf(sm, SCENARIOS) === undefined) throw new Error('Invalid scenarioMode: ' + sm);
   return { ...current, mode: sm, updatedAt };
-}
-
-// ----- Personal experiment (one at a time, Script Property ACTIVE_EXPERIMENT_JSON) -----
-
-function readActiveExperiment_(): Experiment | null {
-  try {
-    const p = readJsonProp('ACTIVE_EXPERIMENT_JSON');
-    if (!isObj(p) || str(p.startISO) === '') return null;
-    return {
-      id: firstStr(str(p.id), 'exp_1'), name: firstStr(str(p.name), 'Personal Experiment'), startISO: str(p.startISO),
-      windowDays: numOrDefault(p.windowDays, 14), dayFilter: toDayFilter(p.dayFilter)
-    };
-  } catch {
-    return null;
-  }
-}
-
-function saveExperiment(payload: unknown) {
-  if (!isObj(payload)) throw new Error('Invalid experiment payload.');
-  assertClientAuthorized_(payload);
-  invalidateAppStateCache_();
-  const name = str(payload.name).trim().slice(0, 80);
-  const startISO = str(payload.startISO).trim();
-  if (name === '') throw new Error('Experiment name is required.');
-  if (!isValidCalendarIso_(startISO)) throw new Error('Valid start date (YYYY-MM-DD) is required.');
-  const exp: Experiment = {
-    id: firstStr(str(payload.id), 'exp_' + String(Date.now())), name, startISO,
-    windowDays: clamp(numOrDefault(payload.windowDays, 14), 3, 30), dayFilter: toDayFilter(payload.dayFilter)
-  };
-  withScriptLock('Busy saving experiment — please retry.', () => props().setProperty('ACTIVE_EXPERIMENT_JSON', JSON.stringify(exp)));
-  return getAppState(payload);
-}
-
-function clearExperiment(payload: unknown) {
-  assertClientAuthorized_(payload);
-  invalidateAppStateCache_();
-  withScriptLock('Busy clearing experiment — please retry.', () => props().deleteProperty('ACTIVE_EXPERIMENT_JSON'));
-  return getAppState(payload);
 }
 
 // ----- v12.8.21: 1-tap weekend mode (Sat/Sun rows): wfh = override 5h lectures / 0h revision; off = Day off Y -----

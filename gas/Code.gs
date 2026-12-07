@@ -3047,7 +3047,7 @@ function computeCoach_(i) {
 }
 
 // ---- 19_discipline.ts ----
-// Discipline Index and the personal before/after experiment.
+// Discipline Index.
 /** Hours actually done on a day: shared gap lecture hours + revision (an unlogged gap day counts its share). */
 function disciplineActual(d) {
     const lec = dayCreditLecHrs_(d);
@@ -3128,101 +3128,6 @@ function computeDisciplineIndex_(facts, todayISO) {
         score: clamp(Math.round(40 * C + 35 * D + 25 * L), 0, 100), n, windowMax: 28,
         C: r3(C), D: r3(D), L: r3(L), ptsC: r1(40 * C), ptsD: r1(35 * D), ptsL: r1(25 * L),
         gini: r3(gini), surgeShare: r3(surgeShare), daysInBacklog: bk.days, maxBacklogRun: bk.maxRun
-    };
-}
-const toDayFilter = (v) => {
-    const s = str(v).toLowerCase();
-    return s === 'wd' || s === 'wknd' ? s : 'all';
-};
-function tCdf_(t, df) {
-    const tail = 0.5 * betaInc_(df / 2, 0.5, df / (df + t * t));
-    return t >= 0 ? 1 - tail : tail;
-}
-function tQuantile_(p, df) {
-    let lo = 0, hi = 200;
-    for (let i = 0; i < 100; i++) {
-        const mid = (lo + hi) / 2;
-        if (tCdf_(mid, df) < p)
-            lo = mid;
-        else
-            hi = mid;
-    }
-    return (lo + hi) / 2;
-}
-function experimentWindow(rows, filter, asOfISO) {
-    const excl = { offDays: 0, testDays: 0, unloggedDays: 0, futureDays: 0, revOnlyDays: 0 };
-    const eligible = [];
-    for (const d of rows) {
-        if (filter !== 'all' && (filter === 'wd') !== (d.dayType === 'wd'))
-            continue;
-        const why = exclusionOf(d, asOfISO);
-        if (why !== null) {
-            excl[why]++;
-            continue;
-        }
-        if (d.isRevOnlyWin)
-            excl.revOnlyDays++;
-        eligible.push(d);
-    }
-    return { eligible, excl };
-}
-function exclusionOf(d, asOfISO) {
-    if (d.iso > asOfISO)
-        return 'futureDays';
-    if (d.isDayOff)
-        return 'offDays';
-    if (d.testHrs > 0)
-        return 'testDays';
-    return d.logged ? null : 'unloggedDays';
-}
-function experimentSummary(rows) {
-    const n = rows.length;
-    if (n === 0)
-        return { n: 0, meanHrs: 0, sd: 0, hitPct: 0, revDays: 0, meanRevHrs: 0 };
-    const vals = rows.map(dayTotCreditHrs_);
-    const mean = sum(vals) / n;
-    const variance = n > 1 ? vals.reduce((s, v) => s + Math.pow(v - mean, 2), 0) / (n - 1) : 0;
-    const hits = rows.filter((d) => { var _a; return ((_a = dayFairPct_(d)) !== null && _a !== void 0 ? _a : 0) >= CONFIG.HIT_THRESHOLD_PCT; }).length; // v12.8.11 Fair
-    return {
-        n, meanHrs: r2(mean), sd: r2(Math.sqrt(variance)), hitPct: Math.round((hits / n) * 100),
-        revDays: rows.filter((d) => d.revDoneHrs > 0.01).length, meanRevHrs: r2(rows.reduce((s, d) => s + d.revDoneHrs, 0) / n)
-    };
-}
-/** v12.8.6: Welch t (not z = 1.645) for the 90% range on small samples. */
-function welchCi90(pre, post, delta) {
-    if (!(pre.n > 1 && post.n > 1))
-        return null;
-    const va = (pre.sd * pre.sd) / pre.n, vb = (post.sd * post.sd) / post.n;
-    const se = Math.sqrt(va + vb);
-    let tCrit = 1.645;
-    if (se > 0) {
-        const df = Math.pow(va + vb, 2) / ((va * va) / (pre.n - 1) + (vb * vb) / (post.n - 1));
-        if (isFinite(df) && df > 0)
-            tCrit = tQuantile_(0.95, df);
-    }
-    return [r2(delta - tCrit * se), r2(delta + tCrit * se)];
-}
-function verdictOf(pre, post, ci90, deltaHrs) {
-    if (pre.n < 3 || post.n < 3)
-        return 'TOO EARLY (n < 3)';
-    if (ci90 && ci90[0] > 0)
-        return `HIGHER LECTURE HRS (+${deltaHrs}h/d)`;
-    return ci90 && ci90[1] < 0 ? `LOWER LECTURE HRS (${deltaHrs}h/d)` : 'INCONCLUSIVE (CI crosses 0)';
-}
-function computeExperiment_(facts, exp, todayISO) {
-    const win = Math.max(3, exp.windowDays);
-    const preStart = addDaysISO_(exp.startISO, -win), postEnd = addDaysISO_(exp.startISO, win - 1);
-    const preCls = experimentWindow(facts.dailyRows.filter((d) => d.iso >= preStart && d.iso < exp.startISO), exp.dayFilter, todayISO);
-    const postCls = experimentWindow(facts.dailyRows.filter((d) => d.iso >= exp.startISO && d.iso <= postEnd), exp.dayFilter, todayISO);
-    const pre = experimentSummary(preCls.eligible), post = experimentSummary(postCls.eligible);
-    const deltaHrs = r2(post.meanHrs - pre.meanHrs);
-    const ci90 = welchCi90(pre, post, deltaHrs);
-    const verdict = verdictOf(pre, post, ci90, deltaHrs);
-    return {
-        id: exp.id, name: exp.name, startISO: exp.startISO, windowDays: win, dayFilter: exp.dayFilter,
-        outcomeMeasured: 'Credited lecture hrs & >=90% lecture-target hit rate (observational, not causal)',
-        exclusions: { pre: preCls.excl, post: postCls.excl }, pre, post, deltaHrs, deltaHitPct: post.hitPct - pre.hitPct,
-        ci90, lowSampleWarning: pre.n < 7 || post.n < 7, verdict
     };
 }
 
@@ -3501,7 +3406,7 @@ function computeWorm_(facts, goal, todayISO) {
 }
 
 // ---- 21_modes.ts ----
-// Saved UI modes (today's day mode + the planner scenario), the personal experiment, and the weekend mode switch.
+// Saved UI modes (today's day mode + the planner scenario) and the weekend mode switch.
 const DAY_MODES = ['commute', 'home', 'recovery'];
 const SCENARIOS = ['normal', 'backlog', 'nrr'];
 /** The option equal to v (trimmed, lower-cased), else undefined. */
@@ -3614,45 +3519,6 @@ function postedScenario(payload, current, updatedAt) {
     if (optionOf(sm, SCENARIOS) === undefined)
         throw new Error('Invalid scenarioMode: ' + sm);
     return { ...current, mode: sm, updatedAt };
-}
-// ----- Personal experiment (one at a time, Script Property ACTIVE_EXPERIMENT_JSON) -----
-function readActiveExperiment_() {
-    try {
-        const p = readJsonProp('ACTIVE_EXPERIMENT_JSON');
-        if (!isObj(p) || str(p.startISO) === '')
-            return null;
-        return {
-            id: firstStr(str(p.id), 'exp_1'), name: firstStr(str(p.name), 'Personal Experiment'), startISO: str(p.startISO),
-            windowDays: numOrDefault(p.windowDays, 14), dayFilter: toDayFilter(p.dayFilter)
-        };
-    }
-    catch {
-        return null;
-    }
-}
-function saveExperiment(payload) {
-    if (!isObj(payload))
-        throw new Error('Invalid experiment payload.');
-    assertClientAuthorized_(payload);
-    invalidateAppStateCache_();
-    const name = str(payload.name).trim().slice(0, 80);
-    const startISO = str(payload.startISO).trim();
-    if (name === '')
-        throw new Error('Experiment name is required.');
-    if (!isValidCalendarIso_(startISO))
-        throw new Error('Valid start date (YYYY-MM-DD) is required.');
-    const exp = {
-        id: firstStr(str(payload.id), 'exp_' + String(Date.now())), name, startISO,
-        windowDays: clamp(numOrDefault(payload.windowDays, 14), 3, 30), dayFilter: toDayFilter(payload.dayFilter)
-    };
-    withScriptLock('Busy saving experiment — please retry.', () => props().setProperty('ACTIVE_EXPERIMENT_JSON', JSON.stringify(exp)));
-    return getAppState(payload);
-}
-function clearExperiment(payload) {
-    assertClientAuthorized_(payload);
-    invalidateAppStateCache_();
-    withScriptLock('Busy clearing experiment — please retry.', () => props().deleteProperty('ACTIVE_EXPERIMENT_JSON'));
-    return getAppState(payload);
 }
 // ----- v12.8.21: 1-tap weekend mode (Sat/Sun rows): wfh = override 5h lectures / 0h revision; off = Day off Y -----
 const WEEKEND_WRITES = {
@@ -4007,7 +3873,7 @@ function readSheetData_(ss, forceFresh = false) {
     const lectures = readLectures_(ss);
     const todayISO = getCurrentStudyDayISO_();
     return {
-        plan, lectures, dailyVals: readDaily(ss).vals, healthMeta: readHealthMeta_(), activeExperiment: readActiveExperiment_(),
+        plan, lectures, dailyVals: readDaily(ss).vals, healthMeta: readHealthMeta_(),
         uiModes: readUiModes_(todayISO),
         // v12.8.14: pull-to-refresh also skips the Life Data cache, so a new office / home ping shows at once
         lifeData: readLifeDataFeed_(todayISO, forceFresh)
@@ -4046,7 +3912,6 @@ function computeAppState_(raw, todayISO) {
         overall: overallOf(facts, match), liveMatch: liveMatchOf(facts, match),
         studyStats: { ...stats, worm, perfTier: quant.forecastLabel }, quantStats: quant,
         coachCards: computeCoach_({ facts, stats, q: quant, life, g: guardrails, v: v1146 }), v1146,
-        experiment: raw.activeExperiment ? computeExperiment_(facts, raw.activeExperiment, todayISO) : null,
         lifeData, life: lifeTab, disciplineIndex: computeDisciplineIndex_(facts, todayISO), guardrails, uiModes: raw.uiModes,
         fixtures: facts.chapters, lectures
     };
@@ -4118,7 +3983,7 @@ const PUBLIC_STATE_FIELDS_ = [
     'todayRevDoneMins', 'todayRevTargetMins', 'todayDone', 'todayIsRain', 'todayIsPlannedOff', 'todayWeekendMode',
     'todayStopLec', 'todayStopTimeHrs', 'todayRevTill', 'latestStopLec', 'latestStopTimeHrs',
     'prevRevLectureHrs', 'todayStartPos', 'offDates', 'testDates',
-    'basePrevCumHrs', 'overall', 'liveMatch', 'studyStats', 'quantStats', 'experiment', 'uiModes', 'fixtures', 'lectures'
+    'basePrevCumHrs', 'overall', 'liveMatch', 'studyStats', 'quantStats', 'uiModes', 'fixtures', 'lectures'
 ];
 const PUBLIC_V1146_FIELDS_ = [
     'sortino', 'meanRatioPct', 'ewmaAcwr', 'acuteHrs', 'chronicHrs', 'mtbfDays', 'crashCount',
@@ -4255,7 +4120,7 @@ function doGet(e) {
         .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
 }
 const RPC_ = {
-    getAppState, saveEndOfDay, saveUiModes, saveExperiment, clearExperiment, setDayMode
+    getAppState, saveEndOfDay, saveUiModes, setDayMode
 };
 /** POST {fn, args}: the allowlisted RPCs. Errors are masked as 'Request failed.' unless the caller holds the PIN. */
 function doPost(e) {
@@ -4446,7 +4311,7 @@ function runLiveAudits() {
     auditInvariants_();
 }
 
-return { doGet, doPost, onEdit, include, getAppState, saveEndOfDay, saveUiModes, saveExperiment, clearExperiment, setDayMode, runLiveAudits, autoCloseDay_, weeklyBackupCsv_, setupTriggers_, lockPastPlanTargets_, repairLockedTargets_, auditInvariants_, auditErrorSweep_, extractApiKey_ };
+return { doGet, doPost, onEdit, include, getAppState, saveEndOfDay, saveUiModes, setDayMode, runLiveAudits, autoCloseDay_, weeklyBackupCsv_, setupTriggers_, lockPastPlanTargets_, repairLockedTargets_, auditInvariants_, auditErrorSweep_, extractApiKey_ };
 })();
 
 // ---- entry points: the only global functions ----
@@ -4457,8 +4322,6 @@ function include(...a) { return APP_.include(...a); }
 function getAppState(...a) { return APP_.getAppState(...a); }
 function saveEndOfDay(...a) { return APP_.saveEndOfDay(...a); }
 function saveUiModes(...a) { return APP_.saveUiModes(...a); }
-function saveExperiment(...a) { return APP_.saveExperiment(...a); }
-function clearExperiment(...a) { return APP_.clearExperiment(...a); }
 function setDayMode(...a) { return APP_.setDayMode(...a); }
 function runLiveAudits(...a) { return APP_.runLiveAudits(...a); }
 function autoCloseDay_(...a) { return APP_.autoCloseDay_(...a); }

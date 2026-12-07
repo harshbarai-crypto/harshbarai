@@ -73,7 +73,7 @@ function doGet(e?: { parameter?: Record<string, string | undefined> }) {
 }
 
 const RPC_: Record<string, (...args: unknown[]) => unknown> = {
-  getAppState, saveEndOfDay, saveUiModes, saveExperiment, clearExperiment, setDayMode
+  getAppState, saveEndOfDay, saveUiModes, setDayMode
 };
 
 /** POST {fn, args}: the allowlisted RPCs. Errors are masked as 'Request failed.' unless the caller holds the PIN. */

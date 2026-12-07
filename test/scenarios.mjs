@@ -101,11 +101,6 @@ export const SCENARIOS = [
       `saveUiModes({ apiKey: ${K}, dayMode: null, scenarioMode: 'normal' })`,
       `saveUiModes('nope')`,
       `(__props.UI_MODES_JSON = '{oops', saveUiModes({ apiKey: ${K}, dayMode: 'home' }))`,
-      `saveExperiment({ apiKey: ${K}, name: '  Early sleep  ', startISO: '2026-12-01', windowDays: 99, dayFilter: 'WKND' }).experiment`,
-      `saveExperiment({ apiKey: ${K}, id: 'e2', name: 'x', startISO: '2026-12-01', windowDays: 1, dayFilter: 'zz' }).experiment`,
-      `saveExperiment({ apiKey: ${K}, name: '', startISO: '2026-12-01' })`,
-      `saveExperiment({ apiKey: ${K}, name: 'y', startISO: '2026-13-01' })`,
-      `clearExperiment({ apiKey: ${K} }).experiment`,
       `getAppState(${AUTH})`
     ]
   },
@@ -121,7 +116,7 @@ export const SCENARIOS = [
       `doPost({ postData: { contents: '{bad' } }).text`,
       ...Array.from({ length: 10 }, () => `saveUiModes({ apiKey: '9999', dayMode: 'home' })`),
       `saveUiModes({ apiKey: ${K}, dayMode: 'home' })`,
-      `doPost({ postData: { contents: JSON.stringify({ fn: 'clearExperiment', args: [{ apiKey: '1234' }] }) } }).text`,
+      `doPost({ postData: { contents: JSON.stringify({ fn: 'clearExperiment', args: [{ apiKey: '1234' }] }) } }).text`, // removed feature: refused
       `getAppState(${AUTH}).readOnly`,
       `(__cache = {}, __props.API_KEY = '', saveUiModes({ apiKey: '', dayMode: 'home' }))`,
       `getAppState('').readOnly`,
