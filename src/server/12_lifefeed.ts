@@ -15,7 +15,7 @@ interface RawDay {
 type CircuitStatus = '' | 'GREEN' | 'AMBER' | 'RED';
 interface FeedRow {
   date: string; sleepMin: number | null; sleep7dAvgMin: number | null; screenTimeMin: number | null; screenTimeDate?: string;
-  libraryArrivalTime: string; libraryArrivalDeltaMin: number | null; steps: number | null; exerciseMin: number | null;
+  libraryArrivalTime: string; steps: number | null; exerciseMin: number | null;
   restingHrBpm: number | null; hrvSdnnMs: number | null; homeDepartureTime: string; officeArrivalTime: string;
   officeDepartureTime: string; isLateOfficeExit: boolean | null; bedtimeRelMin: number | null; bedtimeLabel: string;
   wakeMin: number | null; wakeLabel: string; libraryDepartureTime?: string; homeArrivalTime?: string; trainLeaveTime?: string;
@@ -26,14 +26,13 @@ interface LifeSettings {
   libraryPlanStart: string; libraryPlanEnd: string;
 }
 interface Jetlag { hrs: number | null; freeN: number; workN: number }
-interface Baseline { fromISO: string; toISO: string; rhr: number | null; rhrN: number; hrv: number | null; hrvN: number; jetlag: Jetlag }
+interface Baseline { fromISO: string; toISO: string; rhr: number | null; hrv: number | null; jetlag: Jetlag }
 type DatedValue = { date: string; value: number } | null;
 
 interface LifeData {
-  configured: boolean; rowsRead: number; latestDate: string; ageDays: number | null; isStale: boolean;
-  latestHealthDate?: string; healthAgeDays?: number | null; healthMissing?: boolean;
+  configured: boolean; ageDays: number | null; isStale: boolean; latestHealthDate?: string; healthMissing?: boolean;
   today: ReturnType<typeof todaySignals> | null;
-  yesterdayHrv: { date: string; value: number; isExactYesterday: boolean; isFallbackDate: boolean } | null;
+  yesterdayHrv: { date: string; value: number; isFallbackDate: boolean } | null;
   latestMovement: { date: string; steps: number; exerciseMin: number | null } | null;
   latestHr: DatedValue; bedtime7d: ReturnType<typeof computeBedtime7d_>; circuit: ReturnType<typeof latestCircuit_>;
   recent: FeedRow[]; history?: LifeDay[]; settings?: LifeSettings | null; baseline?: Baseline | null;
@@ -134,8 +133,8 @@ function computeBedtime7d_(rows: readonly FeedRow[], todayISO: string) {
     .flatMap((r) => (isNum(r.bedtimeRelMin) && r.date >= startISO && r.date <= todayISO ? [r.bedtimeRelMin] : []))
     .sort((a, b) => a - b);
   const n = vals.length;
-  const base = { windowStartISO: startISO, windowEndISO: todayISO, windowDays, minObs, n, missingNights: Math.max(0, windowDays - n) };
-  if (n === 0) return { ...base, medianRelMin: null, medianLabel: '', swingMin: null, lateCount: 0, latePct: 0, isDrifting: false };
+  const base = { windowDays, n, missingNights: Math.max(0, windowDays - n) };
+  if (n === 0) return { ...base, medianLabel: '', swingMin: null, lateCount: 0, latePct: 0, isDrifting: false };
   const mid = Math.floor(n / 2);
   const medianRelMin = n % 2 === 1 ? (vals[mid] ?? 0) : Math.round(((vals[mid - 1] ?? 0) + (vals[mid] ?? 0)) / 2);
   const mean = sum(vals) / n;
@@ -144,7 +143,7 @@ function computeBedtime7d_(rows: readonly FeedRow[], todayISO: string) {
   const lateCount = vals.filter((v) => v >= 0).length;
   const latePct = Math.round((lateCount / n) * 100);
   return {
-    ...base, medianRelMin, medianLabel: formatRelMinClock_(medianRelMin), swingMin, lateCount, latePct,
+    ...base, medianLabel: formatRelMinClock_(medianRelMin), swingMin, lateCount, latePct,
     isDrifting: n >= minObs && (swingMin > 45 || latePct > 20)
   };
 }
@@ -206,7 +205,6 @@ function feedRow(iso: string, raw: RawDay | null, feed: Record<string, Cell | un
     screenTimeMin: screenPrev ?? n('appOnDate'),
     ...(feed ? { screenTimeDate: screenPrev !== null ? addDaysISO_(iso, -1) : iso } : {}),
     libraryArrivalTime: firstStr(normalizeFeedTimeStr_(f.libArr), raw?.libraryArrivalTime),
-    libraryArrivalDeltaMin: n('libDelta'),
     steps: n('steps') ?? raw?.steps ?? null,
     exerciseMin: n('exMin'),
     restingHrBpm: n('rhr') ?? raw?.restingHrBpm ?? null,
@@ -232,7 +230,7 @@ function feedRowHasAny(r: FeedRow): boolean {
 
 const FEED_COLS: Record<string, string[]> = {
   sleep: ['sleep_overnight_min'], sleep7d: ['sleep_7night_avg_min', 'sleep_7d_avg_min'], screenPrev: ['iphone_app_min_prev_day'],
-  libArr: ['library_arrival_time'], libDelta: ['library_arrival_delta_min'], appOnDate: ['app_minutes_on_date'], steps: ['steps'],
+  libArr: ['library_arrival_time'], appOnDate: ['app_minutes_on_date'], steps: ['steps'],
   exMin: ['exercise_min'], rhr: ['resting_hr_bpm'], hrv: ['hrv_sdnn_ms'], offDep: ['office_departure_time'],
   lateExit: ['is_late_office_exit'], circuit: ['circuit_status'], rhrDelta28: ['rhr_delta_28d'], hrvLnZ28: ['hrv_ln_z_28d']
 };
@@ -255,7 +253,7 @@ function parseFeedDays(values: Grid, todayISO: string, rawByDate: Record<string,
 
 function emptyLifeData(todayISO: string, configured: boolean): LifeData {
   return {
-    configured, rowsRead: 0, latestDate: '', ageDays: null, isStale: configured, today: null, yesterdayHrv: null,
+    configured, ageDays: null, isStale: configured, today: null, yesterdayHrv: null,
     latestMovement: null, latestHr: null, bedtime7d: computeBedtime7d_([], todayISO), circuit: latestCircuit_([], todayISO), recent: []
   };
 }
@@ -275,26 +273,23 @@ function todaySignals(todayRow: FeedRow | null, recent: FeedRow[], todayISO: str
   const lib = latest.find((r) => r.libraryArrivalTime !== '' && feedAge(todayISO, r.date) <= 2);
   const roundOrNull = (v: number | null | undefined): number | null => (isNum(v) ? Math.round(v) : null);
   return {
-    date: todayISO, sleepMin: roundOrNull(todayRow?.sleepMin), sleepDate: isNum(todayRow?.sleepMin) ? todayISO : '',
-    sleep7dAvgMin: roundOrNull(sleep7dRow?.sleep7dAvgMin),
+    date: todayISO, sleepMin: roundOrNull(todayRow?.sleepMin), sleep7dAvgMin: roundOrNull(sleep7dRow?.sleep7dAvgMin),
     screenTimeMin: roundOrNull(screen?.screenTimeMin), screenTimeDate: screen ? screen.screenTimeDate ?? screen.date : '',
-    libraryArrivalTime: lib?.libraryArrivalTime ?? '', libraryArrivalDeltaMin: roundOrNull(lib?.libraryArrivalDeltaMin),
-    libraryArrivalDate: lib?.date ?? '',
+    libraryArrivalTime: lib?.libraryArrivalTime ?? '',
     todayLibraryArrivalTime: todayRow?.libraryArrivalTime ?? '', todayHomeDepartureTime: todayRow?.homeDepartureTime ?? '',
     todayOfficeArrivalTime: todayRow?.officeArrivalTime ?? '', todayOfficeDepartureTime: todayRow?.officeDepartureTime ?? '',
     todaySteps: roundOrNull(todayRow?.steps),
-    hasAnyRecentLocation: recent.some((r) => [r.libraryArrivalTime, r.homeDepartureTime, r.officeArrivalTime, r.officeDepartureTime].some((t) => t !== '')),
-    bedtimeLabel: todayRow?.bedtimeLabel ?? '', wakeMin: todayRow?.wakeMin ?? null, wakeLabel: todayRow?.wakeLabel ?? '', circuit
+    wakeMin: todayRow?.wakeMin ?? null, wakeLabel: todayRow?.wakeLabel ?? '', circuit
   };
 }
 
 function yesterdayHrvOf(byDate: Record<string, FeedRow | undefined>, recent: FeedRow[], todayISO: string): LifeData['yesterdayHrv'] {
   const yestISO = addDaysISO_(todayISO, -1);
   const y = byDate[yestISO];
-  if (y && y.hrvSdnnMs !== null) return { date: yestISO, value: r1(y.hrvSdnnMs), isExactYesterday: true, isFallbackDate: false };
+  if (y && y.hrvSdnnMs !== null) return { date: yestISO, value: r1(y.hrvSdnnMs), isFallbackDate: false };
   const prior = [...recent].reverse().find((r) => r.hrvSdnnMs !== null && r.date < todayISO);
   return prior && prior.hrvSdnnMs !== null && feedAge(todayISO, prior.date) <= 3
-    ? { date: prior.date, value: r1(prior.hrvSdnnMs), isExactYesterday: false, isFallbackDate: true }
+    ? { date: prior.date, value: r1(prior.hrvSdnnMs), isFallbackDate: true }
     : null;
 }
 
@@ -321,8 +316,7 @@ function parseLifeDataFeedRows_(values: Grid, todayISO: string, rawValues: Grid 
   const hrBpm = hr?.restingHrBpm ?? null;
   const circuit = latestCircuit_(parsed, todayISO);
   return {
-    configured: true, rowsRead: recent.length, latestDate, ageDays, isStale: ageDays > 2,
-    latestHealthDate, healthAgeDays, healthMissing: healthAgeDays === null ? true : healthAgeDays >= 2,
+    configured: true, ageDays, isStale: ageDays > 2, latestHealthDate, healthMissing: healthAgeDays === null ? true : healthAgeDays >= 2,
     today: todaySignals(todayRow, recent, todayISO, sleep7dRow, circuit),
     yesterdayHrv: yesterdayHrvOf(byDate, recent, todayISO),
     latestMovement: move && moveSteps !== null ? { date: move.date, steps: Math.round(moveSteps), exerciseMin: move.exerciseMin !== null ? Math.round(move.exerciseMin) : null } : null,
@@ -366,7 +360,7 @@ function parseHealthBaseline_(values: Grid): Baseline | null {
     if (mid !== null) mids.push({ iso, mid });
   }
   const avg = (xs: number[]): number | null => (xs.length > 0 ? r1(sum(xs) / xs.length) : null);
-  return { fromISO: fromIso, toISO: toIso, rhr: avg(rhr), rhrN: rhr.length, hrv: avg(hrv), hrvN: hrv.length, jetlag: socialJetlagFromMids_(mids) };
+  return { fromISO: fromIso, toISO: toIso, rhr: avg(rhr), hrv: avg(hrv), jetlag: socialJetlagFromMids_(mids) };
 }
 
 /** Settings tab: the row with the latest effective_from on or before today. */

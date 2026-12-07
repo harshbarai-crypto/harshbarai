@@ -46,7 +46,6 @@ const AUTH_FAILS_KEY = 'AUTH_FAILS';
 let REQUEST_AUTHED_ = false;
 
 const apiKey = (): string => prop('API_KEY').trim();
-const isApiKeyEnabled_ = (): boolean => apiKey() !== '';
 const authFails = (): number => numOrDefault(parseInt(str(cache().get(AUTH_FAILS_KEY)), 10), 0);
 const isAuthLockedOut_ = (): boolean => authFails() >= 10;
 

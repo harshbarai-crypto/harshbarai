@@ -43,7 +43,6 @@ function parseDayCells(row: Cell[], col: Record<DailyCol, number>, iso: string, 
     revTill: ok('revTill') ? txt(at('revTill')) : '',
     isSick: /\b(sick|fever|ill|unwell)\b/i.test(notes),
     planPos: ok('planPos') ? num(at('planPos')) : null,
-    whatToWatch: txt(at('watch')),
     startPos: ok('startPos') ? num(at('startPos')) : 0,
     aheadHrs: typeof ahead === 'number' && !isNaN(ahead) ? ahead : null,
     testHrs: ok('testHrs') ? num(at('testHrs')) : 0
@@ -62,16 +61,14 @@ function buildChapters(lecByCode: Facts['lecByCode']): Chapter[] {
 }
 
 function buildDailyFacts_(lectures: Lecture[], dailyVals: Grid, todayISO: string, plan: PlanConfig): Facts {
-  const deadlineISO = firstStr(plan.deadlineISO, CONFIG.DEADLINE_ISO);
   const warnings: Warning[] = [];
   const lecByCode: Facts['lecByCode'] = indexBy(lectures, (l) => l.code);
-  const totalVideoHrs = numOrDefault(Math.max(0, ...lectures.map((l) => l.endHrs)), CONFIG.DEFAULT_TOTAL_VIDEO_HRS);
   const mainSyllabusHrs = lecByCode[MAIN_SYLLABUS_END_LEC]?.endHrs ?? CONFIG.DEFAULT_MAIN_SYLLABUS_HRS;
   const layout = dailyLayout(dailyVals);
 
   let todayRowIdx = -1, prevCumHrs = 0, latestCumHrs = 0, latestPlanPosAsOfYest = 0;
   let latestRevTill = '', prevRevTill = '', prevRevLecHrsRunning = 0, hasSeenRevTill = false;
-  let latestStopLec = '', latestStopTimeHrs = 0, daysElapsed = 0, daysOffRemaining = 0, plannedRevHrs = 0;
+  let latestStopLec = '', latestStopTimeHrs = 0, daysElapsed = 0;
   const offDates: string[] = [], testDates: string[] = [], pendingGap: DayRow[] = [], dailyRows: DayRow[] = [];
 
   for (const { r, iso, row } of datedRows(layout)) {
@@ -81,7 +78,6 @@ function buildDailyFacts_(lectures: Lecture[], dailyVals: Grid, todayISO: string
       prevCumHrs = c.startPos;
       latestCumHrs = Math.max(latestCumHrs, c.startPos);
     }
-    plannedRevHrs += c.revTargetHrs;
     const stopL = lecByCode[c.stopLec];
     const revL = lecByCode[c.revTill];
     if (c.stopLec !== '' && !stopL && isPastOrToday) {
@@ -141,8 +137,6 @@ function buildDailyFacts_(lectures: Lecture[], dailyVals: Grid, todayISO: string
       if (revL) { prevRevTill = c.revTill; prevRevLecHrsRunning = Math.max(prevRevLecHrsRunning, revLecEndDay); }
     } else if (iso === todayISO) {
       todayRowIdx = r + 1;
-    } else if (iso <= deadlineISO && c.dayOffY) {
-      daysOffRemaining++;
     }
     if (c.dayOffY) offDates.push(iso);
     if (c.testHrs > 0) testDates.push(iso);
@@ -156,7 +150,7 @@ function buildDailyFacts_(lectures: Lecture[], dailyVals: Grid, todayISO: string
       dataTrust, done: c.done, stopLec: c.stopLec, stopTimeHrs: c.stopTimeHrs, watchedHrs, creditedWatchedHrs, scoreWatchedHrs,
       revDoneHrs, hasRevProgress: revDoneHrs > 0.01, isRevOnlyWin: watchedHrs <= 0.01 && revDoneHrs > 0.01,
       pct: c.lecErr ? null : c.lecTargetHrs > 0 ? Math.round((scoreWatchedHrs / c.lecTargetHrs) * 100) : 100,
-      cumHrs: cumAtDay, planPos: c.planPos, whatToWatch: c.whatToWatch, startPos: c.startPos, aheadHrs: c.aheadHrs,
+      cumHrs: cumAtDay, planPos: c.planPos, startPos: c.startPos, aheadHrs: c.aheadHrs,
       testHrs: c.testHrs, revTill: c.revTill, notes: c.notes, weekendMode: c.weekendMode
     };
     if (isGap) pendingGap.push(day);
@@ -178,11 +172,10 @@ function buildDailyFacts_(lectures: Lecture[], dailyVals: Grid, todayISO: string
   const unrevisedLecHrs = Math.max(0, Math.min(mainSyllabusHrs, latestCumHrs) - revisedLectureHrs);
 
   return {
-    lectures, lecByCode, totalVideoHrs, mainSyllabusHrs, chapters: buildChapters(lecByCode), dailyRows, warnings, outOfPlanRange,
+    lectures, lecByCode, mainSyllabusHrs, chapters: buildChapters(lecByCode), dailyRows, warnings, outOfPlanRange,
     todayObj, todayRowIdx: exactToday ? todayRowIdx : -1, basePrevCumHrs: prevCumHrs, latestCumHrs,
     latestAheadHrs: latestPlanPosAsOfYest > 0 ? latestCumHrs - latestPlanPosAsOfYest : 0,
-    latestRevTill, prevRevLectureHrs, latestStopLec, latestStopTimeHrs, daysElapsed, daysOffRemaining, offDates, testDates,
-    plannedRevHrs,
+    latestRevTill, prevRevLectureHrs, latestStopLec, latestStopTimeHrs, daysElapsed, offDates, testDates,
     todayWatchedMins: todayObj ? Math.round(todayObj.watchedHrs * 60) : 0,
     todayTargetMins: Math.round((todayObj ? todayObj.lecTargetHrs : defWdLec) * 60),
     todayRevTargetMins: Math.round((todayObj ? todayObj.revTargetHrs : defWdRev) * 60),

@@ -32,7 +32,7 @@ function findCol_(cols: ColMap, candidates: readonly string[]): number {
 const DAILY_COLS = {
   date: ['date'], day: ['day'], lecHrs: ['lecture hrs'], revHrs: ['revision hrs'], done: ['done?'], notes: ['notes'],
   stopLec: ['stopped at: lecture'], stopTime: ['stopped at: time'], ahead: ['ahead'], planPos: ['plan position'],
-  watch: ['what to watch'], startPos: ['start pos'], dayOff: ['day off'], revTill: ['revised till'], testHrs: ['test hrs'],
+  startPos: ['start pos'], dayOff: ['day off'], revTill: ['revised till'], testHrs: ['test hrs'],
   lockLec: ['locked lecture'], lockRev: ['locked revision'], ovLec: ['override lecture'], ovRev: ['override revision']
 } as const;
 type DailyCol = keyof typeof DAILY_COLS;

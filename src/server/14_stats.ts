@@ -45,7 +45,7 @@ function computeGoal_(facts: Facts, todayISO: string, plan: PlanConfig) {
   const todayLecLeft = !today || todayClosed ? 0 : Math.max(0, today.lecTargetHrs - today.watchedHrs);
   const todayRevLeft = !today || todayClosed ? 0 : Math.max(0, today.revTargetHrs - today.revDoneHrs);
   const tot = { wd: rate('wdLec') + rate('wdRev'), sat: rate('satLec') + rate('satRev'), sun: rate('sunLec') + rate('sunRev') };
-  let lecDays = 0, revDays = 0, nWdLec = 0, nWeLec = 0, nWdRev = 0, nWeRev = 0, planCap = 0, planLecCap = 0;
+  let lecDays = 0, revDays = 0, nWdLec = 0, nWeLec = 0, nWdRev = 0, nWeRev = 0, planCap = 0;
   for (let off = 0; off < 400; off++) {
     const iso = addDaysISO_(todayISO, off);
     if (iso > dl.revISO) break;
@@ -55,11 +55,9 @@ function computeGoal_(facts: Facts, todayISO: string, plan: PlanConfig) {
     if (inLec) lecDays++;
     if (off === 0) {
       planCap += todayLecLeft + todayRevLeft;
-      if (inLec) planLecCap += todayLecLeft;
       continue;
     }
     planCap += isWe ? (dow === 6 ? tot.sat : tot.sun) : tot.wd;
-    if (inLec) planLecCap += isWe ? (dow === 6 ? rate('satLec') : rate('sunLec')) : rate('wdLec');
     if (isWe) { nWeRev++; if (inLec) nWeLec++; } else { nWdRev++; if (inLec) nWdLec++; }
   }
   // Past a finish line with work left: no per-day number (null); the cards say "Past deadline"
@@ -70,15 +68,10 @@ function computeGoal_(facts: Facts, todayISO: string, plan: PlanConfig) {
   const weLec = nWeLec > 0 ? Math.max(0, (lecLeft - todayLecLeft - nWdLec * rate('wdLec')) / nWeLec) : null;
   return {
     lecDeadlineISO: dl.lecISO, revDeadlineISO: dl.revISO,
-    lecLeftHrs: r1(lecLeft), revLeftHrs: r1(revLeft), revTotalHrs: r1(revTotal), revDoneHrs: r1(facts.revDoneHrs),
-    totalLeftHrs: r1(lecLeft + revLeft), lecDays, revDays,
+    lecLeftHrs: r1(lecLeft), revLeftHrs: r1(revLeft), revTotalHrs: r1(revTotal), totalLeftHrs: r1(lecLeft + revLeft), revDays,
     lecPerDay: lecPerDay === null ? null : r1(lecPerDay), revPerDay: revPerDay === null ? null : r1(revPerDay),
     needPerDay: r1((lecPerDay ?? lecLeft) + (revPerDay ?? revLeft)),
-    wdTargetHrs: r1(tot.wd), wdLecTargetHrs: rate('wdLec'), wdRevTargetHrs: rate('wdRev'),
-    weekendNeedHrs: weTotal === null ? null : r1(Math.max(weTotal, weLec ?? 0)), weekendNeedLecHrs: weLec === null ? null : r1(weLec),
-    planWeekendAvgHrs: r1((tot.sat + tot.sun) / 2),
-    planCapHrs: r1(planCap), planLecCapHrs: r1(planLecCap), spareHrs: r1(planCap - (lecLeft + revLeft)),
-    todayLeftHrs: r1(todayLecLeft + todayRevLeft), todayOpen: !todayClosed
+    wdTargetHrs: r1(tot.wd), weekendNeedHrs: weTotal === null ? null : r1(Math.max(weTotal, weLec ?? 0)), planCapHrs: r1(planCap)
   };
 }
 type Goal = ReturnType<typeof computeGoal_>;
@@ -87,8 +80,7 @@ const DOW_KEYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
 interface DowAcc { n: number; lA: number; lT: number; rA: number; rT: number }
 interface EvalDay { iso: string; h: number; sH: number; tL: number; fT: number; pct: number; rawPct: number; isHit: boolean; isUnderHalf: boolean; isUnderHalfPlan: boolean; rH: number; dataTrust: DataTrust }
 interface Last7Day {
-  label: string; hrs: number; target: number; revHrs: number; revTarget: number; fairTarget?: number; fairMode?: FairMode;
-  isToday: boolean; dataTrust: DataTrust; isRest?: true;
+  label: string; hrs: number; target: number; revHrs: number; revTarget: number; fairTarget?: number; isToday: boolean; isRest?: true;
 }
 
 /** Hours lost vs the Fair Target on a missed day: weekends, the library block (first 3h), office/home (the rest). */
@@ -148,7 +140,7 @@ function computeStats_(facts: Facts, match: MatchResult, todayISO: string, plan:
       const lH = pos(d.creditedWatchedHrs), rvH = pos(d.revDoneHrs);
       if (lH + rvH <= 0.01) return;
       allVals.push(lH + rvH);
-      last7.push({ label, hrs: r1(lH), target: 0, revHrs: r1(rvH), revTarget: 0, isToday, dataTrust: d.dataTrust, isRest: true });
+      last7.push({ label, hrs: r1(lH), target: 0, revHrs: r1(rvH), revTarget: 0, isToday, isRest: true });
     };
     if (d.isDayOff) { restStudy(); continue; }
     const dow = dowMap.get(d.dayShort.slice(0, 3));
@@ -188,8 +180,8 @@ function computeStats_(facts: Facts, match: MatchResult, todayISO: string, plan:
       lossWknd += loss.wknd; lossLib += loss.lib; lossOffHome += loss.offHome;
     }
     if (underHalf(rawPct)) underHalfPcts.push(rawPct);
-    // hrs/target stay lectures-only on purpose (recent7LecAvg, Pace Gap); revHrs/revTarget feed the stacked chart
-    last7.push({ label, hrs: r1(h), target: r1(numOrDefault(tL, defWdLec)), revHrs: r1(rH), revTarget: r1(tR), fairTarget: r2(fT), fairMode: d.fairMode ?? null, isToday, dataTrust: d.dataTrust });
+    // hrs/target stay lectures-only on purpose; revHrs/revTarget feed the stacked chart
+    last7.push({ label, hrs: r1(h), target: r1(numOrDefault(tL, defWdLec)), revHrs: r1(rH), revTarget: r1(tR), fairTarget: r2(fT), isToday });
   }
 
   const ovStats = calcStats_(allVals);
@@ -217,7 +209,6 @@ function computeStats_(facts: Facts, match: MatchResult, todayISO: string, plan:
   const last7Days = last7.slice(-7);
   // v12.8.6: pace = lectures + revision
   const recent7Avg = last7Days.length > 0 ? r1(last7Days.reduce((s, x) => s + x.hrs + x.revHrs, 0) / last7Days.length) : ovStats.avg;
-  const recent7LecAvg = last7Days.length > 0 ? r1(last7Days.reduce((s, x) => s + x.hrs, 0) / last7Days.length) : ovStats.avg;
   const oldest = oldestUnrevised(facts, todayISO);
   const lastRevIdx = evalList.map((e) => e.rH > 0.05).lastIndexOf(true);
   const lecOvStats = calcStats_(lecVals);
@@ -244,7 +235,7 @@ function computeStats_(facts: Facts, match: MatchResult, todayISO: string, plan:
     }),
     sharpe: ovStats.sd > 0.05 ? r2((ovStats.avg - 3.0) / ovStats.sd) : ovStats.avg > 3 ? 2.0 : 0,
     eff: { weekday: pctOf(wdAct, wdTgt), sat: pctOf(satAct, satTgt), sun: pctOf(sunAct, sunTgt) },
-    recent7Avg, recent7LecAvg, reqPacePerDay: goal.needPerDay, paceGap: r1(recent7Avg - goal.needPerDay),
+    recent7Avg, reqPacePerDay: goal.needPerDay, paceGap: r1(recent7Avg - goal.needPerDay),
     goal, tot: { weekday: calcStats_(totWd), sat: calcStats_(totSat), sun: calcStats_(totSun), overall: calcStats_(totAll) },
     p25Floor: numOrDefault(ovStats.q1, 0), zeroDayRate: allVals.length > 0 ? Math.round((allVals.filter((v) => v < 0.1).length / allVals.length) * 100) : 0,
     weekendSharePct: pctOf(wkndLoggedHrs, totalLoggedHrs),

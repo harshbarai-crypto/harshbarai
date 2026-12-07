@@ -10,9 +10,8 @@ function sleepPlan_(life: LifeData | null) {
   const windDownMin = 15;
   const paceCapMin = clamp(wakeMin + 1440 - sleepMin - windDownMin, 1200, 1439);
   return {
-    wakeMin, wakeLabel: formatRelMinClock_(wakeMin), sleepMin, windDownMin, paceCapMin,
-    boomBustMin: paceCapMin - 15, chainBreakerMin: paceCapMin - 30, recoveryMin: paceCapMin - 45,
-    fromSettings: typeof st?.wakeTargetMin === 'number'
+    wakeMin, wakeLabel: formatRelMinClock_(wakeMin), sleepMin, paceCapMin,
+    boomBustMin: paceCapMin - 15, chainBreakerMin: paceCapMin - 30, recoveryMin: paceCapMin - 45
   };
 }
 type SleepPlan = ReturnType<typeof sleepPlan_>;
@@ -44,13 +43,7 @@ function computeRevisionLock_(facts: Facts) {
     if (revHrs > 0.02 && l.endHrs <= revHrs + 0.02) revisedMaxDay = Math.max(revisedMaxDay, day);
   }
   const dayGap = unrev.length > 0 ? Math.max(0, watchedMaxDay - revisedMaxDay) : 0;
-  const next = unrev[0];
-  return {
-    active: dayGap >= 6, unit: 'teaching_days', unrevisedCount: dayGap, unrevisedPartsCount: unrev.length,
-    watchedMaxDay, revisedMaxDay, threshold: 6,
-    nextCode: next?.code ?? '', nextLabel: next ? shortLecCode_(next.code) : '', nextTopic: firstStr(next?.topic, next?.concepts).trim(),
-    revDebtMins: facts.revDebtMins
-  };
+  return { active: dayGap >= 6, unit: 'teaching_days', unrevisedCount: dayGap, revDebtMins: facts.revDebtMins };
 }
 
 /** HRV < 20 ms and RHR > 82 bpm on two consecutive dates (today's complete reading decides; else the pair ending yesterday). */
@@ -66,7 +59,7 @@ function recoveryOf(byDate: Partial<Record<string, FeedRow>>, todayISO: string, 
   const pair = d0 ? [d1 ?? null, d0] : [d2 ?? null, d1 ?? null];
   const days = pair.every(isCrash) ? pair.map((p) => ({ date: p.date, hrv: r1(p.hrv), rhr: Math.round(p.rhr) })) : [];
   const active = days.length > 0;
-  return { active, consecutiveDays: active ? 2 : 0, days, cutoffMin, mvdRevMins: 60 };
+  return { active, days, cutoffMin };
 }
 
 /** Night-2 Chain-Breaker: today's sleep onset was past midnight, unless today was a genuine late office exit. */
@@ -79,20 +72,11 @@ function chainBreakerOf(byDate: Partial<Record<string, FeedRow>>, life: LifeData
     const dep = lifeClockMin_(ld.officeDepartureTime);
     return ld.isLateOfficeExit === true || (dep !== null && dep > lateLine);
   };
-  let shortNightStreak = 0;
-  for (let iso = todayLd && todayLd.sleepMin !== null ? todayISO : yestISO; ; iso = addDaysISO_(iso, -1)) {
-    const s = byDate[iso]?.sleepMin;
-    if (s === undefined || s === null || s >= 300) break;
-    shortNightStreak++;
-  }
   const bed = todayLd?.bedtimeRelMin ?? null;
-  const todayGenuineLateOffice = isLateExit(todayLd);
   return {
-    active: bed !== null && bed >= 0 && !todayGenuineLateOffice,
-    lastBedtimeRelMin: bed,
+    active: bed !== null && bed >= 0 && !isLateExit(todayLd),
     lastBedtimeLabel: bed !== null ? firstStr(todayLd?.bedtimeLabel, formatRelMinClock_(bed)) : '',
-    lastBedtimeDate: bed !== null ? todayISO : '',
-    wasGenuineLateOffice: isLateExit(byDate[yestISO]), todayGenuineLateOffice, shortNightStreak, cutoffMin
+    wasGenuineLateOffice: isLateExit(byDate[yestISO]), cutoffMin
   };
 }
 
@@ -106,11 +90,11 @@ function boomBustGuard(facts: Facts, byDate: Partial<Record<string, FeedRow>>, t
   const y = facts.dailyRows.find((d) => d.iso === yestISO);
   const yest = !today && y ? boomBustOf(dayCreditLecHrs_(y) + y.revDoneHrs, y.lecTargetHrs + y.revTargetHrs, byDate[yestISO]?.sleepMin ?? null, y.isDayOff) : null;
   const hit = today ?? yest;
-  return { active: hit !== null, triggerDate: today ? todayISO : yest ? yestISO : '', ratio: hit?.ratio ?? 0, sleepMin: hit?.sleepMin ?? null, cutoffMin };
+  return { active: hit !== null, ratio: hit?.ratio ?? 0, sleepMin: hit?.sleepMin ?? null, cutoffMin };
 }
 
 /** Travel-safe Day Mode metadata from today's pings. */
-function dayModeOf(todayLd: FeedRow | undefined, life: LifeData, isWeekend: boolean, recoveryActive: boolean) {
+function dayModeOf(todayLd: FeedRow | undefined, life: LifeData, isWeekend: boolean) {
   const sig = life.today;
   const libArr = firstStr(todayLd?.libraryArrivalTime, sig?.todayLibraryArrivalTime);
   const homeDep = firstStr(todayLd?.homeDepartureTime, sig?.todayHomeDepartureTime);
@@ -118,12 +102,7 @@ function dayModeOf(todayLd: FeedRow | undefined, life: LifeData, isWeekend: bool
   const offDep = firstStr(todayLd?.officeDepartureTime, sig?.todayOfficeDepartureTime);
   const steps = todayLd?.steps ?? sig?.todaySteps ?? null;
   const confirmed = [libArr, offArr, offDep, homeDep].some((x) => x !== '') || (steps !== null && steps >= 2500);
-  return {
-    defaultMode: recoveryActive ? 'recovery' : 'commute', isWeekend,
-    travelState: isWeekend ? 'weekend' : confirmed ? 'commute_confirmed' : 'uncertain',
-    confirmedOfficeOrTravel: confirmed, hasLibraryArrivalToday: libArr !== '', todayLibraryArrivalTime: libArr,
-    todayOfficeArrivalTime: offArr, hasAnyRecentLocation: sig?.hasAnyRecentLocation ?? false
-  };
+  return { isWeekend, travelState: isWeekend ? 'weekend' : confirmed ? 'commute_confirmed' : 'uncertain', confirmedOfficeOrTravel: confirmed };
 }
 
 type GuardPriority = 'recovery' | 'chain_breaker' | 'boom_bust' | 'monday_guard' | 'pace_cap';
@@ -137,9 +116,7 @@ function computeGuardrails_(facts: Facts, life: LifeData, todayISO: string) {
   const recovery = recoveryOf(byDate, todayISO, sp.recoveryMin);
   const chainBreaker = chainBreakerOf(byDate, life, todayISO, sp.chainBreakerMin);
   const boomBust = boomBustGuard(facts, byDate, todayISO, sp.boomBustMin);
-  const mondayGuard = {
-    active: isWeekend, isWeekend, dayShort, bedCapLabel: formatRelMinClock_(Math.min(1410, sp.paceCapMin)), sunWakeCapLabel: '6:30 AM'
-  };
+  const mondayGuard = { active: isWeekend, isWeekend, dayShort, bedCapLabel: formatRelMinClock_(Math.min(1410, sp.paceCapMin)) };
   const ladder = [recovery, chainBreaker, boomBust].filter((g) => g.active);
   const hardCapMin = Math.min(sp.paceCapMin, ...ladder.map((g) => g.cutoffMin));
   const cap = formatRelMinClock_(hardCapMin);
@@ -171,8 +148,8 @@ function computeGuardrails_(facts: Facts, life: LifeData, todayISO: string) {
   return {
     version: '11.1.4', priority: activeBanner?.id ?? 'pace_cap', hardCapMin, hardCapLabel: cap, sleepPlan: sp,
     activeBanner, recovery, chainBreaker, boomBust, mondayGuard, revisionLock: computeRevisionLock_(facts),
-    dayMode: dayModeOf(byDate[todayISO], life, isWeekend, recovery.active),
-    bedtimeDrift: { ...life.bedtime7d, weekNum: 0 }
+    dayMode: dayModeOf(byDate[todayISO], life, isWeekend),
+    bedtimeDrift: life.bedtime7d
   };
 }
 type Guardrails = ReturnType<typeof computeGuardrails_>;

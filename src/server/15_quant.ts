@@ -60,18 +60,25 @@ interface SimSetup {
   lecISO: string; revISO: string;
 }
 const N_SIM = 500, MAX_DAYS = 240, SIM_SEED = 20270105;
+type FixedDay = ((iso: string, dow: number) => DayHours | null) | null;
+
+/** The next 240 days, worked out once per forecast: all 500 runs walk the same calendar. */
+interface SimDay { iso: string; dow: number; wknd: boolean; off: boolean; test: boolean }
+function simDays(s: SimSetup): SimDay[] {
+  return Array.from({ length: MAX_DAYS }, (_, dayOff) => {
+    const iso = addDaysISO_(s.todayISO, dayOff), dow = isoDow_(iso);
+    return { iso, dow, wknd: dow === 0 || dow === 6, off: s.offSet.has(iso), test: s.testSet.has(iso) };
+  });
+}
 
 /** One simulated future: days until lectures are done and until everything is done (Infinity = not in 240 days). */
-function simulateOnce(s: SimSetup, rng: () => number, fixedDay: ((iso: string, dow: number) => DayHours | null) | null): { lec: number; all: number } {
+function simulateOnce(s: SimSetup, days: readonly SimDay[], rng: () => number, fixedDay: FixedDay): { lec: number; all: number } {
   let lr = s.lecLeft, rr = s.revLeft, lecDone: number | null = lr <= 0.01 ? -1 : null;
-  for (let dayOff = s.startDayOff; dayOff < MAX_DAYS; dayOff++) {
-    const iso = addDaysISO_(s.todayISO, dayOff);
-    if (s.offSet.has(iso)) continue;
-    const dow = isoDow_(iso);
-    const wknd = dow === 0 || dow === 6;
-    const pool = wknd ? s.wkndPool : s.wdPool; // an empty pool draws index 0 -> the fallback day
-    const p = fixedDay?.(iso, dow) ?? pool[Math.floor(rng() * pool.length)] ?? (wknd ? s.fbWknd : s.fbWd);
-    let l = s.testSet.has(iso) ? Math.max(0, p.l - 3) : p.l, r = p.r;
+  for (const [dayOff, d] of days.entries()) {
+    if (dayOff < s.startDayOff || d.off) continue;
+    const pool = d.wknd ? s.wkndPool : s.wdPool; // an empty pool draws index 0 -> the fallback day
+    const p = fixedDay?.(d.iso, d.dow) ?? pool[Math.floor(rng() * pool.length)] ?? (d.wknd ? s.fbWknd : s.fbWd);
+    let l = d.test ? Math.max(0, p.l - 3) : p.l, r = p.r;
     if (dayOff === 0) { l = Math.min(l, s.todayLecRes); r = Math.min(r, s.todayRevRes); }
     if (lr > 0.01) {
       // Lectures take the day's lecture hours until the main syllabus is done; after that every hour is revision
@@ -87,22 +94,22 @@ function simulateOnce(s: SimSetup, rng: () => number, fixedDay: ((iso: string, d
   return { lec: lecDone === null ? Infinity : Math.max(0, lecDone), all: Infinity };
 }
 
-function runSims_(s: SimSetup, fixedDay: ((iso: string, dow: number) => DayHours | null) | null) {
+function runSims_(s: SimSetup, fixedDay: FixedDay) {
+  const days = simDays(s);
+  const lecLast = diffDaysISO_(s.todayISO, s.lecISO), revLast = diffDaysISO_(s.todayISO, s.revISO); // last day offsets in time
   const lecOffs: number[] = [], allOffs: number[] = [];
-  let hitLec = 0, hitAll = 0, hitGoal = 0;
+  let hitLec = 0, hitGoal = 0;
   for (let i = 0; i < N_SIM; i++) {
     // v12.8.8: one random stream per run, so one run can't reshuffle the next
-    const out = simulateOnce(s, mulberry32_((SIM_SEED + Math.imul(i + 1, 2654435761)) >>> 0), fixedDay);
+    const out = simulateOnce(s, days, mulberry32_((SIM_SEED + Math.imul(i + 1, 2654435761)) >>> 0), fixedDay);
     lecOffs.push(out.lec); allOffs.push(out.all);
-    const okLec = isFinite(out.lec) && addDaysISO_(s.todayISO, out.lec) <= s.lecISO;
-    const okAll = isFinite(out.all) && addDaysISO_(s.todayISO, out.all) <= s.revISO;
+    const okLec = out.lec <= lecLast, okAll = out.all <= revLast; // Infinity (never) is never in time
     if (okLec) hitLec++;
-    if (okAll) hitAll++;
     if (okLec && okAll) hitGoal++;
   }
   lecOffs.sort((a, b) => a - b);
   allOffs.sort((a, b) => a - b);
-  return { lecOffs, allOffs, hitLec, hitAll, hitGoal };
+  return { lecOffs, allOffs, hitLec, hitGoal };
 }
 
 /** The next 2 full weekends (from the first Saturday), skipping days off. */
@@ -171,7 +178,7 @@ function xmrOf(rows: readonly DayRow[]) {
   let ddSq = 0;
   for (const d of rows) { const sf = Math.max(0, dayFairTgtHrs_(d) - dayTotCreditHrs_(d)); ddSq += sf * sf; }
   return {
-    mean: r1(meanH), ucl: r1(meanH + 2.66 * avgMR), lcl,
+    mean: r1(meanH), lcl,
     belowLclCount: hrs.filter((h) => h < lcl).length,
     underHalfCount: rows.filter((d) => dayFairTgtHrs_(d) > 0 && dayTotCreditHrs_(d) < dayFairTgtHrs_(d) * 0.5).length,
     downsideDev: rows.length > 0 ? r2(Math.sqrt(ddSq / rows.length)) : 0
@@ -212,7 +219,7 @@ function computeQuantStats_(facts: Facts, stats: StudyStats, todayISO: string, p
   const base = runSims_(s, null);
   const isoAt = (off: number | undefined): string | null => (off !== undefined && isFinite(off) ? addDaysISO_(todayISO, off) : null);
   const p50ISO = isoAt(base.allOffs[Math.floor(N_SIM * 0.5)]), p80ISO = isoAt(base.allOffs[Math.floor(N_SIM * 0.8)]);
-  const lecP50ISO = isoAt(base.lecOffs[Math.floor(N_SIM * 0.5)]), lecP80ISO = isoAt(base.lecOffs[Math.floor(N_SIM * 0.8)]);
+  const lecP50ISO = isoAt(base.lecOffs[Math.floor(N_SIM * 0.5)]);
   const lecLateDays = lecP50ISO !== null ? diffDaysISO_(lecISO, lecP50ISO) : 999;
   const allLateDays = p50ISO !== null ? diffDaysISO_(revISO, p50ISO) : 999;
   const p50DaysVsDeadline = Math.max(lecLateDays, allLateDays);
@@ -228,13 +235,6 @@ function computeQuantStats_(facts: Facts, stats: StudyStats, todayISO: string, p
     return dow === 6 ? { l: num(plan.satLec), r: num(plan.satRev) } : { l: num(plan.sunLec), r: num(plan.sunRev) };
   };
   const whatIf = runSims_(s, (iso, dow) => (wknds.includes(iso) ? planDay(iso, dow) : null));
-
-  const hl = stats.hoursLost;
-  const paretoLost = [
-    { key: 'wknd', label: 'Weekends', hrs: hl.wknd },
-    { key: 'lib', label: 'Library (<3h weekdays)', hrs: hl.lib },
-    { key: 'offHome', label: 'Office / Home (3h–target)', hrs: hl.offHome }
-  ].sort((a, b) => b.hrs - a.hrs).map((it) => ({ ...it, sharePct: hl.total > 0 ? Math.round((it.hrs / Math.max(0.1, hl.total)) * 100) : 0 }));
 
   let halfDayFloorSavedHrs = 0;
   for (const d of evalRows) {
@@ -258,18 +258,14 @@ function computeQuantStats_(facts: Facts, stats: StudyStats, todayISO: string, p
     tcpiPct: goal.planCapHrs > 0 ? Math.round((left / goal.planCapHrs) * 100) : left > 0.01 ? 999 : 0,
     deadlineISO: lecISO, revDeadlineISO: revISO, forecastLabel: forecastLabel(p50ISO, p50DaysVsDeadline, lecISO, revISO),
     monteCarlo: {
-      runs: N_SIM, p50ISO, p80ISO, p50Label: label(p50ISO), p80Label: label(p80ISO),
-      unfinishedPct: pctOfSims(base.allOffs.filter((x) => !isFinite(x)).length),
-      lecP50ISO, lecP80ISO, lecP50Label: label(lecP50ISO), lecP80Label: label(lecP80ISO),
-      probByDeadlinePct: pctOfSims(base.hitGoal), probLecPct: pctOfSims(base.hitLec), probAllPct: pctOfSims(base.hitAll),
-      lecLateDays, allLateDays,
+      runs: N_SIM, p50ISO, p80ISO, p50Label: label(p50ISO), p80Label: label(p80ISO), lecP50Label: label(lecP50ISO),
+      probByDeadlinePct: pctOfSims(base.hitGoal), probLecPct: pctOfSims(base.hitLec),
       next2WkndsAtTargetProbPct: pctOfSims(whatIf.hitGoal),
       next2WkndsSatLabel: wknds[0] !== undefined ? formatIsoToShort_(wknds[0]) : '', next2WkndsSunLabel: wknds[1] !== undefined ? formatIsoToShort_(wknds[1]) : '',
-      p50DaysVsDeadline, poolN: { wd: s.wdPool.length, wknd: s.wkndPool.length }, lowConfidence: Math.min(s.wdPool.length, s.wkndPool.length) < 8
+      poolN: { wd: s.wdPool.length, wknd: s.wkndPool.length }
     },
     markov: markovOf(evalRows, stats.hitRatePct),
     xmr: xmrOf(evalRows),
-    paretoLost,
     counterfactuals: {
       fixedWkndISO, fixedWkndLabel: formatIsoToShort_(fixedWkndISO),
       fixedWkndDaysEarlier: p50ISO !== null ? Math.max(0, diffDaysISO_(fixedWkndISO, p50ISO)) : 0, halfDayFloorSavedHrs: r1(halfDayFloorSavedHrs)

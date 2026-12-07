@@ -9,7 +9,6 @@ function lifeTravelMin_(h: LifeDay | undefined): number | null {
   return legs.length > 0 ? sum(legs) : null;
 }
 
-const spanMin = (a: number | null, b: number | null): number | null => (a !== null && b !== null && b > a ? b - a : null);
 const isWeekdayIso = (iso: string): boolean => isWeekdayDow(isoDow_(iso));
 
 function lifeContext(facts: Facts, life: LifeData, todayISO: string) {
@@ -42,12 +41,11 @@ function timeAuditOf(c: LifeCtx, iso: string) {
     sleepMin: t && isNum(t.sleepMin) && t.sleepMin > 0 ? Math.round(t.sleepMin) : null,
     pings: { homeDep: t?.homeDep ?? '', libArr: t?.libArr ?? '', libDep: t?.libDep ?? '', offArr: t?.offArr ?? '', offDep: t?.offDep ?? '', homeArr: t?.homeArr ?? '' },
     trainLeave: trainLeave !== null ? t?.trainLeave ?? '' : '',
-    studyMin, targetMin, leftMin: Math.max(0, targetMin - studyMin), isPlannedOff: row?.isDayOff ?? false,
-    travelMin: lifeTravelMin_(t), officeMin: spanMin(lifeClockMin_(t?.offArr), offDep), libMin: spanMin(la, lifeClockMin_(t?.libDep)),
-    libPlanMin: spanMin(planStart, planEnd), libDeltaMin: la !== null && planStart !== null ? la - planStart : null,
-    lateExitMin: c.lateExitMin, lateByMin: offDep !== null && offDep > c.lateExitMin ? offDep - c.lateExitMin : 0,
+    studyMin, isPlannedOff: row?.isDayOff ?? false, travelMin: lifeTravelMin_(t),
+    libDeltaMin: la !== null && planStart !== null ? la - planStart : null,
+    lateByMin: offDep !== null && offDep > c.lateExitMin ? offDep - c.lateExitMin : 0,
     settleMin: OFFICE_DLS_.SETTLE_MIN, planMin: row ? Math.round((row.lecTargetHrs + row.revTargetHrs) * 60) : targetMin,
-    fairMode: row?.fairMode ?? null, libPlanStartMin: planStart, libPlanEndMin: planEnd, isWeekday: isWeekdayIso(iso)
+    libPlanStartMin: planStart, libPlanEndMin: planEnd, isWeekday: isWeekdayIso(iso)
   };
 }
 
@@ -90,7 +88,7 @@ function lifeStudyDays(c: LifeCtx): LifeStudyDay[] {
 type LeverSide = 'a' | 'b' | null;
 interface LeverSpec {
   key: string; label: string; aLabel: string; bLabel: string; a: LifeStudyDay[]; b: LifeStudyDay[];
-  extra: { todaySide: LeverSide; ready?: boolean; method?: 'pings' | 'steps'; officePingDays?: number; splitMin?: number | null };
+  extra: { todaySide: LeverSide; ready?: boolean; method?: 'pings' | 'steps' };
 }
 const LEVER_MIN_N = 5;
 
@@ -119,7 +117,7 @@ function homeLever(c: LifeCtx, wk: LifeStudyDay[]) {
   const todayOffice = (t?.offArr ?? '') !== '' || (!usePings && t !== undefined && isNum(t.steps) && t.steps >= 4000);
   return lever({
     key: 'home', label: 'Home vs Office weekdays', aLabel: 'Home', bLabel: 'Office', a: known.filter((x) => !isOffice(x)), b: known.filter(isOffice),
-    extra: { method: usePings ? 'pings' : 'steps', officePingDays: pingOfficeDays, todaySide: isWeekdayIso(c.todayISO) && todayOffice ? 'b' : null }
+    extra: { method: usePings ? 'pings' : 'steps', todaySide: isWeekdayIso(c.todayISO) && todayOffice ? 'b' : null }
   });
 }
 
@@ -147,7 +145,7 @@ function leversOf(c: LifeCtx, days: LifeStudyDay[], todayWake: number | null) {
     }),
     lever({
       key: 'phone', label: 'Screen-Time Tax', aLabel: 'Lighter phone days', bLabel: 'Heavier phone days', a: phLo, b: phHi,
-      extra: { ready: enough(phLo, phHi), splitMin: phMed !== null ? Math.round(phMed) : null, todaySide: null }
+      extra: { ready: enough(phLo, phHi), todaySide: null }
     })
   ];
 }
@@ -162,7 +160,7 @@ function lifeLast7(c: LifeCtx) {
       iso, dow: isoDow_(iso), isToday: iso === c.todayISO, wakeMin: h?.wakeMin ?? null,
       sleepMin: h && isNum(h.sleepMin) ? Math.round(h.sleepMin) : null,
       // v12.8.20: the night before (sleep onset on this date's row); bedRelMin < 0 = before midnight
-      bedRelMin: bed !== null ? Math.round(bed) : null, bedtimeLabel: bed !== null ? formatRelMinClock_(bed) : '',
+      bedRelMin: bed !== null ? Math.round(bed) : null,
       phoneMin: phone !== null ? Math.round(phone) : null, travelMin: lifeTravelMin_(h),
       afmHrs: d ? r1(dayTotCreditHrs_(d)) : null, tgtHrs: d ? r1(d.lecTargetHrs + d.revTargetHrs) : null,
       fairTgtHrs: d ? r1(dayFairTgtHrs_(d)) : null, dls: Boolean(d?.fairMode), isOff: d?.isDayOff ?? false
@@ -174,10 +172,7 @@ function lifeLast7(c: LifeCtx) {
 function lifeBody(c: LifeCtx) {
   const { hist, todayISO } = c;
   const base = c.life.baseline ?? null;
-  const baseRhr = base?.rhr ?? null, baseHrv = base?.hrv ?? null;
   const past = hist.filter((h) => h.date <= todayISO);
-  const recentH = past.filter((h) => h.date > addDaysISO_(todayISO, -7));
-  const rhr7 = meanOf(recentH.map((h) => h.restingHrBpm)), hrv7 = meanOf(recentH.map((h) => h.hrvSdnnMs));
   const lastHrv = [...past].reverse().find((h) => h.hrvSdnnMs !== null), lastRhr = [...past].reverse().find((h) => h.restingHrBpm !== null);
   const mids = past.filter((h) => h.date > addDaysISO_(todayISO, -28))
     .flatMap((h) => { const mid = sleepMid(h.bedtimeRelMin, h.wakeMin); return mid !== null ? [{ iso: h.date, mid }] : []; });
@@ -185,10 +180,7 @@ function lifeBody(c: LifeCtx) {
   return {
     hrv: lastHrv ? { date: lastHrv.date, value: r1(lastHrv.hrvSdnnMs ?? 0) } : null,
     rhr: lastRhr ? { date: lastRhr.date, value: Math.round(lastRhr.restingHrBpm ?? 0) } : null,
-    hrv7: hrv7 !== null ? r1(hrv7) : null, rhr7: rhr7 !== null ? r1(rhr7) : null, n7: recentH.length,
-    baseRhr, baseHrv, baseFrom: base?.fromISO ?? '', baseTo: base?.toISO ?? '',
-    rhrDelta: baseRhr !== null && rhr7 !== null ? Math.round(rhr7 - baseRhr) : null,
-    hrvPct: baseHrv !== null && baseHrv !== 0 && hrv7 !== null ? Math.round(((hrv7 - baseHrv) / baseHrv) * 100) : null,
+    baseRhr: base?.rhr ?? null, baseHrv: base?.hrv ?? null, baseFrom: base?.fromISO ?? '', baseTo: base?.toISO ?? '',
     jetlagHrs: jet.hrs, jetlagFreeN: jet.freeN, jetlagWorkN: jet.workN, jetlagBaseHrs: base?.jetlag.hrs ?? null,
     showJetlag: [5, 6].includes(isoDow_(todayISO)) && jet.hrs !== null && jet.hrs > 1.5
   };

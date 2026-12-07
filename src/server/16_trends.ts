@@ -106,7 +106,7 @@ function crashRiskOf(facts: Facts, life: LifeData, todayISO: string, wake: Retur
     crashFactors: {
       basis: pool.length >= minN ? (wakeKnown ? 'wake' : 'dayType') : 'few',
       isWeekend: todayWknd, wakeKnown, wakeLate, crashes, n: pool.length, minN,
-      lateAfterMin, lateAfterLabel: formatRelMinClock_(lateAfterMin),
+      lateAfterLabel: formatRelMinClock_(lateAfterMin),
       lateC: late.filter((x) => x.crash).length, lateN: late.length, onC: onTime.filter((x) => x.crash).length, onN: onTime.length
     }
   };
@@ -179,8 +179,7 @@ function computeV1146Analytics_(facts: Facts, quant: QuantStats, life: LifeData,
     wkdayMedPct: Math.round(median0(pcts(subs.wd))), wkdayHits: hits(subs.wd), wkdayN: subs.wd.length,
     sunMedPct: Math.round(median0(pcts(subs.sun))), sunHits: hits(subs.sun), sunN: subs.sun.length,
     ...crashRiskOf(facts, life, todayISO, wake),
-    revTrackedDayCount: revTracked.length, firstRevISO,
-    isTodaySunday: facts.todayObj?.dayShort === 'Sun',
+    revTrackedDayCount: revTracked.length, // the coach reads it
     ...wake,
     wakeLate: wake.wakeMin !== null && wake.wakeMin > wakeLateAfterMin,
     wakeLateAfterLabel: formatRelMinClock_(wakeLateAfterMin),

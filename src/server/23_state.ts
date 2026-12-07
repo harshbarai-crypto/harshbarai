@@ -17,7 +17,7 @@ function readHealthMeta_() {
     }
   }
   return {
-    version: CONFIG.VERSION, apiKeyEnabled: isApiKeyEnabled_(), lastOnEditError,
+    version: CONFIG.VERSION, lastOnEditError,
     autoCloseInstalled: handlers.some((f) => f === 'autoCloseDay' || f === 'autoCloseDay_'),
     weeklyBackupInstalled: handlers.some((f) => f === 'weeklyBackupCsv' || f === 'weeklyBackupCsv_'),
     lastBackupISO: prop('LAST_BACKUP_ISO'), lastAutoCloseTs: prop('LAST_AUTOCLOSE_TS')
@@ -93,35 +93,30 @@ function computeAppState_(raw: SheetData, todayISO: string) {
   const t = facts.todayObj;
   const lm = match.liveMatch;
   return {
-    version: CONFIG.VERSION, subjectId: CONFIG.SUBJECT_ID, todayISO,
+    version: CONFIG.VERSION, todayISO,
     deadlineISO: firstStr(plan.deadlineISO, CONFIG.DEADLINE_ISO), revDeadlineISO: firstStr(plan.revDeadlineISO, CONFIG.REV_DEADLINE_ISO), planConfig: plan,
-    config: {
-      version: CONFIG.VERSION, subjectId: CONFIG.SUBJECT_ID, activePhase: CONFIG.ACTIVE_PHASE, rolloverHourIST: CONFIG.ROLLOVER_HOUR_IST,
-      revRatio: CONFIG.REV_RATIO, surgeCapHrs: CONFIG.SURGE_CAP_HRS, weights: CONFIG.WEIGHTS, phaseWeights: PHASE_WEIGHTS, plan,
-      defaultMainSyllabusHrs: CONFIG.DEFAULT_MAIN_SYLLABUS_HRS
-    },
-    outOfPlanRange: facts.outOfPlanRange, warnings: facts.warnings, health: { ...raw.healthMeta, warningCount: facts.warnings.length },
+    config: { version: CONFIG.VERSION, revRatio: CONFIG.REV_RATIO, plan, defaultMainSyllabusHrs: CONFIG.DEFAULT_MAIN_SYLLABUS_HRS },
+    outOfPlanRange: facts.outOfPlanRange, warnings: facts.warnings, health: raw.healthMeta,
     todayLabel: t ? t.label : formatIsoToShort_(todayISO), todayDayShort: t?.dayShort ?? '',
     todaySheetRow: facts.todayRowIdx, todayTargetMins: facts.todayTargetMins, todayWatchedMins: facts.todayWatchedMins,
     todayRevDoneMins: facts.todayRevDoneMins, todayRevTargetMins: facts.todayRevTargetMins,
     todayDone: t?.done ?? false, todayIsRain: t?.isRainExplicit ?? false, todayIsPlannedOff: t?.isPlannedOff ?? false,
     todayWeekendMode: t?.weekendMode ?? null, todayStopLec: t?.stopLec ?? '', todayStopTimeHrs: t && t.stopLec !== '' ? t.stopTimeHrs : 0,
     todayRevTill: t?.revTill ?? '', latestStopLec: facts.latestStopLec, latestStopTimeHrs: facts.latestStopTimeHrs,
-    prevRevLectureHrs: r2(facts.prevRevLectureHrs), todayNotes: t?.notes ?? '', todayWhatToWatch: t?.whatToWatch ?? '',
-    todayPlanPos: t ? t.planPos : facts.latestCumHrs, todayStartPos: t ? t.startPos : facts.basePrevCumHrs,
+    prevRevLectureHrs: r2(facts.prevRevLectureHrs), todayNotes: t?.notes ?? '',
+    todayStartPos: t ? t.startPos : facts.basePrevCumHrs,
     offDates: facts.offDates, testDates: facts.testDates, basePrevCumHrs: facts.basePrevCumHrs,
     overall: {
-      totalVideoHrs: r2(facts.totalVideoHrs), mainSyllabusHrs: r2(facts.mainSyllabusHrs), plannedRevHrs: r1(numOrDefault(facts.plannedRevHrs, 72)),
-      watchedHrs: r2(facts.latestCumHrs), aheadHrs: r2(facts.latestAheadHrs), revisedTillCode: facts.latestRevTill,
-      revisedLectureHrs: r2(facts.revisedLectureHrs), revDoneHrs: r2(facts.revDoneHrs), revDebtMins: facts.revDebtMins,
-      daysElapsed: Math.max(1, facts.daysElapsed), daysOffRemaining: facts.daysOffRemaining, wins: match.wins, played: match.liveChapterIdx
+      mainSyllabusHrs: r2(facts.mainSyllabusHrs), watchedHrs: r2(facts.latestCumHrs), aheadHrs: r2(facts.latestAheadHrs),
+      revisedTillCode: facts.latestRevTill, revisedLectureHrs: r2(facts.revisedLectureHrs), revDebtMins: facts.revDebtMins,
+      wins: match.wins, played: match.liveChapterIdx
     },
     liveMatch: {
       id: lm.id, chapter: lm.chapter, opp: lm.opp, code: lm.code, target: lm.target, hrs: lm.hrs,
       runs: Math.max(0, Math.round((facts.latestCumHrs - lm.startHrs) * 6)), wickets: match.matchWickets, oversDec: match.matchOversDec,
       totalOversDec: lm.hrs, innings: match.matchInnings, fow: match.fow, weekBalls: match.weekBalls
     },
-    studyStats: { ...stats, worm, perfTier: quant.forecastLabel, quant }, quantStats: quant,
+    studyStats: { ...stats, worm, perfTier: quant.forecastLabel }, quantStats: quant,
     coachCards: computeCoach_(facts, stats, quant, life, guardrails, v1146), v1146,
     experiment: raw.activeExperiment ? computeExperiment_(facts, raw.activeExperiment, todayISO) : null,
     lifeData, life: lifeTab, disciplineIndex: computeDisciplineIndex_(facts, todayISO), guardrails, uiModes: raw.uiModes,
@@ -133,20 +128,20 @@ type AppState = ReturnType<typeof computeAppState_>;
 // ----- Friend view = WHITELIST: a new field stays private until it is added to one of these lists -----
 // Never add: lifeData, todayNotes, guardrails, disciplineIndex, coachCards, or any sleep/wake/HR/HRV field.
 const PUBLIC_STATE_FIELDS_ = [
-  'version', 'subjectId', 'todayISO', 'deadlineISO', 'revDeadlineISO', 'planConfig', 'config', 'outOfPlanRange',
+  'version', 'todayISO', 'deadlineISO', 'revDeadlineISO', 'planConfig', 'config', 'outOfPlanRange',
   'todayLabel', 'todayDayShort', 'todaySheetRow', 'todayTargetMins', 'todayWatchedMins',
   'todayRevDoneMins', 'todayRevTargetMins', 'todayDone', 'todayIsRain', 'todayIsPlannedOff', 'todayWeekendMode',
   'todayStopLec', 'todayStopTimeHrs', 'todayRevTill', 'latestStopLec', 'latestStopTimeHrs',
-  'prevRevLectureHrs', 'todayWhatToWatch', 'todayPlanPos', 'todayStartPos', 'offDates', 'testDates',
+  'prevRevLectureHrs', 'todayStartPos', 'offDates', 'testDates',
   'basePrevCumHrs', 'overall', 'liveMatch', 'studyStats', 'quantStats', 'experiment', 'uiModes', 'fixtures', 'lectures'
 ];
 const PUBLIC_V1146_FIELDS_ = [
   'sortino', 'meanRatioPct', 'ewmaAcwr', 'acuteHrs', 'chronicHrs', 'mtbfDays', 'crashCount',
   'studyDayCount', 'revWipWaitDays', 'revDebtHrs', 'avgDailyRevHrs', 'revDroughtDays', 'zeroRevDays',
   'lecSpi', 'revSpi', 'wkdayMedPct', 'wkdayHits', 'wkdayN', 'sunMedPct', 'sunHits', 'sunN',
-  'isTodaySunday', 'backlogLedger', 'backlogTrend14', 'acwrSeries14', 'dowBars', 'forecast14d', 'fcEndSqBacklog', 'fcEndPrBacklog'
+  'backlogLedger', 'backlogTrend14', 'acwrSeries14', 'dowBars', 'forecast14d', 'fcEndSqBacklog', 'fcEndPrBacklog'
 ];
-const PUBLIC_HEALTH_FIELDS_ = ['version', 'autoCloseInstalled', 'weeklyBackupInstalled', 'apiKeyEnabled', 'lastBackupISO', 'lastAutoCloseTs'];
+const PUBLIC_HEALTH_FIELDS_ = ['version', 'autoCloseInstalled', 'weeklyBackupInstalled', 'lastBackupISO', 'lastAutoCloseTs'];
 const PUBLIC_WARNING_FIELDS_ = ['code', 'iso', 'message'];
 
 function pickFields_(src: unknown, fields: readonly string[]): Record<string, unknown> {
@@ -163,13 +158,11 @@ function sanitizePublicAppState_(state: AppState) {
     ...pickFields_(src.v1146, PUBLIC_V1146_FIELDS_), crashRiskPct: null, wakeMin: null, wakeLabel: '', wakeIsYesterday: null,
     lastWakeISO: '', wakeLate: null, wakeLateAfterLabel: '', sleepDebt7dHrs: null, sleepNightsLogged: null
   };
-  // v12.8.12: friends see only that a day was adjusted, never why (office vs a health guardrail)
-  for (const x of records(isObj(src.studyStats) ? src.studyStats.last7Days : null)) if (Boolean(x.fairMode)) x.fairMode = 'dls';
   for (const x of [...records(v1146.backlogLedger), ...records(v1146.backlogTrend14)]) delete x.fairTarget;
   const warnings = records(src.warnings).filter((w) => str(w.code) !== 'onedit_error').map((w) => pickFields_(w, PUBLIC_WARNING_FIELDS_));
   return {
     ...pickFields_(src, PUBLIC_STATE_FIELDS_), v1146, warnings,
-    health: { ...pickFields_(src.health, PUBLIC_HEALTH_FIELDS_), lastOnEditError: '', warningCount: warnings.length },
+    health: { ...pickFields_(src.health, PUBLIC_HEALTH_FIELDS_), lastOnEditError: '' },
     lifeData: null, life: null, guardrails: null, disciplineIndex: null, todayNotes: '', coachCards: [], readOnly: true
   };
 }
