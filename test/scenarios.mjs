@@ -161,5 +161,12 @@ export const SCENARIOS = [
       `getAppState(${AUTH}).todayDone`,
       `(__books.AFM_BOOK.sheets = __books.AFM_BOOK.sheets.filter((s) => s.name !== 'Lock backup'), lockPastPlanTargets_(__books.AFM_BOOK, '2026-12-09'))`
     ]
+  },
+  {
+    // Writing the "auto-close ran at" note fails (quota): yesterday must still be closed as Done.
+    name: 'W autoclose stamp fails', now: '2026-12-07T01:20', world: A, props: PROPS, triggers: [], steps: [
+      `(__failProps = ['LAST_AUTOCLOSE_TS'], autoCloseDay_())`,
+      `(__failProps = [], getAppState(${AUTH}).todayDone)`
+    ]
   }
 ];

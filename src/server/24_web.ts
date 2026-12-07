@@ -164,7 +164,11 @@ function autoCloseDay_(): void {
   } catch (err) {
     recordOnEditError_(err, '1 AM run');
   }
-  props().setProperty('LAST_AUTOCLOSE_TS', new Date().toISOString());
+  try {
+    props().setProperty('LAST_AUTOCLOSE_TS', new Date().toISOString());
+  } catch {
+    // only a health note: a failed write must not stop the prune and the Done check below
+  }
   try {
     tryScriptLock(
       () => { recordOnEditError_(new Error('autoCloseDay modes lock timeout — stale dayMode prune skipped.'), '1 AM modes prune'); },

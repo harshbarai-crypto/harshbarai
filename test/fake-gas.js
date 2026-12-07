@@ -109,11 +109,16 @@ var SpreadsheetApp = {
   getActiveSpreadsheet() { return __activeBook; },
   flush() {}
 };
+var __failProps = []; // keys whose setProperty throws (to test quota failures)
 var PropertiesService = {
   getScriptProperties() {
     return {
       getProperty(k) { return Object.prototype.hasOwnProperty.call(__props, k) ? __props[k] : null; },
-      setProperty(k, v) { __props[k] = String(v); return this; },
+      setProperty(k, v) {
+        if (__failProps.includes(k)) throw new Error('Service invoked too many times for one day: properties write.');
+        __props[k] = String(v);
+        return this;
+      },
       deleteProperty(k) { delete __props[k]; return this; }
     };
   }

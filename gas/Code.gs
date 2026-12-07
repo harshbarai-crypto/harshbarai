@@ -69,9 +69,6 @@ function num(v) {
 function isNum(v) {
     return typeof v === 'number' && isFinite(v);
 }
-function numOr(v, fallback) {
-    return isNum(v) ? v : fallback;
-}
 const r1 = (x) => Math.round(x * 10) / 10;
 const r2 = (x) => Math.round(x * 100) / 100;
 const r3 = (x) => Math.round(x * 1000) / 1000;
@@ -107,8 +104,9 @@ function shortLecCode_(code) {
     return str(code).replace(/^Amend_/i, 'A_');
 }
 function isoParts(iso) {
+    var _a, _b, _c;
     const p = iso.split('-').map(Number);
-    return [p[0] ?? NaN, p[1] ?? NaN, p[2] ?? NaN];
+    return [(_a = p[0]) !== null && _a !== void 0 ? _a : NaN, (_b = p[1]) !== null && _b !== void 0 ? _b : NaN, (_c = p[2]) !== null && _c !== void 0 ? _c : NaN];
 }
 function isoUtc(iso) {
     const [y, m, d] = isoParts(iso);
@@ -139,17 +137,19 @@ function formatTimestampIST_(d = new Date()) {
 }
 /** 'Mon 7 Dec' */
 function formatIsoToShort_(iso) {
+    var _a, _b;
     if (!ISO_RE.test(iso))
         return iso;
     const d = isoUtc(iso);
-    return `${DAY_NAMES[d.getUTCDay()] ?? ''} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()] ?? ''}`;
+    return `${(_a = DAY_NAMES[d.getUTCDay()]) !== null && _a !== void 0 ? _a : ''} ${d.getUTCDate()} ${(_b = MONTHS[d.getUTCMonth()]) !== null && _b !== void 0 ? _b : ''}`;
 }
 /** '7 Dec' */
 function formatIsoToDayMon_(iso) {
+    var _a;
     if (!ISO_RE.test(iso))
         return iso;
     const [, m, d] = isoParts(iso);
-    return `${d} ${MONTHS[m - 1] ?? ''}`;
+    return `${d} ${(_a = MONTHS[m - 1]) !== null && _a !== void 0 ? _a : ''}`;
 }
 /** Study day in IST; the day rolls over at 01:00 IST. */
 function getCurrentStudyDayISO_(nowMs = Date.now()) {
@@ -160,12 +160,13 @@ function getCurrentStudyDayISO_(nowMs = Date.now()) {
  * durations of 24h+ (1899-12-31 = +24h). Text 'H:MM[:SS]' and plain numbers also parse.
  */
 function toHours_(val) {
+    var _a;
     if (val instanceof Date)
         return dateCellHours(val);
     if (typeof val === 'number')
         return isFinite(val) && val >= 0 ? val : 0;
     const s = txt(val);
-    return clockTextHours(s) ?? (/^\d+(?:\.\d+)?$/.test(s) ? Number(s) : 0);
+    return (_a = clockTextHours(s)) !== null && _a !== void 0 ? _a : (/^\d+(?:\.\d+)?$/.test(s) ? Number(s) : 0);
 }
 function dateCellHours(val) {
     const [y, m, d] = isoParts(Utilities.formatDate(val, CONFIG.TZ, 'yyyy-MM-dd'));
@@ -179,18 +180,15 @@ function clockTextHours(s) {
     if (!/^\d{1,3}:\d{2}(?::\d{2}(?:\.\d+)?)?$/.test(s))
         return null;
     const [h = 0, mi = 0, sec] = s.split(':').map(Number);
-    return mi <= 59 && (sec === undefined || sec < 60) ? h + mi / 60 + (sec ?? 0) / 3600 : null;
+    return mi <= 59 && (sec === undefined || sec < 60) ? h + mi / 60 + (sec !== null && sec !== void 0 ? sec : 0) / 3600 : null;
 }
 function medianOf(nums) {
+    var _a, _b, _c;
     const a = nums.filter(isNum).sort((x, y) => x - y);
     if (a.length === 0)
         return null;
     const mid = Math.floor(a.length / 2);
-    return a.length % 2 === 1 ? (a[mid] ?? 0) : ((a[mid - 1] ?? 0) + (a[mid] ?? 0)) / 2;
-}
-function meanOf(nums) {
-    const a = nums.filter(isNum);
-    return a.length > 0 ? sum(a) / a.length : null;
+    return a.length % 2 === 1 ? ((_a = a[mid]) !== null && _a !== void 0 ? _a : 0) : (((_b = a[mid - 1]) !== null && _b !== void 0 ? _b : 0) + ((_c = a[mid]) !== null && _c !== void 0 ? _c : 0)) / 2;
 }
 function indexBy(items, key) {
     const out = {};
@@ -199,7 +197,7 @@ function indexBy(items, key) {
     return out;
 }
 /** First non-empty string (the old `a || b || ''`). */
-const firstStr = (...xs) => xs.find((x) => typeof x === 'string' && x !== '') ?? '';
+const firstStr = (...xs) => { var _a; return (_a = xs.find((x) => typeof x === 'string' && x !== '')) !== null && _a !== void 0 ? _a : ''; };
 /** 125 -> '2h 5m', 45 -> '45m', 60 -> '1h'. */
 function fmtHm(mins) {
     const m = Math.max(0, Math.round(mins));
@@ -318,8 +316,9 @@ function getAfmSpreadsheet_() {
 }
 /** Exact tab name first, then the first tab whose name contains it. */
 function getSheet_(ss, name) {
+    var _a;
     const low = name.toLowerCase();
-    const sh = ss.getSheetByName(name) ?? ss.getSheets().find((s) => s.getName().toLowerCase().includes(low));
+    const sh = (_a = ss.getSheetByName(name)) !== null && _a !== void 0 ? _a : ss.getSheets().find((s) => s.getName().toLowerCase().includes(low));
     if (!sh)
         throw new Error('Sheet tab not found: ' + name);
     return sh;
@@ -335,7 +334,7 @@ function findHeaderRow_(values, header) {
 }
 function buildColMap_(headerRow) {
     const map = {};
-    (headerRow ?? []).forEach((h, idx) => {
+    (headerRow !== null && headerRow !== void 0 ? headerRow : []).forEach((h, idx) => {
         const key = txt(h).toLowerCase();
         if (key !== '')
             map[key] = idx;
@@ -344,13 +343,14 @@ function buildColMap_(headerRow) {
 }
 /** Per candidate: exact header, else the first header containing it. */
 function findCol_(cols, candidates) {
+    var _a;
     for (const cand of candidates) {
         const exact = cols[cand];
         if (exact !== undefined)
             return exact;
         const key = Object.keys(cols).find((k) => k.includes(cand));
         if (key !== undefined)
-            return cols[key] ?? -1;
+            return (_a = cols[key]) !== null && _a !== void 0 ? _a : -1;
     }
     return -1;
 }
@@ -376,9 +376,10 @@ function readDaily(ss) {
 }
 /** Rows below the header whose Date cell is a real date. r is the 0-based index (sheet row = r + 1). */
 function datedRows(g) {
+    var _a;
     const out = [];
     for (let r = g.hdr + 1; r < g.vals.length; r++) {
-        const row = g.vals[r] ?? [];
+        const row = (_a = g.vals[r]) !== null && _a !== void 0 ? _a : [];
         const d = row[g.col.date];
         if (d instanceof Date)
             out.push({ r, iso: formatDateISO_(d), row });
@@ -448,6 +449,7 @@ function shortLabel(full) {
     return (sp > 40 ? cut.slice(0, sp) : cut).replace(/[\s,;:·–-]+$/, '') + '…';
 }
 function parseLectures_(lecVals) {
+    var _a;
     if (lecVals.length === 0)
         return [];
     const hdr = findHeaderRow_(lecVals, 'Lecture');
@@ -463,7 +465,7 @@ function parseLectures_(lecVals) {
         if (code === '' || code.toUpperCase() === 'TOTAL')
             continue;
         const durHrs = toHours_(row[c.dur]);
-        const cumStart = numCell(cellAt(row, c.cum)) ?? runningHrs;
+        const cumStart = (_a = numCell(cellAt(row, c.cum))) !== null && _a !== void 0 ? _a : runningHrs;
         const concepts = txt(cellAt(row, c.concepts));
         const label = shortLabel(firstStr(concepts, txt(row[c.topic])));
         const item = { code, topic: concepts !== '' ? '' : label, concepts: concepts !== '' ? label : '', startHrs: r3(cumStart), durHrs: r3(durHrs), endHrs: r3(cumStart + durHrs) };
@@ -531,9 +533,10 @@ function lockColsMissing(g) {
 }
 /** The plan rates as they were before this edit (the edited Summary cell's old value). */
 function ratesBeforeEdit(plan, editCtx) {
+    var _a;
     const rates = { ...plan };
-    const key = RATE_KEYS[(editCtx?.editedRow ?? 0) - 4];
-    if (key !== undefined && typeof editCtx?.oldValue === 'number')
+    const key = RATE_KEYS[((_a = editCtx === null || editCtx === void 0 ? void 0 : editCtx.editedRow) !== null && _a !== void 0 ? _a : 0) - 4];
+    if (key !== undefined && typeof (editCtx === null || editCtx === void 0 ? void 0 : editCtx.oldValue) === 'number')
         rates[key] = editCtx.oldValue;
     return rates;
 }
@@ -557,10 +560,11 @@ function pastLockChanges(g, run) {
     return { updates, backup };
 }
 function lockedTargetsOf(g, row, rates) {
+    var _a, _b;
     if (isY(cellAt(row, g.col.dayOff)))
         return { w: 0, x: 0 };
     const base = rateFor(rates, dayTypeOf(txt(row[g.col.day])));
-    return { w: numCell(cellAt(row, g.col.ovLec)) ?? base.lec, x: numCell(cellAt(row, g.col.ovRev)) ?? base.rev };
+    return { w: (_a = numCell(cellAt(row, g.col.ovLec))) !== null && _a !== void 0 ? _a : base.lec, x: (_b = numCell(cellAt(row, g.col.ovRev))) !== null && _b !== void 0 ? _b : base.rev };
 }
 function writeLockCells(g, updates) {
     const { lockLec, lockRev } = g.col;
@@ -617,7 +621,7 @@ function repairLockedTargets_(dryRun) {
 /** Simple trigger: drop caches; a Summary!B4:B9 rate edit first locks past days at the old rate. */
 function onEdit(e) {
     try {
-        if (!e?.range)
+        if (!(e === null || e === void 0 ? void 0 : e.range))
             return;
         const sh = e.range.getSheet();
         invalidateAppStateCache_();
@@ -714,7 +718,8 @@ function weekendModeOf(dayType, dayOffY, wfh) {
 function buildChapters(lecByCode) {
     let prevEnd = 0;
     return OPPONENTS.map((o) => {
-        const endHrs = lecByCode[o.lastLec]?.endHrs ?? prevEnd + 15;
+        var _a, _b;
+        const endHrs = (_b = (_a = lecByCode[o.lastLec]) === null || _a === void 0 ? void 0 : _a.endHrs) !== null && _b !== void 0 ? _b : prevEnd + 15;
         const hrs = Math.max(0.5, endHrs - prevEnd);
         const ch = { ...o, startHrs: prevEnd, endHrs, hrs: r1(hrs), target: Math.round(hrs * 6) };
         prevEnd = endHrs;
@@ -722,8 +727,9 @@ function buildChapters(lecByCode) {
     });
 }
 function buildDailyFacts_(lectures, dailyVals, todayISO, plan) {
+    var _a, _b;
     const lecByCode = indexBy(lectures, (l) => l.code);
-    const ctx = { lecByCode, mainSyllabusHrs: lecByCode[MAIN_SYLLABUS_END_LEC]?.endHrs ?? CONFIG.DEFAULT_MAIN_SYLLABUS_HRS, todayISO, warnings: [] };
+    const ctx = { lecByCode, mainSyllabusHrs: (_b = (_a = lecByCode[MAIN_SYLLABUS_END_LEC]) === null || _a === void 0 ? void 0 : _a.endHrs) !== null && _b !== void 0 ? _b : CONFIG.DEFAULT_MAIN_SYLLABUS_HRS, todayISO, warnings: [] };
     const layout = dailyLayout(dailyVals);
     const w = {
         todayRowIdx: -1, prevCumHrs: 0, latestCumHrs: 0, latestPlanPosAsOfYest: 0,
@@ -865,6 +871,7 @@ function dayRowOf(ctx, d, credit) {
     };
 }
 function factsOf(w, ctx, lectures, plan) {
+    var _a;
     const { lecByCode, mainSyllabusHrs, todayISO, warnings } = ctx;
     const { dailyRows, latestCumHrs } = w;
     const exactToday = dailyRows.find((d) => d.iso === todayISO);
@@ -872,8 +879,8 @@ function factsOf(w, ctx, lectures, plan) {
     if (outOfPlanRange) {
         warnings.push({ code: 'out_of_plan_range', iso: todayISO, message: `Today (${formatIsoToShort_(todayISO)}) is outside Daily Plan rows` });
     }
-    const todayObj = exactToday ?? dailyRows[Math.min(dailyRows.length - 1, Math.max(0, w.daysElapsed))] ?? null;
-    const syllabusHrsOf = (code) => Math.min(mainSyllabusHrs, lecByCode[code]?.endHrs ?? 0);
+    const todayObj = (_a = exactToday !== null && exactToday !== void 0 ? exactToday : dailyRows[Math.min(dailyRows.length - 1, Math.max(0, w.daysElapsed))]) !== null && _a !== void 0 ? _a : null;
+    const syllabusHrsOf = (code) => { var _a, _b; return Math.min(mainSyllabusHrs, (_b = (_a = lecByCode[code]) === null || _a === void 0 ? void 0 : _a.endHrs) !== null && _b !== void 0 ? _b : 0); };
     const revisedLectureHrs = syllabusHrsOf(w.latestRevTill);
     const unrevisedLecHrs = Math.max(0, Math.min(mainSyllabusHrs, latestCumHrs) - revisedLectureHrs);
     return {
@@ -913,10 +920,6 @@ function dayFairPct_(d) {
     const t = dayFairTgtHrs_(d);
     return t > 0 ? (dayTotScoreHrs_(d) / t) * 100 : null;
 }
-function dayTotPct_(d) {
-    const t = dayTotTgtHrs_(d);
-    return t > 0 ? (dayTotScoreHrs_(d) / t) * 100 : null;
-}
 /** Lecture hours with an unlogged gap shared across its days. */
 const dayCreditLecHrs_ = (d) => pos(d.creditedWatchedHrs);
 /** Effective home arrival for an office weekday (a library stop after office counts as study, not office). */
@@ -925,15 +928,16 @@ function officeHomeArrMin(h) {
         return null; // no office ping = no DLS (WFH / personal outing)
     const offArr = lifeClockMin_(h.offArr), offDep = lifeClockMin_(h.offDep);
     const libArr = lifeClockMin_(h.libArr), homeArr = lifeClockMin_(h.homeArr);
-    const officeRef = offDep ?? offArr;
+    const officeRef = offDep !== null && offDep !== void 0 ? offDep : offArr;
     const viaOffice = offDep !== null ? offDep + OFFICE_DLS_.NORMAL_COMMUTE_MIN : null;
     if (libArr !== null && officeRef !== null && libArr > officeRef)
         return viaOffice;
-    return homeArr ?? viaOffice;
+    return homeArr !== null && homeArr !== void 0 ? homeArr : viaOffice;
 }
 /** Stamps fairTargetHrs / fairMode / officeLostHrs on every row. Only weekday study days with an office ping. */
 function applyOfficeFairTargets_(facts, life) {
-    const byDate = indexBy(life?.history ?? [], (h) => h.date);
+    var _a;
+    const byDate = indexBy((_a = life === null || life === void 0 ? void 0 : life.history) !== null && _a !== void 0 ? _a : [], (h) => h.date);
     const capMin = sleepPlan_(life).paceCapMin;
     for (const d of facts.dailyRows) {
         const planT = dayTotTgtHrs_(d);
@@ -977,10 +981,11 @@ function stampOfficeFair(d, planT, homeArr, capMin) {
  * evening runway, so obeying it never turns today red. Today, office days only; never raises, never below the floor.
  */
 function applyGuardrailCapToFair_(facts, life, hardCapMin, todayISO) {
+    var _a;
     const sp = sleepPlan_(life);
-    const hard = hardCapMin ?? sp.paceCapMin;
+    const hard = hardCapMin !== null && hardCapMin !== void 0 ? hardCapMin : sp.paceCapMin;
     facts.tonightCapMin = hard;
-    const d = facts.todayObj?.iso === todayISO ? facts.todayObj : null;
+    const d = ((_a = facts.todayObj) === null || _a === void 0 ? void 0 : _a.iso) === todayISO ? facts.todayObj : null;
     if (!d || !(hard < sp.paceCapMin) || d.dlsHomeArrMin === undefined)
         return;
     const planT = dayTotTgtHrs_(d);
@@ -1034,6 +1039,7 @@ function sleepMid(on, wk) {
 }
 /** v12.8.7: 6-month baseline (last 183 days of the tab): mean RHR, HRV, and social jetlag. */
 function parseHealthBaseline_(values) {
+    var _a, _b;
     if (values.length < 3)
         return null;
     const hdr = headerOf(values);
@@ -1045,7 +1051,7 @@ function parseHealthBaseline_(values) {
     if (rows.length === 0)
         return null;
     rows.sort((a, b) => Number(a.iso > b.iso) - Number(a.iso < b.iso));
-    const toIso = rows[rows.length - 1]?.iso ?? '';
+    const toIso = (_b = (_a = rows[rows.length - 1]) === null || _a === void 0 ? void 0 : _a.iso) !== null && _b !== void 0 ? _b : '';
     const fromIso = addDaysISO_(toIso, -182);
     const s = baselineSamples(rows.filter((x) => x.iso >= fromIso), cols);
     const avg = (xs) => (xs.length > 0 ? r1(sum(xs) / xs.length) : null);
@@ -1110,7 +1116,7 @@ function normalizeFeedDateIso_(val) {
     if (isSheetErrorToken_(val))
         return '';
     const m = /^(\d{4}-\d{2}-\d{2})/.exec(txt(val));
-    return m?.[1] !== undefined && isValidCalendarIso_(m[1]) ? m[1] : '';
+    return (m === null || m === void 0 ? void 0 : m[1]) !== undefined && isValidCalendarIso_(m[1]) ? m[1] : '';
 }
 function toFiniteNumOrNull_(val) {
     if (val === null || val === undefined || typeof val === 'boolean')
@@ -1143,6 +1149,7 @@ function toCircuitStatus_(val) {
 }
 /** 'HH:mm' (IST) from a Date, an ISO timestamp with zone, or 'h:mm[:ss][ AM|PM]' text; anything else ''. */
 function normalizeFeedTimeStr_(val) {
+    var _e;
     if (val instanceof Date)
         return isNaN(val.getTime()) ? '' : Utilities.formatDate(val, CONFIG.TZ, 'HH:mm');
     if (val === null || val === undefined)
@@ -1150,21 +1157,23 @@ function normalizeFeedTimeStr_(val) {
     const s = String(val).trim();
     if (s === '' || isSheetErrorToken_(s))
         return '';
-    return zonedClock(s) ?? plainClock(s);
+    return (_e = zonedClock(s)) !== null && _e !== void 0 ? _e : plainClock(s);
 }
 /** '2026-05-01T21:05:00+05:30' -> IST 'HH:mm' ('' when invalid); null when the text has no zone. */
 function zonedClock(s) {
+    var _e;
     const z = /^(\d{4}-\d{2}-\d{2})[T\s](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})$/i.exec(s);
     if (!z)
         return null;
-    const ok = normalizeFeedDateIso_(z[1]) !== '' && Number(z[2]) <= 23 && Number(z[3]) <= 59 && Number(z[4] ?? 0) <= 59;
+    const ok = normalizeFeedDateIso_(z[1]) !== '' && Number(z[2]) <= 23 && Number(z[3]) <= 59 && Number((_e = z[4]) !== null && _e !== void 0 ? _e : 0) <= 59;
     const dt = new Date(s.replace(' ', 'T'));
     return ok && !isNaN(dt.getTime()) ? Utilities.formatDate(dt, CONFIG.TZ, 'HH:mm') : '';
 }
 /** '[yyyy-MM-dd ]h:mm[:ss][ AM|PM]' -> 'HH:mm', else ''. */
 function plainClock(s) {
+    var _e;
     const m = /^(?:(\d{4}-\d{2}-\d{2})[T\s])?(\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*(AM|PM)?$/i.exec(s);
-    if (!m || (m[1] !== undefined && normalizeFeedDateIso_(m[1]) === '') || Number(m[4] ?? 0) > 59)
+    if (!m || (m[1] !== undefined && normalizeFeedDateIso_(m[1]) === '') || Number((_e = m[4]) !== null && _e !== void 0 ? _e : 0) > 59)
         return '';
     const h = hour24(Number(m[2]), str(m[5]).toUpperCase());
     const mm = Number(m[3]);
@@ -1207,6 +1216,7 @@ function formatRelMinClock_(relMin) {
 }
 const feedAge = (todayISO, iso) => diffDaysISO_(iso, todayISO);
 function computeBedtime7d_(rows, todayISO) {
+    var _e, _f, _g;
     const windowDays = 7, minObs = 3;
     const startISO = addDaysISO_(todayISO, -(windowDays - 1));
     const vals = rows
@@ -1217,7 +1227,7 @@ function computeBedtime7d_(rows, todayISO) {
     if (n === 0)
         return { ...base, medianLabel: '', swingMin: null, lateCount: 0, latePct: 0, isDrifting: false };
     const mid = Math.floor(n / 2);
-    const medianRelMin = n % 2 === 1 ? (vals[mid] ?? 0) : Math.round(((vals[mid - 1] ?? 0) + (vals[mid] ?? 0)) / 2);
+    const medianRelMin = n % 2 === 1 ? ((_e = vals[mid]) !== null && _e !== void 0 ? _e : 0) : Math.round((((_f = vals[mid - 1]) !== null && _f !== void 0 ? _f : 0) + ((_g = vals[mid]) !== null && _g !== void 0 ? _g : 0)) / 2);
     const mean = sum(vals) / n;
     const variance = n > 1 ? vals.reduce((s, v) => s + Math.pow(v - mean, 2), 0) / n : 0;
     const swingMin = Math.round(Math.sqrt(variance));
@@ -1238,7 +1248,7 @@ function latestCircuit_(rows, todayISO) {
         rhrDelta28d: it.rhrDelta28d, hrvLnZ28d: it.hrvLnZ28d, restingHrBpm: it.restingHrBpm, hrvSdnnMs: it.hrvSdnnMs, sleepMin: it.sleepMin
     };
 }
-const headerOf = (values) => (values[0] ?? []).map((h) => txt(h).toLowerCase());
+const headerOf = (values) => { var _e; return ((_e = values[0]) !== null && _e !== void 0 ? _e : []).map((h) => txt(h).toLowerCase()); };
 const cellOf = (row, idx) => (idx >= 0 && row.length > idx ? row[idx] : undefined);
 function parseRawDays(values, todayISO) {
     const out = {};
@@ -1282,21 +1292,22 @@ const NO_RAW = {
 };
 /** WC27 Feed values win; Daily Raw fills the gaps. feed = null for a Daily-Raw-only day. */
 function feedRow(iso, raw, feed) {
-    const rw = raw ?? NO_RAW;
-    const cell = (k) => feed?.[k];
+    var _e, _f, _g, _h;
+    const rw = raw !== null && raw !== void 0 ? raw : NO_RAW;
+    const cell = (k) => feed === null || feed === void 0 ? void 0 : feed[k];
     const n = (k) => toFiniteNumOrNull_(cell(k));
     const screenPrev = n('screenPrev');
     return {
         date: iso,
-        sleepMin: n('sleep') ?? rw.rawSleepMin,
+        sleepMin: (_e = n('sleep')) !== null && _e !== void 0 ? _e : rw.rawSleepMin,
         sleep7dAvgMin: n('sleep7d'),
-        screenTimeMin: screenPrev ?? n('appOnDate'),
+        screenTimeMin: screenPrev !== null && screenPrev !== void 0 ? screenPrev : n('appOnDate'),
         ...(feed ? { screenTimeDate: screenPrev !== null ? addDaysISO_(iso, -1) : iso } : {}),
         libraryArrivalTime: firstStr(normalizeFeedTimeStr_(cell('libArr')), rw.libraryArrivalTime),
-        steps: n('steps') ?? rw.steps,
+        steps: (_f = n('steps')) !== null && _f !== void 0 ? _f : rw.steps,
         exerciseMin: n('exMin'),
-        restingHrBpm: n('rhr') ?? rw.restingHrBpm,
-        hrvSdnnMs: n('hrv') ?? rw.hrvSdnnMs,
+        restingHrBpm: (_g = n('rhr')) !== null && _g !== void 0 ? _g : rw.restingHrBpm,
+        hrvSdnnMs: (_h = n('hrv')) !== null && _h !== void 0 ? _h : rw.hrvSdnnMs,
         homeDepartureTime: rw.homeDepartureTime,
         officeArrivalTime: rw.officeArrivalTime,
         officeDepartureTime: firstStr(normalizeFeedTimeStr_(cell('offDep')), rw.officeDepartureTime),
@@ -1321,18 +1332,19 @@ const FEED_COLS = {
     lateExit: ['is_late_office_exit'], circuit: ['circuit_status'], rhrDelta28: ['rhr_delta_28d'], hrvLnZ28: ['hrv_ln_z_28d']
 };
 function parseFeedDays(values, todayISO, rawByDate) {
+    var _e;
     const out = {};
     const hdr = headerOf(values);
     const cDate = hdr.indexOf('date');
     if (values.length < 2 || cDate < 0)
         return out;
-    const cols = Object.entries(FEED_COLS).map(([k, names]) => [k, names.map((nm) => hdr.indexOf(nm)).find((i) => i >= 0) ?? -1]);
+    const cols = Object.entries(FEED_COLS).map(([k, names]) => { var _e; return [k, (_e = names.map((nm) => hdr.indexOf(nm)).find((i) => i >= 0)) !== null && _e !== void 0 ? _e : -1]; });
     for (const row of values.slice(1)) {
         const iso = normalizeFeedDateIso_(row[cDate]);
         if (iso === '' || iso > todayISO)
             continue;
         const cells = Object.fromEntries(cols.map(([k, i]) => [k, cellOf(row, i)]));
-        const r = feedRow(iso, rawByDate[iso] ?? null, cells);
+        const r = feedRow(iso, (_e = rawByDate[iso]) !== null && _e !== void 0 ? _e : null, cells);
         if (feedRowHasAny(r))
             out[iso] = r;
     }
@@ -1345,25 +1357,27 @@ function emptyLifeData(todayISO, configured) {
     };
 }
 function toLifeDay(r) {
+    var _e, _f, _g, _h;
     return {
-        date: r.date, sleepMin: r.sleepMin, wakeMin: r.wakeMin, bedtimeRelMin: r.bedtimeRelMin, phonePrevMin: r.phonePrevMin ?? null,
+        date: r.date, sleepMin: r.sleepMin, wakeMin: r.wakeMin, bedtimeRelMin: r.bedtimeRelMin, phonePrevMin: (_e = r.phonePrevMin) !== null && _e !== void 0 ? _e : null,
         steps: r.steps, restingHrBpm: r.restingHrBpm, hrvSdnnMs: r.hrvSdnnMs, homeDep: r.homeDepartureTime, libArr: r.libraryArrivalTime,
-        libDep: r.libraryDepartureTime ?? '', offArr: r.officeArrivalTime, offDep: r.officeDepartureTime, homeArr: r.homeArrivalTime ?? '',
-        trainLeave: r.trainLeaveTime ?? ''
+        libDep: (_f = r.libraryDepartureTime) !== null && _f !== void 0 ? _f : '', offArr: r.officeArrivalTime, offDep: r.officeDepartureTime, homeArr: (_g = r.homeArrivalTime) !== null && _g !== void 0 ? _g : '',
+        trainLeave: (_h = r.trainLeaveTime) !== null && _h !== void 0 ? _h : ''
     };
 }
 const roundOrNull = (v) => (isNum(v) ? Math.round(v) : null);
 function todaySignals(byDate, recent, todayISO, circuit) {
-    const t = byDate[todayISO] ?? feedRow(todayISO, null, null);
+    var _e, _f, _g;
+    const t = (_e = byDate[todayISO]) !== null && _e !== void 0 ? _e : feedRow(todayISO, null, null);
     const sleep7dRow = [byDate[todayISO], byDate[addDaysISO_(todayISO, -1)]].find((r) => r !== undefined && r.sleep7dAvgMin !== null);
     const latest = [...recent].reverse();
     const fresh = (r) => feedAge(todayISO, r.date) <= 2;
     const screen = latest.find((r) => r.screenTimeMin !== null && fresh(r));
     const lib = latest.find((r) => r.libraryArrivalTime !== '' && fresh(r));
     return {
-        date: todayISO, sleepMin: roundOrNull(t.sleepMin), sleep7dAvgMin: roundOrNull(sleep7dRow?.sleep7dAvgMin),
-        screenTimeMin: roundOrNull(screen?.screenTimeMin), screenTimeDate: screen ? screen.screenTimeDate ?? screen.date : '',
-        libraryArrivalTime: lib?.libraryArrivalTime ?? '',
+        date: todayISO, sleepMin: roundOrNull(t.sleepMin), sleep7dAvgMin: roundOrNull(sleep7dRow === null || sleep7dRow === void 0 ? void 0 : sleep7dRow.sleep7dAvgMin),
+        screenTimeMin: roundOrNull(screen === null || screen === void 0 ? void 0 : screen.screenTimeMin), screenTimeDate: screen ? (_f = screen.screenTimeDate) !== null && _f !== void 0 ? _f : screen.date : '',
+        libraryArrivalTime: (_g = lib === null || lib === void 0 ? void 0 : lib.libraryArrivalTime) !== null && _g !== void 0 ? _g : '',
         todayLibraryArrivalTime: t.libraryArrivalTime, todayHomeDepartureTime: t.homeDepartureTime,
         todayOfficeArrivalTime: t.officeArrivalTime, todayOfficeDepartureTime: t.officeDepartureTime,
         todaySteps: roundOrNull(t.steps),
@@ -1381,6 +1395,7 @@ function yesterdayHrvOf(byDate, recent, todayISO) {
         : null;
 }
 function parseLifeDataFeedRows_(values, todayISO, rawValues) {
+    var _e, _f;
     const rawByDate = parseRawDays(rawValues, todayISO);
     const byDate = parseFeedDays(values, todayISO, rawByDate);
     for (const [iso, raw] of Object.entries(rawByDate))
@@ -1390,7 +1405,7 @@ function parseLifeDataFeedRows_(values, todayISO, rawValues) {
     if (parsed.length === 0)
         return emptyLifeData(todayISO, true);
     const recent = parsed.slice(-14).map(({ libraryDepartureTime: _a, homeArrivalTime: _b, phonePrevMin: _c, trainLeaveTime: _d, ...rest }) => rest);
-    const ageDays = feedAge(todayISO, recent[recent.length - 1]?.date ?? '');
+    const ageDays = feedAge(todayISO, (_f = (_e = recent[recent.length - 1]) === null || _e === void 0 ? void 0 : _e.date) !== null && _f !== void 0 ? _f : '');
     const latest = [...recent].reverse();
     const circuit = latestCircuit_(parsed, todayISO);
     return {
@@ -1403,18 +1418,19 @@ function parseLifeDataFeedRows_(values, todayISO, rawValues) {
 }
 /** The newest day with any health reading; missing when none or 2+ days old. */
 function healthFreshness(parsed, todayISO) {
+    var _e;
     const health = [...parsed].reverse().find((r) => [r.sleepMin, r.wakeMin, r.steps, r.restingHrBpm, r.hrvSdnnMs].some((v) => v !== null));
-    return { latestHealthDate: health?.date ?? '', healthMissing: health ? feedAge(todayISO, health.date) >= 2 : true };
+    return { latestHealthDate: (_e = health === null || health === void 0 ? void 0 : health.date) !== null && _e !== void 0 ? _e : '', healthMissing: health ? feedAge(todayISO, health.date) >= 2 : true };
 }
 function latestMovementOf(latest) {
     const move = latest.find((r) => r.steps !== null);
-    if (move?.steps === undefined || move.steps === null)
+    if ((move === null || move === void 0 ? void 0 : move.steps) === undefined || move.steps === null)
         return null;
     return { date: move.date, steps: Math.round(move.steps), exerciseMin: roundOrNull(move.exerciseMin) };
 }
 function latestHrOf(latest) {
     const hr = latest.find((r) => r.restingHrBpm !== null);
-    if (hr?.restingHrBpm === undefined || hr.restingHrBpm === null)
+    if ((hr === null || hr === void 0 ? void 0 : hr.restingHrBpm) === undefined || hr.restingHrBpm === null)
         return null;
     return { date: hr.date, value: Math.round(hr.restingHrBpm) };
 }
@@ -1450,6 +1466,7 @@ function readDailyRaw(lifeSs) {
 }
 /** Cached 3 min per study day; pull-to-refresh (forceFresh) skips the cache so a new ping shows at once. */
 function readLifeDataFeed_(todayISO, forceFresh) {
+    var _e;
     const sheetId = prop('LIFE_DATA_SPREADSHEET_ID').trim();
     if (sheetId === '')
         return emptyLifeData(todayISO, false);
@@ -1459,7 +1476,7 @@ function readLifeDataFeed_(todayISO, forceFresh) {
         if (cached !== '')
             return JSON.parse(cached);
         const result = readLifeWorkbook(SpreadsheetApp.openById(sheetId), todayISO);
-        if ((result.error ?? '') === '')
+        if (((_e = result.error) !== null && _e !== void 0 ? _e : '') === '')
             cache().put(cacheKey, JSON.stringify(result), 180);
         return result;
     }
@@ -1586,10 +1603,11 @@ function ballOf(d, todayISO) {
 // ---- 14_stats.ts ----
 // Study stats: the goal (two finish lines), recent form, Performance Index, streaks, hours lost.
 function calcStats_(arr) {
+    var _a;
     if (arr.length === 0)
         return { n: 0, avg: 0, median: 0, mode: 0, sd: 0, variance: 0, cv: 0, q1: 0, iqr: 0, min: 0, max: 0 };
     const s = [...arr].sort((a, b) => a - b);
-    const at = (i) => s[i] ?? 0;
+    const at = (i) => { var _a; return (_a = s[i]) !== null && _a !== void 0 ? _a : 0; };
     const n = s.length;
     const mean = sum(s) / n;
     const mid = Math.floor(n / 2);
@@ -1601,7 +1619,7 @@ function calcStats_(arr) {
     let mode = at(0), bestCount = 0;
     for (const v of s) {
         const b = Math.round(v * 2) / 2;
-        const f = (freq.get(b) ?? 0) + 1;
+        const f = ((_a = freq.get(b)) !== null && _a !== void 0 ? _a : 0) + 1;
         freq.set(b, f);
         if (f > bestCount || (f === bestCount && b > mode)) {
             bestCount = f;
@@ -1638,8 +1656,8 @@ function computeGoal_(facts, todayISO, plan) {
         lecDeadlineISO: dl.lecISO, revDeadlineISO: dl.revISO,
         lecLeftHrs: r1(lecLeft), revLeftHrs: r1(revLeft), revTotalHrs: r1(revTotal), totalLeftHrs: r1(lecLeft + revLeft), revDays: n.revDays,
         lecPerDay: lecPerDay === null ? null : r1(lecPerDay), revPerDay: revPerDay === null ? null : r1(revPerDay),
-        needPerDay: r1((lecPerDay ?? lecLeft) + (revPerDay ?? revLeft)),
-        wdTargetHrs: r1(tot.wd), weekendNeedHrs: weTotal === null ? null : r1(Math.max(weTotal, weLec ?? 0)), planCapHrs: r1(n.planCap)
+        needPerDay: r1((lecPerDay !== null && lecPerDay !== void 0 ? lecPerDay : lecLeft) + (revPerDay !== null && revPerDay !== void 0 ? revPerDay : revLeft)),
+        wdTargetHrs: r1(tot.wd), weekendNeedHrs: weTotal === null ? null : r1(Math.max(weTotal, weLec !== null && weLec !== void 0 ? weLec : 0)), planCapHrs: r1(n.planCap)
     };
 }
 /** Today's unfinished hours. Closed = logged as done or a real day off ("Y"); a 0-hour buffer row still counts as a day. */
@@ -1860,6 +1878,7 @@ function formStats(a, ovStats) {
 const PERF_TIERS = [[85, 'ELITE FORM'], [70, 'MATCH WINNER'], [55, 'BUILDING']];
 /** Performance Index: recent form (decayed), schedule, revision debt, no-collapse run. */
 function perfOf(a, facts) {
+    var _a, _b;
     const { evalList } = a;
     let wSum = 0, wPctSum = 0;
     evalList.forEach((e, i) => {
@@ -1874,10 +1893,10 @@ function perfOf(a, facts) {
     const ptsSched = Math.round(clamp((5 - daysBehind) / 5, 0, 1) * CONFIG.WEIGHTS.sched);
     const ptsRev = Math.round(clamp((10 - facts.revDebtMins / 60) / 9, 0, 1) * CONFIG.WEIGHTS.rev);
     const recent14 = evalList.slice(-14);
-    const consecUnderHalf = recent14.filter((e, i) => i > 0 && e.isUnderHalfPlan && recent14[i - 1]?.isUnderHalfPlan === true).length;
+    const consecUnderHalf = recent14.filter((e, i) => { var _a; return i > 0 && e.isUnderHalfPlan && ((_a = recent14[i - 1]) === null || _a === void 0 ? void 0 : _a.isUnderHalfPlan) === true; }).length;
     const ptsNmt = evalList.length > 0 ? Math.max(0, CONFIG.WEIGHTS.nmt - consecUnderHalf * 6) : CONFIG.WEIGHTS.nmt;
     const perfScore = Math.min(100, ptsLec + ptsSched + ptsRev + ptsNmt);
-    const perfTier = PERF_TIERS.find(([floor]) => perfScore >= floor)?.[1] ?? 'RECOVERING';
+    const perfTier = (_b = (_a = PERF_TIERS.find(([floor]) => perfScore >= floor)) === null || _a === void 0 ? void 0 : _a[1]) !== null && _b !== void 0 ? _b : 'RECOVERING';
     return { perfScore, perfTier, ptsBreakdown: { lec: ptsLec, sched: ptsSched, rev: ptsRev, nmt: ptsNmt }, recentFormPct, daysBehind };
 }
 function habitStats(a, facts, out) {
@@ -1900,13 +1919,14 @@ function habitStats(a, facts, out) {
     };
 }
 function paceStats(a, facts, out) {
+    var _a, _b, _c;
     const { allVals, byType } = a;
     const { goal, todayISO } = out;
     const last7Days = a.last7.slice(-7);
     // v12.8.6: pace = lectures + revision
     const recent7Avg = last7Days.length > 0 ? r1(last7Days.reduce((s, x) => s + x.hrs + x.revHrs, 0) / last7Days.length) : out.ovStats.avg;
-    const todayWatchedH = facts.todayObj?.iso === todayISO ? facts.todayObj.watchedHrs : 0;
-    const firstStart = facts.dailyRows[0]?.startPos ?? 0;
+    const todayWatchedH = ((_a = facts.todayObj) === null || _a === void 0 ? void 0 : _a.iso) === todayISO ? facts.todayObj.watchedHrs : 0;
+    const firstStart = (_c = (_b = facts.dailyRows[0]) === null || _b === void 0 ? void 0 : _b.startPos) !== null && _c !== void 0 ? _c : 0;
     const { wd, sat, sun } = byType;
     return {
         recent7Avg, reqPacePerDay: goal.needPerDay, paceGap: r1(recent7Avg - goal.needPerDay),
@@ -2011,16 +2031,18 @@ function simulateOnce(s, days, rng, fixedDay) {
 const simResult = (lecDone, all) => ({ lec: lecDone === null ? Infinity : Math.max(0, lecDone), all });
 /** A day's hours: fixed (what-if) or drawn from your real past days; a test day loses 3 lecture hours; today is capped. */
 function simDayHours(run, d, dayOff) {
+    var _a, _b;
     const { s } = run;
-    const p = run.fixedDay?.(d.iso, d.dow) ?? drawDay(s, d, run.rng);
+    const p = (_b = (_a = run.fixedDay) === null || _a === void 0 ? void 0 : _a.call(run, d.iso, d.dow)) !== null && _b !== void 0 ? _b : drawDay(s, d, run.rng);
     if (!d.test && dayOff !== 0)
         return p;
     const l = d.test ? Math.max(0, p.l - 3) : p.l;
     return dayOff === 0 ? { l: Math.min(l, s.todayLecRes), r: Math.min(p.r, s.todayRevRes) } : { l, r: p.r };
 }
 function drawDay(s, d, rng) {
+    var _a;
     const pool = d.wknd ? s.wkndPool : s.wdPool; // an empty pool draws index 0 -> the fallback day
-    return pool[Math.floor(rng() * pool.length)] ?? (d.wknd ? s.fbWknd : s.fbWd);
+    return (_a = pool[Math.floor(rng() * pool.length)]) !== null && _a !== void 0 ? _a : (d.wknd ? s.fbWknd : s.fbWd);
 }
 function runSims_(s, fixedDay) {
     const days = simDays(s);
@@ -2113,11 +2135,12 @@ function markovOf(rows, fallbackHitPct) {
     return { pStayHitPct: Math.round(pStayHit * 100), pBouncePct: Math.round(pBounce * 100), longRunHitPct };
 }
 function xmrOf(rows) {
+    var _a, _b;
     const hrs = rows.map(dayTotCreditHrs_);
     const meanH = hrs.length > 0 ? sum(hrs) / hrs.length : 0;
     let mrSum = 0;
     for (let i = 1; i < hrs.length; i++)
-        mrSum += Math.abs((hrs[i] ?? 0) - (hrs[i - 1] ?? 0));
+        mrSum += Math.abs(((_a = hrs[i]) !== null && _a !== void 0 ? _a : 0) - ((_b = hrs[i - 1]) !== null && _b !== void 0 ? _b : 0));
     const avgMR = hrs.length > 1 ? mrSum / (hrs.length - 1) : 0;
     const lcl = r1(Math.max(0, meanH - 2.66 * avgMR));
     let ddSq = 0;
@@ -2150,7 +2173,8 @@ function simSetup(facts, todayISO, goal, plan) {
 }
 /** Today's unfinished hours; a day marked done or off is closed (the forecast starts tomorrow). */
 function simToday(facts, todayISO) {
-    const today = facts.todayObj ?? facts.dailyRows.find((d) => d.iso === todayISO);
+    var _a;
+    const today = (_a = facts.todayObj) !== null && _a !== void 0 ? _a : facts.dailyRows.find((d) => d.iso === todayISO);
     if (!today)
         return { closed: false, lec: 0, rev: 0 };
     if (today.done || today.isDayOff)
@@ -2270,6 +2294,7 @@ function buildLedger(facts, todayISO) {
     return ledger;
 }
 function ledgerDay(w, r, prev) {
+    var _a;
     const isTodayOpen = r.iso === w.todayISO && !r.done;
     const isTodayLive = isTodayOpen && r.watchedHrs <= 0.01 && r.revDoneHrs <= 0.01;
     const amt = dayAmounts(w, r);
@@ -2278,16 +2303,17 @@ function ledgerDay(w, r, prev) {
     return {
         iso: r.iso, label: r.label, dayShort: r.dayShort, isOff: r.isDayOff, isTodayLive, ...amt,
         isTest: r.testHrs > 0, lecBacklog: bk.lecBacklog, revBacklog: bk.revBacklog, totalBacklog,
-        netDelta: isTodayLive ? 0 : r1(totalBacklog - (prev?.totalBacklog ?? 0))
+        netDelta: isTodayLive ? 0 : r1(totalBacklog - ((_a = prev === null || prev === void 0 ? void 0 : prev.totalBacklog) !== null && _a !== void 0 ? _a : 0))
     };
 }
 /** The day's targets and actuals; adds them to the running totals. */
 function dayAmounts(w, r) {
+    var _a;
     const lecT = r.isDayOff ? 0 : r.lecTargetHrs, revT = r.isDayOff ? 0 : r.revTargetHrs;
     const lecA = Math.max(0, r.creditedWatchedHrs), revA = r.revDoneHrs;
     w.cumLecT += lecT;
     w.cumLecA += lecA;
-    const revEnd = w.lecByCode[r.revTill]?.endHrs;
+    const revEnd = (_a = w.lecByCode[r.revTill]) === null || _a === void 0 ? void 0 : _a.endHrs;
     if (revEnd !== undefined && revEnd > w.runRevVideoHrs)
         w.runRevVideoHrs = revEnd;
     else if (revA > 0.01)
@@ -2320,12 +2346,13 @@ function acwrSeriesOf(ledger) {
         };
     });
 }
-const median0 = (xs) => medianOf(xs) ?? 0;
+const median0 = (xs) => { var _a; return (_a = medianOf(xs)) !== null && _a !== void 0 ? _a : 0; };
 /** Wake time today, else yesterday's (an older wake never counts as today's). */
 function wakeInfo(life, todayISO) {
+    var _a;
     const td = life.today;
-    let wakeMin = isNum(td?.wakeMin) ? td.wakeMin : null;
-    let wakeLabel = td?.wakeLabel ?? '';
+    let wakeMin = isNum(td === null || td === void 0 ? void 0 : td.wakeMin) ? td.wakeMin : null;
+    let wakeLabel = (_a = td === null || td === void 0 ? void 0 : td.wakeLabel) !== null && _a !== void 0 ? _a : '';
     let wakeIsYesterday = false;
     let lastWakeISO = wakeMin !== null ? todayISO : '';
     const last = wakeMin === null ? [...life.recent].reverse().find((it) => isNum(it.wakeMin) && it.date <= todayISO) : undefined;
@@ -2344,18 +2371,19 @@ function wakeInfo(life, todayISO) {
  * weekday vs weekend, and (once today's wake is known) woke late vs on time. (crashes + 1) / (days + 2); under 4 days = none.
  */
 function crashRiskOf(facts, life, todayISO, wake) {
+    var _a, _b;
     const minN = 4;
     const lateAfterMin = sleepPlan_(life).wakeMin + 40;
-    const hist = life.history ?? [];
+    const hist = (_a = life.history) !== null && _a !== void 0 ? _a : [];
     const wakeSrc = hist.length > 0 ? hist : life.recent;
     const wakeByIso = new Map(wakeSrc.flatMap((it) => (isNum(it.wakeMin) ? [[it.date, it.wakeMin]] : [])));
     const isWknd = (iso) => [0, 6].includes(isoDow_(iso));
     const days = facts.dailyRows
         .filter((d) => d.iso < todayISO && !d.isDayOff && !(d.testHrs > 0) && dayFairTgtHrs_(d) > 0)
-        .map((d) => ({ wknd: isWknd(d.iso), wake: wakeByIso.get(d.iso) ?? null, crash: (dayFairPct_(d) ?? 0) < CONFIG.COLLAPSE_THRESHOLD_PCT }));
+        .map((d) => { var _a, _b; return ({ wknd: isWknd(d.iso), wake: (_a = wakeByIso.get(d.iso)) !== null && _a !== void 0 ? _a : null, crash: ((_b = dayFairPct_(d)) !== null && _b !== void 0 ? _b : 0) < CONFIG.COLLAPSE_THRESHOLD_PCT }); });
     const todayWknd = isWknd(todayISO);
     const wakeKnown = wake.wakeMin !== null && !wake.wakeIsYesterday;
-    const wakeLate = wakeKnown ? (wake.wakeMin ?? 0) > lateAfterMin : null;
+    const wakeLate = wakeKnown ? ((_b = wake.wakeMin) !== null && _b !== void 0 ? _b : 0) > lateAfterMin : null;
     const pool = days.filter((x) => x.wknd === todayWknd && (!wakeKnown || (x.wake !== null && x.wake > lateAfterMin === wakeLate)));
     const crashes = pool.filter((x) => x.crash).length;
     const enoughBasis = wakeKnown ? 'wake' : 'dayType';
@@ -2379,8 +2407,9 @@ function forecast14(facts, todayISO, startBk, subs) {
     const medByDay = { Sat: numOrDefault(median0(tot(subs.sat)), 6.4), Sun: sunMedH };
     let sq = startBk, pr = startBk;
     return facts.dailyRows.filter((r) => r.iso > todayISO).slice(0, 14).map((fr) => {
+        var _a;
         const tgt = fr.isDayOff ? 0 : fr.lecTargetHrs + fr.revTargetHrs;
-        const sqH = fr.isDayOff ? 0 : medByDay[fr.dayShort] ?? wkdMedH;
+        const sqH = fr.isDayOff ? 0 : (_a = medByDay[fr.dayShort]) !== null && _a !== void 0 ? _a : wkdMedH;
         const prH = fr.dayShort === 'Sun' && !fr.isDayOff ? Math.max(sunMedH, Math.min(6.0, tgt * 0.75)) : sqH;
         sq = r1(sq + (tgt - sqH));
         pr = r1(pr + (tgt - prH));
@@ -2390,10 +2419,11 @@ function forecast14(facts, todayISO, startBk, subs) {
 const ratioPcts = (xs) => xs.map((r) => ledgerRatio(r) * 100);
 const hitsOf = (xs) => xs.filter((r) => ledgerRatio(r) >= 0.9).length;
 function computeV1146Analytics_(facts, quant, life, todayISO) {
+    var _a;
     const ledger = buildLedger(facts, todayISO);
     const acwrSeries = acwrSeriesOf(ledger);
     // v12.8.6: today counts only once it is closed
-    const todayClosed = facts.todayObj?.iso === todayISO && facts.todayObj.done;
+    const todayClosed = ((_a = facts.todayObj) === null || _a === void 0 ? void 0 : _a.iso) === todayISO && facts.todayObj.done;
     const studyDays = ledger.filter((r) => !r.isOff && !r.isTest && r.totalTarget > 0 && (r.iso < todayISO || todayClosed));
     const subs = {
         wd: studyDays.filter((r) => r.dayShort !== 'Sat' && r.dayShort !== 'Sun'),
@@ -2421,7 +2451,7 @@ function ratioStats(studyDays, latest) {
     const meanRatio = ratios.length > 0 ? sum(ratios) / ratios.length : 0;
     const downDev = Math.sqrt(ratios.length > 0 ? ratios.reduce((s, x) => { const d = Math.min(0, x - mar); return s + d * d; }, 0) / ratios.length : 0);
     const crashCount = ratios.filter((x) => x < 0.5).length;
-    const a = latest ?? { acwr: 1.0, acuteHrs: 0, chronicHrs: 0 };
+    const a = latest !== null && latest !== void 0 ? latest : { acwr: 1.0, acuteHrs: 0, chronicHrs: 0 };
     const flatSortino = meanRatio >= mar ? 2.0 : 0.0;
     return {
         sortino: downDev > 0.01 ? r2((meanRatio - mar) / downDev) : flatSortino,
@@ -2432,10 +2462,11 @@ function ratioStats(studyDays, latest) {
     };
 }
 function revisionStats(t, quant) {
+    var _a, _b;
     const { facts, todayISO, studyDays } = t;
     const lastRevIdx = studyDays.map((r) => r.revActual > 0.02).lastIndexOf(true);
     // v12.8.6: days before the first "Revised till" log were never tracked; the first log day carries the opening balance
-    const firstRevISO = facts.dailyRows.find((r) => r.iso <= todayISO && facts.lecByCode[r.revTill] !== undefined)?.iso ?? '';
+    const firstRevISO = (_b = (_a = facts.dailyRows.find((r) => r.iso <= todayISO && facts.lecByCode[r.revTill] !== undefined)) === null || _a === void 0 ? void 0 : _a.iso) !== null && _b !== void 0 ? _b : '';
     const revTracked = firstRevISO !== '' ? studyDays.filter((r) => r.iso >= firstRevISO) : [];
     const totOf = (k) => studyDays.reduce((s, r) => s + r[k], 0);
     const revPlanToDate = revPlanToDateOf(t);
@@ -2456,7 +2487,7 @@ function revPlanToDateOf(t) {
     const { ledger, todayISO } = t;
     const last = ledger[ledger.length - 1];
     const past = ledger.filter((r) => r.iso < todayISO).reduce((s, r) => s + r.revTarget, 0);
-    if (last?.iso !== todayISO)
+    if ((last === null || last === void 0 ? void 0 : last.iso) !== todayISO)
         return past;
     return t.todayClosed || last.revActual >= last.revTarget ? past + last.revTarget : past;
 }
@@ -2476,7 +2507,7 @@ function sleepDebtOf(life, todayISO) {
     const recentSleep = life.recent.filter((x) => isNum(x.sleepMin) && x.date >= addDaysISO_(todayISO, -6)).slice(-7);
     const sleepTarget = sleepPlan_(life).sleepMin;
     return {
-        sleepDebt7dHrs: recentSleep.length >= 2 ? r1(recentSleep.reduce((s, x) => s + Math.max(0, sleepTarget - (x.sleepMin ?? 0)), 0) / 60) : null,
+        sleepDebt7dHrs: recentSleep.length >= 2 ? r1(recentSleep.reduce((s, x) => { var _a; return s + Math.max(0, sleepTarget - ((_a = x.sleepMin) !== null && _a !== void 0 ? _a : 0)); }, 0) / 60) : null,
         sleepNightsLogged: recentSleep.length
     };
 }
@@ -2492,7 +2523,8 @@ function dowBarsOf(studyDays) {
     });
 }
 function forecastStats(facts, todayISO, ledger, subs) {
-    const startBk = ledger[ledger.length - 1]?.totalBacklog ?? 0;
+    var _a, _b;
+    const startBk = (_b = (_a = ledger[ledger.length - 1]) === null || _a === void 0 ? void 0 : _a.totalBacklog) !== null && _b !== void 0 ? _b : 0;
     const fc14 = forecast14(facts, todayISO, startBk, subs);
     const lastFc = fc14[fc14.length - 1];
     return { forecast14d: fc14, fcEndSqBacklog: lastFc ? lastFc.sqBacklog : startBk, fcEndPrBacklog: lastFc ? lastFc.prBacklog : startBk };
@@ -2503,10 +2535,10 @@ function forecastStats(facts, todayISO, ledger, subs) {
 // Tonight's hard cap is the earliest active cutoff, so a higher guardrail never relaxes a stricter one.
 /** v12.8.5: pace cap = wake target − sleep target − 15m wind-down (8 PM..11:59 PM); Boom-Bust −15m, Chain-Breaker −30m, Recovery −45m. */
 function sleepPlan_(life) {
-    const st = life?.settings;
+    const st = life === null || life === void 0 ? void 0 : life.settings;
     const pick = (v, lo, hi, dflt) => (isNum(v) && v >= lo && v <= hi ? v : dflt);
-    const wakeMin = pick(st?.wakeTargetMin, 180, 600, 260);
-    const sleepMin = pick(st?.sleepTargetMin, 240, 600, 360);
+    const wakeMin = pick(st === null || st === void 0 ? void 0 : st.wakeTargetMin, 180, 600, 260);
+    const sleepMin = pick(st === null || st === void 0 ? void 0 : st.sleepTargetMin, 240, 600, 360);
     const windDownMin = 15;
     const paceCapMin = clamp(wakeMin + 1440 - sleepMin - windDownMin, 1200, 1439);
     return {
@@ -2524,15 +2556,16 @@ function boomBustOf(loggedH, targetH, sleepMin, isDayOff) {
 /** '17_1' -> 17. Amendments and reserve lectures have no teaching day. */
 function teachingDayOf(code) {
     const m = /^(\d+)_/.exec(code.trim());
-    return m?.[1] !== undefined ? parseInt(m[1], 10) : null;
+    return (m === null || m === void 0 ? void 0 : m[1]) !== undefined ? parseInt(m[1], 10) : null;
 }
 /** Revision-First Lock: watched teaching days run 6+ ahead of revised ones. */
 function computeRevisionLock_(facts) {
+    var _a;
     const { lectures, mainSyllabusHrs: mainCap, revisedLectureHrs: revHrs, latestCumHrs: cum } = facts;
     const main = lectures.filter((l) => !isReserveLecture_(l, mainCap));
     const unrev = main.filter((l) => l.endHrs > revHrs + 0.02 && l.startHrs < cum - 0.02);
     let watchedMaxDay = 0;
-    let revisedMaxDay = teachingDayOf(facts.latestRevTill) ?? 0;
+    let revisedMaxDay = (_a = teachingDayOf(facts.latestRevTill)) !== null && _a !== void 0 ? _a : 0;
     for (const l of main) {
         const day = teachingDayOf(l.code);
         if (day === null)
@@ -2548,52 +2581,57 @@ function computeRevisionLock_(facts) {
 /** HRV < 20 ms and RHR > 82 bpm on two consecutive dates (today's complete reading decides; else the pair ending yesterday). */
 function recoveryOf(byDate, todayISO, cutoffMin) {
     const physio = (iso) => {
+        var _a, _b;
         const r = byDate[iso];
-        const hrv = r?.hrvSdnnMs ?? null, rhr = r?.restingHrBpm ?? null;
+        const hrv = (_a = r === null || r === void 0 ? void 0 : r.hrvSdnnMs) !== null && _a !== void 0 ? _a : null, rhr = (_b = r === null || r === void 0 ? void 0 : r.restingHrBpm) !== null && _b !== void 0 ? _b : null;
         return r && hrv !== null && rhr !== null ? { date: r.date, hrv, rhr } : null;
     };
     const isCrash = (p) => p !== null && p.hrv < 20 && p.rhr > 82;
     const [d2, d1, d0] = [-2, -1, 0].map((n) => physio(addDaysISO_(todayISO, n)));
-    const pair = d0 ? [d1 ?? null, d0] : [d2 ?? null, d1 ?? null];
+    const pair = d0 ? [d1 !== null && d1 !== void 0 ? d1 : null, d0] : [d2 !== null && d2 !== void 0 ? d2 : null, d1 !== null && d1 !== void 0 ? d1 : null];
     const days = pair.every(isCrash) ? pair.map((p) => ({ date: p.date, hrv: r1(p.hrv), rhr: Math.round(p.rhr) })) : [];
     const active = days.length > 0;
     return { active, days, cutoffMin };
 }
 /** Night-2 Chain-Breaker: today's sleep onset was past midnight, unless today was a genuine late office exit. */
 function chainBreakerOf(byDate, life, todayISO, cutoffMin) {
+    var _a, _b, _c;
     const todayLd = byDate[todayISO];
     const yestISO = addDaysISO_(todayISO, -1);
-    const lateLine = life.settings?.lateExitMin ?? OFFICE_DLS_.NORMAL_OFF_DEP_MIN;
+    const lateLine = (_b = (_a = life.settings) === null || _a === void 0 ? void 0 : _a.lateExitMin) !== null && _b !== void 0 ? _b : OFFICE_DLS_.NORMAL_OFF_DEP_MIN;
     const isLateExit = (ld) => {
         if (!ld)
             return false;
         const dep = lifeClockMin_(ld.officeDepartureTime);
         return ld.isLateOfficeExit === true || (dep !== null && dep > lateLine);
     };
-    const bed = todayLd?.bedtimeRelMin ?? null;
+    const bed = (_c = todayLd === null || todayLd === void 0 ? void 0 : todayLd.bedtimeRelMin) !== null && _c !== void 0 ? _c : null;
     return {
         active: bed !== null && bed >= 0 && !isLateExit(todayLd),
-        lastBedtimeLabel: bed !== null ? firstStr(todayLd?.bedtimeLabel, formatRelMinClock_(bed)) : '',
+        lastBedtimeLabel: bed !== null ? firstStr(todayLd === null || todayLd === void 0 ? void 0 : todayLd.bedtimeLabel, formatRelMinClock_(bed)) : '',
         wasGenuineLateOffice: isLateExit(byDate[yestISO]), cutoffMin
     };
 }
 /** Today's Boom-Bust, else yesterday's (same formula either side of the rollover). */
 function boomBustGuard(facts, byDate, todayISO, cutoffMin) {
-    const hit = boomBustToday(facts, byDate[todayISO]) ?? boomBustYesterday(facts, byDate, todayISO);
-    return { active: hit !== null, ratio: hit?.ratio ?? 0, sleepMin: hit?.sleepMin ?? null, cutoffMin };
+    var _a, _b, _c;
+    const hit = (_a = boomBustToday(facts, byDate[todayISO])) !== null && _a !== void 0 ? _a : boomBustYesterday(facts, byDate, todayISO);
+    return { active: hit !== null, ratio: (_b = hit === null || hit === void 0 ? void 0 : hit.ratio) !== null && _b !== void 0 ? _b : 0, sleepMin: (_c = hit === null || hit === void 0 ? void 0 : hit.sleepMin) !== null && _c !== void 0 ? _c : null, cutoffMin };
 }
 const boomBustOfDay = (d, sleepMin) => boomBustOf(dayCreditLecHrs_(d) + d.revDoneHrs, d.lecTargetHrs + d.revTargetHrs, sleepMin, d.isDayOff);
 function boomBustToday(facts, ld) {
-    const sleepMin = ld?.sleepMin ?? null;
+    var _a;
+    const sleepMin = (_a = ld === null || ld === void 0 ? void 0 : ld.sleepMin) !== null && _a !== void 0 ? _a : null;
     const t = facts.todayObj;
     if (t)
         return boomBustOfDay(t, sleepMin);
     return boomBustOf(facts.todayWatchedMins / 60 + facts.todayRevDoneMins / 60, facts.todayTargetMins / 60 + facts.todayRevTargetMins / 60, sleepMin, false);
 }
 function boomBustYesterday(facts, byDate, todayISO) {
+    var _a, _b;
     const yestISO = addDaysISO_(todayISO, -1);
     const y = facts.dailyRows.find((d) => d.iso === yestISO);
-    return y ? boomBustOfDay(y, byDate[yestISO]?.sleepMin ?? null) : null;
+    return y ? boomBustOfDay(y, (_b = (_a = byDate[yestISO]) === null || _a === void 0 ? void 0 : _a.sleepMin) !== null && _b !== void 0 ? _b : null) : null;
 }
 /** Feed-row and today-signal fields for the same ping. */
 const TRAVEL_PINGS = [
@@ -2602,16 +2640,18 @@ const TRAVEL_PINGS = [
 ];
 /** Travel-safe Day Mode metadata from today's pings: any place ping or 2,500+ steps confirms the commute. */
 function dayModeOf(todayLd, life, isWeekend) {
+    var _a, _b;
     const sig = life.today;
-    const steps = todayLd?.steps ?? sig?.todaySteps ?? null;
-    const confirmed = TRAVEL_PINGS.some(([feedKey, sigKey]) => firstStr(todayLd?.[feedKey], sig?.[sigKey]) !== '') || (steps !== null && steps >= 2500);
+    const steps = (_b = (_a = todayLd === null || todayLd === void 0 ? void 0 : todayLd.steps) !== null && _a !== void 0 ? _a : sig === null || sig === void 0 ? void 0 : sig.todaySteps) !== null && _b !== void 0 ? _b : null;
+    const confirmed = TRAVEL_PINGS.some(([feedKey, sigKey]) => firstStr(todayLd === null || todayLd === void 0 ? void 0 : todayLd[feedKey], sig === null || sig === void 0 ? void 0 : sig[sigKey]) !== '') || (steps !== null && steps >= 2500);
     const weekdayState = confirmed ? 'commute_confirmed' : 'uncertain';
     return { isWeekend, travelState: isWeekend ? 'weekend' : weekdayState, confirmedOfficeOrTravel: confirmed };
 }
 function computeGuardrails_(facts, life, todayISO) {
+    var _a, _b, _c, _d, _e;
     const sp = sleepPlan_(life);
     const byDate = indexBy(life.recent.filter((r) => r.date !== '' && r.date <= todayISO), (r) => r.date);
-    const dayShort = firstStr(facts.todayObj?.dayShort.trim(), DAY_NAMES[isoDow_(todayISO)]);
+    const dayShort = firstStr((_a = facts.todayObj) === null || _a === void 0 ? void 0 : _a.dayShort.trim(), DAY_NAMES[isoDow_(todayISO)]);
     const isWeekend = ['sat', 'sun'].includes(dayShort.toLowerCase());
     const recovery = recoveryOf(byDate, todayISO, sp.recoveryMin);
     const chainBreaker = chainBreakerOf(byDate, life, todayISO, sp.chainBreakerMin);
@@ -2635,7 +2675,7 @@ function computeGuardrails_(facts, life, todayISO) {
             }],
         [boomBust.active, {
                 id: 'boom_bust', pill: 'BOOM-BUST · ' + cap, tone: 'amber',
-                title: `Boom-Bust Risk (${boomBust.ratio}× target on ${((boomBust.sleepMin ?? 0) / 60).toFixed(1)}h sleep)`,
+                title: `Boom-Bust Risk (${boomBust.ratio}× target on ${(((_b = boomBust.sleepMin) !== null && _b !== void 0 ? _b : 0) / 60).toFixed(1)}h sleep)`,
                 sub: `Lock normal target + ${cap} sleep to prevent a crash.`
             }],
         [mondayGuard.active, {
@@ -2644,9 +2684,9 @@ function computeGuardrails_(facts, life, todayISO) {
                 sub: 'Protects Monday from the weekend jetlag drop (4.79h / 21.9 ms).'
             }]
     ];
-    const activeBanner = banners.find(([on]) => on)?.[1] ?? null;
+    const activeBanner = (_d = (_c = banners.find(([on]) => on)) === null || _c === void 0 ? void 0 : _c[1]) !== null && _d !== void 0 ? _d : null;
     return {
-        version: '11.1.4', priority: activeBanner?.id ?? 'pace_cap', hardCapMin, hardCapLabel: cap, sleepPlan: sp,
+        version: '11.1.4', priority: (_e = activeBanner === null || activeBanner === void 0 ? void 0 : activeBanner.id) !== null && _e !== void 0 ? _e : 'pace_cap', hardCapMin, hardCapLabel: cap, sleepPlan: sp,
         activeBanner, recovery, chainBreaker, boomBust, mondayGuard, revisionLock: computeRevisionLock_(facts),
         dayMode: dayModeOf(byDate[todayISO], life, isWeekend),
         bedtimeDrift: life.bedtime7d
@@ -2666,7 +2706,7 @@ function kobeTodayOrder_(left) {
 
 // ---- 18_coach.ts ----
 // Coach: up to 4 cards, most urgent first. Sleep guardrails override hero-marathon orders.
-const card = (c) => ({ ...c, tapeLine: c.tapeLine ?? c.copy });
+const card = (c) => { var _a; return ({ ...c, tapeLine: (_a = c.tapeLine) !== null && _a !== void 0 ? _a : c.copy }); };
 function crashRiskLine_(v) {
     const f = v.crashFactors;
     if (v.crashRiskPct === null || f.n === 0)
@@ -2677,10 +2717,11 @@ function crashRiskLine_(v) {
 }
 const riskSuffix = (v) => (crashRiskLine_(v) !== '' ? ' · ' + crashRiskLine_(v) : '');
 function coachContext(i) {
+    var _a;
     const { facts, stats, q, g, v } = i;
     const t = facts.todayObj;
     const sp = sleepPlan_(i.life);
-    const todayIso = t?.iso ?? '';
+    const todayIso = (_a = t === null || t === void 0 ? void 0 : t.iso) !== null && _a !== void 0 ? _a : '';
     return {
         facts, stats, q, v, g, t, sp, todayIso, ...sleepFlags(g, v), ...dlsOf(t),
         istHour: new Date(Date.now() + 5.5 * 3600000).getUTCHours(),
@@ -2702,9 +2743,10 @@ function sleepFlags(g, v) {
 }
 /** Today's Office DLS numbers: plan, fair and done hours, and whether the morning floor is banked. */
 function dlsOf(t) {
+    var _a;
     if (!t)
         return { dlsMode: null, dlsPlanH: 0, dlsFairH: 0, dlsDoneH: 0, lateOfficeBanked: false, dlsOpen: false };
-    const dlsMode = t.isDayOff ? null : t.fairMode ?? null;
+    const dlsMode = t.isDayOff ? null : (_a = t.fairMode) !== null && _a !== void 0 ? _a : null;
     const dlsPlanH = dayTotTgtHrs_(t), dlsFairH = dayFairTgtHrs_(t), dlsDoneH = dayTotScoreHrs_(t);
     return {
         dlsMode, dlsPlanH, dlsFairH, dlsDoneH,
@@ -2726,11 +2768,12 @@ function officeRecoveryLine(c, lostHrs, who) {
     return `${ate}: recover +${fmtHm(Math.ceil(lostMin / rest.length))}/day over the next ${rest.length} day${rest.length === 1 ? '' : 's'}${sat}.`;
 }
 function lateOfficeCard(c) {
+    var _a, _b;
     const { t, capLbl, dlsFairH: fair, dlsPlanH: plan, dlsDoneH: done } = c;
     if (!c.lateOfficeBanked || !t)
         return null;
-    const capLost = t.capLostHrs ?? 0; // v12.8.12: hours tonight's earlier guardrail cap took
-    const split = officeRecoveryLine(c, (t.officeLostHrs ?? 0) + capLost, capLost > 0.005 ? `Cipla + tonight's ${capLbl} cap` : 'Cipla');
+    const capLost = (_a = t.capLostHrs) !== null && _a !== void 0 ? _a : 0; // v12.8.12: hours tonight's earlier guardrail cap took
+    const split = officeRecoveryLine(c, ((_b = t.officeLostHrs) !== null && _b !== void 0 ? _b : 0) + capLost, capLost > 0.005 ? `Cipla + tonight's ${capLbl} cap` : 'Cipla');
     const splitTail = split !== '' ? ' ' + split : '';
     const msg = `Late Cipla exit — 2:15 PM target banked, protect ${capLbl} cap.`;
     return card({
@@ -2848,6 +2891,7 @@ function sundayCard(c) {
 }
 /** P4: Surge Cap (lectures + revision >= target + 2h), else Boom-Bust watch. */
 function surgeCard(c) {
+    var _a;
     const { t, g, capLbl, acwrVal, mtbfDays } = c;
     const done = t ? dayCreditLecHrs_(t) + t.revDoneHrs : 0;
     const tgt = t ? dayTotTgtHrs_(t) : 0;
@@ -2867,7 +2911,7 @@ function surgeCard(c) {
     const boomLbl = formatRelMinClock_(c.sp.boomBustMin);
     return card({
         id: 'boom_bust', priority: 2.3, severity: 'HIGH', tag: 'Boom-Bust',
-        number: `Boom-Bust watch (${g.boomBust.ratio}x on ${((g.boomBust.sleepMin ?? 0) / 60).toFixed(1)}h sleep)`,
+        number: `Boom-Bust watch (${g.boomBust.ratio}x on ${(((_a = g.boomBust.sleepMin) !== null && _a !== void 0 ? _a : 0) / 60).toFixed(1)}h sleep)`,
         copy: `The moment of greatest peril is the moment of victory. Hold normal target today and close books by ${boomLbl}.`,
         rawMath: 'Output >1.4x target on <4.5h sleep reliably triggers a 24-48h dip.',
         why: 'Heavy output on under 4.5h sleep triggers a dip within 24-48 hours.',
@@ -2990,13 +3034,14 @@ function dayOffCard(c) {
     });
 }
 function computeCoach_(i) {
+    var _a;
     const c = coachContext(i);
     const cards = [lateOfficeCard(c), earlyOfficeCard(c), sleepCard(c), revisionCard(c), sundayCard(c), surgeCard(c), new100Card(c), paceCard(c)]
         .filter((x) => x !== null);
     if (!cards.some((x) => x.id === 'surge_cap' || x.id === 'boom_bust'))
         cards.push(cadenceCard(c));
     cards.push(...anchorCards(c).slice(0, Math.max(0, 3 - cards.length)));
-    if (c.t?.isDayOff === true)
+    if (((_a = c.t) === null || _a === void 0 ? void 0 : _a.isDayOff) === true)
         cards.unshift(dayOffCard(c));
     return cards.sort((a, b) => a.priority - b.priority).slice(0, 4);
 }
@@ -3028,11 +3073,12 @@ function revBehindByIso(facts, todayISO) {
 }
 /** Consistency: 1 − Gini of min(1, actual / Fair Target). */
 function consistencyOf(u) {
+    var _a;
     const total = sum(u);
     if (total <= 1e-9)
         return { C: 0, gini: 0 };
     if (u.length === 1)
-        return { C: u[0] ?? 0, gini: 0 };
+        return { C: (_a = u[0]) !== null && _a !== void 0 ? _a : 0, gini: 0 };
     let absDiff = 0;
     for (const a of u)
         for (const b of u)
@@ -3042,10 +3088,11 @@ function consistencyOf(u) {
 }
 /** Lagging: days with backlog > 0.5h (lectures behind + revision behind) and the longest such run. */
 function backlogRuns(win, revBehind) {
+    var _a, _b;
     let days = 0, run = 0, maxRun = 0;
     for (const d of win) {
-        const lecBehind = d.aheadHrs !== null ? Math.max(0, -d.aheadHrs) : Math.max(0, (d.planPos ?? 0) - d.cumHrs);
-        if (lecBehind + (revBehind[d.iso] ?? 0) > 0.5) {
+        const lecBehind = d.aheadHrs !== null ? Math.max(0, -d.aheadHrs) : Math.max(0, ((_a = d.planPos) !== null && _a !== void 0 ? _a : 0) - d.cumHrs);
+        if (lecBehind + ((_b = revBehind[d.iso]) !== null && _b !== void 0 ? _b : 0) > 0.5) {
             days++;
             maxRun = Math.max(maxRun, ++run);
         }
@@ -3063,12 +3110,13 @@ function computeDisciplineIndex_(facts, todayISO) {
         return { score: 0, n: 0, windowMax: 28, C: 0, D: 0, L: 0, ptsC: 0, ptsD: 0, ptsL: 0, gini: 0, surgeShare: 0, daysInBacklog: 0, maxBacklogRun: 0 };
     const acts = win.map(disciplineActual);
     // v12.8.11: C on the Fair Target; D and L stay on the Plan Target
-    const { C, gini } = consistencyOf(win.map((d, i) => clamp(dayFairTgtHrs_(d) > 0 ? (acts[i] ?? 0) / dayFairTgtHrs_(d) : 0, 0, 1)));
+    const { C, gini } = consistencyOf(win.map((d, i) => { var _a; return clamp(dayFairTgtHrs_(d) > 0 ? ((_a = acts[i]) !== null && _a !== void 0 ? _a : 0) / dayFairTgtHrs_(d) : 0, 0, 1); }));
     // D (anti-cramming): 1 − EWMA0.15(surge over target) / EWMA0.15(actual)
     const alpha = 0.15;
     let ewmaSurge = 0, ewmaAct = 0;
     win.forEach((d, i) => {
-        const a = acts[i] ?? 0, surge = Math.max(0, a - dayTotTgtHrs_(d));
+        var _a;
+        const a = (_a = acts[i]) !== null && _a !== void 0 ? _a : 0, surge = Math.max(0, a - dayTotTgtHrs_(d));
         ewmaSurge = i === 0 ? surge : alpha * surge + (1 - alpha) * ewmaSurge;
         ewmaAct = i === 0 ? a : alpha * a + (1 - alpha) * ewmaAct;
     });
@@ -3134,7 +3182,7 @@ function experimentSummary(rows) {
     const vals = rows.map(dayTotCreditHrs_);
     const mean = sum(vals) / n;
     const variance = n > 1 ? vals.reduce((s, v) => s + Math.pow(v - mean, 2), 0) / (n - 1) : 0;
-    const hits = rows.filter((d) => (dayFairPct_(d) ?? 0) >= CONFIG.HIT_THRESHOLD_PCT).length; // v12.8.11 Fair
+    const hits = rows.filter((d) => { var _a; return ((_a = dayFairPct_(d)) !== null && _a !== void 0 ? _a : 0) >= CONFIG.HIT_THRESHOLD_PCT; }).length; // v12.8.11 Fair
     return {
         n, meanHrs: r2(mean), sd: r2(Math.sqrt(variance)), hitPct: Math.round((hits / n) * 100),
         revDays: rows.filter((d) => d.revDoneHrs > 0.01).length, meanRevHrs: r2(rows.reduce((s, d) => s + d.revDoneHrs, 0) / n)
@@ -3191,16 +3239,17 @@ function lifeTravelMin_(h) {
 }
 const isWeekdayIso = (iso) => isWeekdayDow(isoDow_(iso));
 function lifeContext(facts, life, todayISO) {
-    const hist = life.history ?? [];
+    var _a, _b, _c, _d, _e, _f;
+    const hist = (_a = life.history) !== null && _a !== void 0 ? _a : [];
     return {
-        facts, life, todayISO, hist, sp: sleepPlan_(life), settings: life.settings ?? null,
+        facts, life, todayISO, hist, sp: sleepPlan_(life), settings: (_b = life.settings) !== null && _b !== void 0 ? _b : null,
         byDate: indexBy(hist.filter((h) => h.date !== ''), (h) => h.date),
         rowByIso: indexBy(facts.dailyRows, (d) => d.iso),
-        lateExitMin: life.settings?.lateExitMin ?? OFFICE_DLS_.NORMAL_OFF_DEP_MIN,
-        planStartMin: lifeClockMin_(life.settings?.libraryPlanStart), planEndMin: lifeClockMin_(life.settings?.libraryPlanEnd)
+        lateExitMin: (_d = (_c = life.settings) === null || _c === void 0 ? void 0 : _c.lateExitMin) !== null && _d !== void 0 ? _d : OFFICE_DLS_.NORMAL_OFF_DEP_MIN,
+        planStartMin: lifeClockMin_((_e = life.settings) === null || _e === void 0 ? void 0 : _e.libraryPlanStart), planEndMin: lifeClockMin_((_f = life.settings) === null || _f === void 0 ? void 0 : _f.libraryPlanEnd)
     };
 }
-const phoneOn = (c, iso) => c.byDate[addDaysISO_(iso, 1)]?.phonePrevMin ?? null;
+const phoneOn = (c, iso) => { var _a, _b; return (_b = (_a = c.byDate[addDaysISO_(iso, 1)]) === null || _a === void 0 ? void 0 : _a.phonePrevMin) !== null && _b !== void 0 ? _b : null; };
 /** One day's Time Audit (raw parts; the browser does the live clock maths). */
 function timeAuditOf(c, iso) {
     const isToday = iso === c.todayISO;
@@ -3237,7 +3286,7 @@ function pingParts(c, t) {
         libDeltaMin: la !== null && c.planStartMin !== null ? la - c.planStartMin : null,
         lateByMin: offDep !== null && offDep > c.lateExitMin ? offDep - c.lateExitMin : 0,
         // v12.8.16: the day's Train Ping leave time replaces the Settings library_plan_end when present
-        libPlanEndMin: trainLeave ?? c.planEndMin
+        libPlanEndMin: trainLeave !== null && trainLeave !== void 0 ? trainLeave : c.planEndMin
     };
 }
 /** Usual weekday ping times (median of the last 10 earlier weekdays with that ping) and the office -> home commute. */
@@ -3266,18 +3315,20 @@ function lifeStudyDays(c) {
     return c.facts.dailyRows
         .filter((d) => d.iso <= c.todayISO && !(d.iso === c.todayISO && !d.done) && !d.isDayOff && !(d.testHrs > 0) && dayFairTgtHrs_(d) > 0)
         .map((d) => {
+        var _a, _b, _c, _d;
         const h = c.byDate[d.iso], hrs = dayTotCreditHrs_(d), tgt = dayFairTgtHrs_(d);
         return {
             iso: d.iso, dow: isoDow_(d.iso), hrs, tgt, crash: hrs < tgt * (CONFIG.COLLAPSE_THRESHOLD_PCT / 100),
-            wake: h?.wakeMin ?? null, steps: h?.steps ?? null, office: (h?.offArr ?? '') !== '', library: (h?.libArr ?? '') !== '', phone: phoneOn(c, d.iso)
+            wake: (_a = h === null || h === void 0 ? void 0 : h.wakeMin) !== null && _a !== void 0 ? _a : null, steps: (_b = h === null || h === void 0 ? void 0 : h.steps) !== null && _b !== void 0 ? _b : null, office: ((_c = h === null || h === void 0 ? void 0 : h.offArr) !== null && _c !== void 0 ? _c : '') !== '', library: ((_d = h === null || h === void 0 ? void 0 : h.libArr) !== null && _d !== void 0 ? _d : '') !== '', phone: phoneOn(c, d.iso)
         };
     });
 }
 const LEVER_MIN_N = 5;
 function lever(s) {
+    var _a;
     const aMed = medianOf(s.a.map((x) => x.hrs)), bMed = medianOf(s.b.map((x) => x.hrs));
     const crashPct = (set) => (set.length > 0 ? Math.round((100 * set.filter((x) => x.crash).length) / set.length) : null);
-    const ready = s.extra.ready ?? (s.a.length >= 1 && s.b.length >= 1);
+    const ready = (_a = s.extra.ready) !== null && _a !== void 0 ? _a : (s.a.length >= 1 && s.b.length >= 1);
     return {
         key: s.key, label: s.label, aLabel: s.aLabel, bLabel: s.bLabel, aN: s.a.length, bN: s.b.length, n: s.a.length + s.b.length,
         aMedHrs: aMed !== null ? r1(aMed) : null, bMedHrs: bMed !== null ? r1(bMed) : null,
@@ -3288,6 +3339,7 @@ function lever(s) {
 }
 /** Home vs Office weekdays: office pings once there are 5+ pinged office days (from the first ping), else >= 4000 steps. */
 function homeLever(c, wk) {
+    var _a;
     const pingOfficeDays = wk.filter((x) => x.office).length;
     const usePings = pingOfficeDays >= LEVER_MIN_N;
     const firstPing = wk.filter((x) => x.office).reduce((m, x) => (m === '' || x.iso < m ? x.iso : m), '');
@@ -3295,7 +3347,7 @@ function homeLever(c, wk) {
     const isOffice = (x) => (byPing(x) ? x.office : x.office || (x.steps !== null && x.steps >= 4000));
     const known = wk.filter((x) => byPing(x) || x.office || x.steps !== null);
     const t = c.byDate[c.todayISO];
-    const todayOffice = (t?.offArr ?? '') !== '' || (!usePings && t !== undefined && isNum(t.steps) && t.steps >= 4000);
+    const todayOffice = ((_a = t === null || t === void 0 ? void 0 : t.offArr) !== null && _a !== void 0 ? _a : '') !== '' || (!usePings && t !== undefined && isNum(t.steps) && t.steps >= 4000);
     return lever({
         key: 'home', label: 'Home vs Office weekdays', aLabel: 'Home', bLabel: 'Office', a: known.filter((x) => !isOffice(x)), b: known.filter(isOffice),
         extra: { method: usePings ? 'pings' : 'steps', todaySide: isWeekdayIso(c.todayISO) && todayOffice ? 'b' : null }
@@ -3310,11 +3362,12 @@ function wakeSide(wake) {
     return wake > 300 ? 'b' : null;
 }
 function leversOf(c, days, todayWake) {
+    var _a, _b;
     const wk = days.filter((x) => isWeekdayDow(x.dow));
     const libA = wk.filter((x) => x.library), libB = wk.filter((x) => !x.library);
     const ph = days.filter((x) => x.phone !== null);
-    const phMed = medianOf(ph.map((x) => x.phone ?? 0));
-    const phLo = phMed === null ? [] : ph.filter((x) => (x.phone ?? 0) <= phMed), phHi = phMed === null ? [] : ph.filter((x) => (x.phone ?? 0) > phMed);
+    const phMed = medianOf(ph.map((x) => { var _a; return (_a = x.phone) !== null && _a !== void 0 ? _a : 0; }));
+    const phLo = phMed === null ? [] : ph.filter((x) => { var _a; return ((_a = x.phone) !== null && _a !== void 0 ? _a : 0) <= phMed; }), phHi = phMed === null ? [] : ph.filter((x) => { var _a; return ((_a = x.phone) !== null && _a !== void 0 ? _a : 0) > phMed; });
     const enough = (a, b) => a.length >= LEVER_MIN_N && b.length >= LEVER_MIN_N;
     return [
         lever({
@@ -3329,7 +3382,7 @@ function leversOf(c, days, todayWake) {
         }),
         lever({
             key: 'library', label: 'Library ROI (weekdays)', aLabel: 'Library', bLabel: 'No library', a: libA, b: libB,
-            extra: { ready: enough(libA, libB), todaySide: (c.byDate[c.todayISO]?.libArr ?? '') !== '' ? 'a' : null }
+            extra: { ready: enough(libA, libB), todaySide: ((_b = (_a = c.byDate[c.todayISO]) === null || _a === void 0 ? void 0 : _a.libArr) !== null && _b !== void 0 ? _b : '') !== '' ? 'a' : null }
         }),
         lever({
             key: 'phone', label: 'Screen-Time Tax', aLabel: 'Lighter phone days', bLabel: 'Heavier phone days', a: phLo, b: phHi,
@@ -3340,11 +3393,12 @@ function leversOf(c, days, todayWake) {
 /** Last 7 calendar days (today included while open). */
 function lifeLast7(c) {
     return [6, 5, 4, 3, 2, 1, 0].map((k) => {
+        var _a, _b;
         const iso = addDaysISO_(c.todayISO, -k);
         const h = c.byDate[iso];
-        const bed = h?.bedtimeRelMin ?? null, phone = phoneOn(c, iso);
+        const bed = (_a = h === null || h === void 0 ? void 0 : h.bedtimeRelMin) !== null && _a !== void 0 ? _a : null, phone = phoneOn(c, iso);
         return {
-            iso, dow: isoDow_(iso), isToday: iso === c.todayISO, wakeMin: h?.wakeMin ?? null,
+            iso, dow: isoDow_(iso), isToday: iso === c.todayISO, wakeMin: (_b = h === null || h === void 0 ? void 0 : h.wakeMin) !== null && _b !== void 0 ? _b : null,
             sleepMin: h && isNum(h.sleepMin) ? Math.round(h.sleepMin) : null,
             // v12.8.20: the night before (sleep onset on this date's row); bedRelMin < 0 = before midnight
             bedRelMin: bed !== null ? Math.round(bed) : null,
@@ -3360,23 +3414,25 @@ function last7Study(d) {
 }
 /** Body & Focus extras: HRV and RHR vs the 6-month baseline, social jetlag. */
 function lifeBody(c) {
+    var _a, _b;
     const { hist, todayISO } = c;
-    const base = c.life.baseline ?? null;
+    const base = (_a = c.life.baseline) !== null && _a !== void 0 ? _a : null;
     const past = hist.filter((h) => h.date <= todayISO);
     const mids = past.filter((h) => h.date > addDaysISO_(todayISO, -28))
         .flatMap((h) => { const mid = sleepMid(h.bedtimeRelMin, h.wakeMin); return mid !== null ? [{ iso: h.date, mid }] : []; });
     const jet = socialJetlagFromMids_(mids);
     return {
         ...latestVitals(past), ...baselineParts(base),
-        jetlagHrs: jet.hrs, jetlagFreeN: jet.freeN, jetlagWorkN: jet.workN, jetlagBaseHrs: base?.jetlag.hrs ?? null,
+        jetlagHrs: jet.hrs, jetlagFreeN: jet.freeN, jetlagWorkN: jet.workN, jetlagBaseHrs: (_b = base === null || base === void 0 ? void 0 : base.jetlag.hrs) !== null && _b !== void 0 ? _b : null,
         showJetlag: [5, 6].includes(isoDow_(todayISO)) && jet.hrs !== null && jet.hrs > 1.5
     };
 }
 function latestVitals(past) {
+    var _a, _b;
     const lastHrv = [...past].reverse().find((h) => h.hrvSdnnMs !== null), lastRhr = [...past].reverse().find((h) => h.restingHrBpm !== null);
     return {
-        hrv: lastHrv ? { date: lastHrv.date, value: r1(lastHrv.hrvSdnnMs ?? 0) } : null,
-        rhr: lastRhr ? { date: lastRhr.date, value: Math.round(lastRhr.restingHrBpm ?? 0) } : null
+        hrv: lastHrv ? { date: lastHrv.date, value: r1((_a = lastHrv.hrvSdnnMs) !== null && _a !== void 0 ? _a : 0) } : null,
+        rhr: lastRhr ? { date: lastRhr.date, value: Math.round((_b = lastRhr.restingHrBpm) !== null && _b !== void 0 ? _b : 0) } : null
     };
 }
 function baselineParts(base) {
@@ -3401,6 +3457,7 @@ function computeLife_(facts, life, todayISO) {
  * at the main syllabus + revision), required (the goal's even pace from your last logged day to each deadline).
  */
 function computeWorm_(facts, goal, todayISO) {
+    var _a, _b;
     const mainHrs = facts.mainSyllabusHrs, revTotal = goal.revTotalHrs;
     const endISO = goal.revDeadlineISO, lecISO = goal.lecDeadlineISO;
     const span = facts.dailyRows.filter((d) => d.iso <= endISO);
@@ -3414,9 +3471,10 @@ function computeWorm_(facts, goal, todayISO) {
     const plan = [], actual = [];
     let planRev = 0, actRev = 0, lastCum = 0;
     span.forEach((d, i) => {
+        var _a;
         if (d.iso <= todayISO) {
             planRev += d.revTargetHrs;
-            plan.push(r1(Math.min(mainHrs, d.planPos ?? 0) + Math.min(revTotal, planRev)));
+            plan.push(r1(Math.min(mainHrs, (_a = d.planPos) !== null && _a !== void 0 ? _a : 0) + Math.min(revTotal, planRev)));
         }
         if (d.iso < todayISO || (d.iso === todayISO && (d.done || d.creditedWatchedHrs > 0 || d.revDoneHrs > 0))) {
             actRev += Math.max(0, d.revDoneHrs) + (i === firstRevIdx ? revBaseline : 0);
@@ -3438,7 +3496,7 @@ function computeWorm_(facts, goal, todayISO) {
     }
     return {
         startISO: first.iso, endISO, lecDeadlineISO: lecISO, days: span.length, todayIdx: span.findIndex((d) => d.iso === todayISO),
-        lecDeadlineIdx: lecIdx, target: r1(mainHrs + revTotal), plan, actual, required, requiredEnd: required[required.length - 1]?.v ?? null
+        lecDeadlineIdx: lecIdx, target: r1(mainHrs + revTotal), plan, actual, required, requiredEnd: (_b = (_a = required[required.length - 1]) === null || _a === void 0 ? void 0 : _a.v) !== null && _b !== void 0 ? _b : null
     };
 }
 
@@ -3460,15 +3518,16 @@ function optNum(v, lo, hi) {
 }
 const intOf = (v) => parseInt(String(v), 10);
 function normalizeScenario(sc) {
+    var _a, _b, _c, _d;
     const buffer = Number(sc.bkBufferPct), nrrDays = intOf(sc.nrrDays);
     return {
-        mode: optionOf(sc.mode ?? 'normal', SCENARIOS) ?? 'normal',
+        mode: (_b = optionOf((_a = sc.mode) !== null && _a !== void 0 ? _a : 'normal', SCENARIOS)) !== null && _b !== void 0 ? _b : 'normal',
         bkFromIso: isoOrEmpty(sc.bkFromIso), bkToIso: isoOrEmpty(sc.bkToIso),
         bkBufferPct: isFinite(buffer) ? clamp(Math.round(buffer), 0, 150) : 0,
-        bkRatioMode: optionOf(sc.bkRatioMode, ['current', 'equal', 'custom']) ?? 'current',
+        bkRatioMode: (_c = optionOf(sc.bkRatioMode, ['current', 'equal', 'custom'])) !== null && _c !== void 0 ? _c : 'current',
         bkWdL: optNum(sc.bkWdL, 0, 16), bkSatL: optNum(sc.bkSatL, 0, 16), bkSunL: optNum(sc.bkSunL, 0, 16),
         bkWdR: optNum(sc.bkWdR, 0, 10), bkSatR: optNum(sc.bkSatR, 0, 10), bkSunR: optNum(sc.bkSunR, 0, 10),
-        nrrMode: optionOf(sc.nrrMode, ['both', 'lectures', 'revision']) ?? 'both',
+        nrrMode: (_d = optionOf(sc.nrrMode, ['both', 'lectures', 'revision'])) !== null && _d !== void 0 ? _d : 'both',
         nrrDays: isFinite(nrrDays) ? clamp(nrrDays, 1, 60) : 10,
         bkWtWd: optNum(sc.bkWtWd, 0, 10), bkWtSat: optNum(sc.bkWtSat, 0, 10), bkWtSun: optNum(sc.bkWtSun, 0, 10),
         nrrDateIso: isoOrEmpty(sc.nrrDateIso), nrrTargetPct: optNum(sc.nrrTargetPct, 0, 100),
@@ -3536,7 +3595,7 @@ function saveUiModes(payload) {
         const scenario = postedScenario(payload, next.scenario, new Date().toISOString());
         if (scenario)
             next.scenario = scenario;
-        const stale = posted?.stale === true;
+        const stale = (posted === null || posted === void 0 ? void 0 : posted.stale) === true;
         if (stale && !scenario)
             return { ok: true, todayISO, staleDayModeIgnored: true, uiModes: existing };
         const uiModes = normalizeUiModes_(next, todayISO);
@@ -3648,10 +3707,11 @@ function setDayMode(a1, a2, a3) {
 // End-of-day save (also Rain Day and Undo). Guarded by: the PIN, a yesterday..today write window, per-row revision
 // numbers (Undo never erases another device's newer save), a 10-ID mutation log (lost-ack retries) and a clock check.
 function parseSave(p) {
+    var _a;
     return {
         kind: saveKindOf(p), raw: p, targetISO: str(p.targetISO), stopLecRaw: str(p.stopLec), stopLec: str(p.stopLec).trim(),
         stopTime: str(p.stopTime).trim(), revTill: str(p.revisedTill).trim(), notes: str(p.notes),
-        isDone: Boolean(p.isDone), isRain: Boolean(p.isRain), clientTs: Number(p.clientTs ?? 0), clientMutId: str(p.clientMutationId).trim()
+        isDone: Boolean(p.isDone), isRain: Boolean(p.isRain), clientTs: Number((_a = p.clientTs) !== null && _a !== void 0 ? _a : 0), clientMutId: str(p.clientMutationId).trim()
     };
 }
 function saveKindOf(p) {
@@ -3685,7 +3745,7 @@ function assertSaveWindow(iso, allowHistorical) {
 // v12.6.5 (C6): cap the stored time at the server clock and allow 2 min of skew.
 const SAVE_CLOCK_SKEW_MS_ = 2 * 60 * 1000;
 function isStaleClientSave_(lastTsRaw, clientTs, serverNow) {
-    const lastTs = Math.min(Number(lastTsRaw ?? 0), serverNow);
+    const lastTs = Math.min(Number(lastTsRaw !== null && lastTsRaw !== void 0 ? lastTsRaw : 0), serverNow);
     if (!(lastTs > 0))
         return false;
     if (!isFinite(clientTs) || clientTs <= 0)
@@ -3726,10 +3786,11 @@ function assertSaveFields(s, lectures) {
         throw new Error('Unknown revision lecture code: ' + s.revTill.slice(0, 40));
 }
 function assertStopTime(t) {
+    var _a;
     if (t === '')
         return;
     const m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(t);
-    const ok = m !== null && Number(m[1]) <= 23 && Number(m[2]) <= 59 && Number(m[3] ?? 0) <= 59;
+    const ok = m !== null && Number(m[1]) <= 23 && Number(m[2]) <= 59 && Number((_a = m[3]) !== null && _a !== void 0 ? _a : 0) <= 59;
     if (!ok)
         throw new Error('Invalid stopTime format (expected H:MM or HH:MM:SS with 00-59 min/sec): ' + t.slice(0, 30));
 }
@@ -4095,7 +4156,7 @@ function sanitizePublicAppState_(state) {
 function cachedAppState(key, studyISO) {
     try {
         const parsed = JSON.parse(firstStr(cache().get(key), 'null'));
-        return parsed?.todayISO === studyISO ? parsed : null;
+        return (parsed === null || parsed === void 0 ? void 0 : parsed.todayISO) === studyISO ? parsed : null;
     }
     catch {
         return null;
@@ -4158,13 +4219,14 @@ function widgetPayload(state, isAuthed) {
 }
 /** Last night's sleep, screen time, HRV and resting HR: owner only. */
 function widgetHealth(s, isAuthed) {
+    var _a, _b, _c, _d;
     if (!isAuthed)
         return { sleepMin: null, screenTimeMin: null, hrvMs: null, rhrBpm: null };
     const today = s.lifeData.today;
     return {
-        sleepMin: isNum(today?.sleepMin) ? Math.round(today.sleepMin) : null,
-        screenTimeMin: isNum(today?.screenTimeMin) ? Math.round(today.screenTimeMin) : null,
-        hrvMs: s.lifeData.yesterdayHrv?.value ?? null, rhrBpm: s.lifeData.latestHr?.value ?? null
+        sleepMin: isNum(today === null || today === void 0 ? void 0 : today.sleepMin) ? Math.round(today.sleepMin) : null,
+        screenTimeMin: isNum(today === null || today === void 0 ? void 0 : today.screenTimeMin) ? Math.round(today.screenTimeMin) : null,
+        hrvMs: (_b = (_a = s.lifeData.yesterdayHrv) === null || _a === void 0 ? void 0 : _a.value) !== null && _b !== void 0 ? _b : null, rhrBpm: (_d = (_c = s.lifeData.latestHr) === null || _c === void 0 ? void 0 : _c.value) !== null && _d !== void 0 ? _d : null
     };
 }
 const WIDGET_LEVEL = { CRITICAL: 'alert', HIGH: 'warn', WATCH: 'info' };
@@ -4179,8 +4241,8 @@ function widgetBacklog(last) {
     return { backlogTotalHrs: bkTot, backlogRevSharePct: bkTot > 0 ? clamp(Math.round((bkRev / bkTot) * 100), 0, 100) : 0 };
 }
 function doGet(e) {
-    const q = e?.parameter;
-    if (q?.api === '1') {
+    const q = e === null || e === void 0 ? void 0 : e.parameter;
+    if ((q === null || q === void 0 ? void 0 : q.api) === '1') {
         const reqKey = firstStr(q.k, q.key).trim();
         const isAuthed = reqKey !== '' && verifyApiKey_(reqKey);
         const state = getAppState({ apiKey: isAuthed ? reqKey : '' });
@@ -4211,7 +4273,8 @@ function doPost(e) {
     }
 }
 function rpcBody(e) {
-    const body = e?.postData?.contents;
+    var _a;
+    const body = (_a = e === null || e === void 0 ? void 0 : e.postData) === null || _a === void 0 ? void 0 : _a.contents;
     if (typeof body !== 'string' || body.trim() === '')
         throw new Error('Missing POST body.');
     return JSON.parse(body);
@@ -4250,6 +4313,7 @@ function pruneStaleDayMode(todayISO) {
 }
 /** Yesterday is closed as Done only if a lecture or revision was logged (and it was not an off day). */
 function autoMarkYesterdayDone(ss, endedISO) {
+    var _a, _b;
     const g = readDaily(ss);
     const { col } = g;
     if (col.date < 0 || col.done < 0)
@@ -4257,7 +4321,7 @@ function autoMarkYesterdayDone(ss, endedISO) {
     const hit = datedRows(g).find((x) => x.iso === endedISO);
     if (!hit)
         return;
-    const lecH = cellAt(hit.row, col.lecHrs) ?? 0, revH = cellAt(hit.row, col.revHrs) ?? 0;
+    const lecH = (_a = cellAt(hit.row, col.lecHrs)) !== null && _a !== void 0 ? _a : 0, revH = (_b = cellAt(hit.row, col.revHrs)) !== null && _b !== void 0 ? _b : 0;
     if (isSheetErrorVal_(lecH) || isSheetErrorVal_(revH)) {
         recordOnEditError_(new Error(`Sheet formula error on ${endedISO} blocked autoCloseDay Done check.`), '1 AM run');
         return;
@@ -4285,7 +4349,12 @@ function autoCloseDay_() {
     catch (err) {
         recordOnEditError_(err, '1 AM run');
     }
-    props().setProperty('LAST_AUTOCLOSE_TS', new Date().toISOString());
+    try {
+        props().setProperty('LAST_AUTOCLOSE_TS', new Date().toISOString());
+    }
+    catch {
+        // only a health note: a failed write must not stop the prune and the Done check below
+    }
     try {
         tryScriptLock(() => { recordOnEditError_(new Error('autoCloseDay modes lock timeout — stale dayMode prune skipped.'), '1 AM modes prune'); }, () => { pruneStaleDayMode(todayISO); });
     }

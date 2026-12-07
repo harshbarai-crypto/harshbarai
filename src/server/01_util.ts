@@ -19,9 +19,6 @@ function num(v: unknown): number {
 function isNum(v: unknown): v is number {
   return typeof v === 'number' && isFinite(v);
 }
-function numOr<T>(v: unknown, fallback: T): number | T {
-  return isNum(v) ? v : fallback;
-}
 const r1 = (x: number): number => Math.round(x * 10) / 10;
 const r2 = (x: number): number => Math.round(x * 100) / 100;
 const r3 = (x: number): number => Math.round(x * 1000) / 1000;
@@ -137,10 +134,6 @@ function medianOf(nums: readonly number[]): number | null {
   if (a.length === 0) return null;
   const mid = Math.floor(a.length / 2);
   return a.length % 2 === 1 ? (a[mid] ?? 0) : ((a[mid - 1] ?? 0) + (a[mid] ?? 0)) / 2;
-}
-function meanOf(nums: readonly (number | null | undefined)[]): number | null {
-  const a = nums.filter(isNum);
-  return a.length > 0 ? sum(a) / a.length : null;
 }
 
 function indexBy<T, K extends string>(items: readonly T[], key: (t: T) => K): Partial<Record<K, T>> {

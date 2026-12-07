@@ -9,10 +9,6 @@ function dayFairPct_(d: DayRow): number | null {
   const t = dayFairTgtHrs_(d);
   return t > 0 ? (dayTotScoreHrs_(d) / t) * 100 : null;
 }
-function dayTotPct_(d: DayRow): number | null {
-  const t = dayTotTgtHrs_(d);
-  return t > 0 ? (dayTotScoreHrs_(d) / t) * 100 : null;
-}
 /** Lecture hours with an unlogged gap shared across its days. */
 const dayCreditLecHrs_ = (d: DayRow): number => pos(d.creditedWatchedHrs);
 
