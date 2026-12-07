@@ -145,6 +145,28 @@ function logWrites(s: SaveInput, prior: PriorSnapshot): SaveWrites {
   return w;
 }
 
+/** Writes a save's cells, one call per run of side-by-side columns. Only these cells are written. */
+function writeSaveCells(g: DailyGrid, row: number, writes: SaveWrites): void {
+  const cells = SAVE_COLS.flatMap((key) => {
+    const v = writes[key], col = g.col[key];
+    return v !== undefined && col >= 0 ? [{ col, v }] : [];
+  });
+  for (const run of cellRuns(cells)) g.sheet.getRange(row, run.col + 1, 1, run.values.length).setValues([run.values]);
+}
+
+interface CellRun { col: number; values: string[] }
+/** Groups cells into runs of strictly consecutive columns. Any gap starts a new run, so a column that isn't being
+ *  written (a formula, say) is never covered by a run. */
+function cellRuns(cells: readonly { col: number; v: string }[]): CellRun[] {
+  const runs: CellRun[] = [];
+  for (const c of [...cells].sort((a, b) => a.col - b.col)) {
+    const last = runs[runs.length - 1];
+    if (last !== undefined && c.col === last.col + last.values.length) last.values.push(c.v);
+    else runs.push({ col: c.col, values: [c.v] });
+  }
+  return runs;
+}
+
 /** Per-row bookkeeping in Script Properties: client time, row revision and the last 10 mutation IDs. */
 function saveKeys(iso: string) {
   return { ts: 'LAST_SAVE_TS_' + iso, rev: 'LAST_SAVE_REV_' + iso, mut: 'LAST_MUT_ID_' + iso, mutList: 'LAST_MUT_IDS_' + iso };
@@ -181,11 +203,7 @@ function saveEndOfDay(payload: unknown) {
     assertNoNewerSave(c);
     assertSaveInput(ss, g, ref, s);
     const prior = priorSnapshotOf(g, ref);
-    const writes = saveWrites(s, prior);
-    for (const key of SAVE_COLS) {
-      const v = writes[key], col = g.col[key];
-      if (v !== undefined && col >= 0) g.sheet.getRange(ref.r + 1, col + 1).setValue(v);
-    }
+    writeSaveCells(g, ref.r + 1, saveWrites(s, prior));
     SpreadsheetApp.flush();
     const nextRev = recordSave(c, mutIds);
     return { ...getAppState(payload), lastWriteMeta: { targetISO: ref.iso, rowRevision: nextRev, clientMutationId: s.clientMutId, priorSnapshot: prior } };

@@ -13,6 +13,17 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 const SERVER_FILES = ['gas/Code.gs', 'gas/LifeDataFeed.gs'];
 
+// Apps Script lets any web visitor call a global function whose name doesn't end in "_" (google.script.run).
+const PAGE_CALLABLE = 'clearExperiment doGet doPost getAppState include onEdit runLiveAudits saveEndOfDay saveExperiment saveUiModes setDayMode';
+function pageCallable(sources) {
+  const ctx = vm.createContext({});
+  vm.runInContext(read('test/fake-gas.js') + '\n' + read('test/fixtures.js'), ctx);
+  const before = new Set(Object.getOwnPropertyNames(ctx));
+  sources.forEach((src) => { if (src) vm.runInContext(src, ctx); });
+  const added = Object.getOwnPropertyNames(ctx).filter((n) => !before.has(n) && typeof ctx[n] === 'function' && !n.endsWith('_'));
+  return added.sort().join(' ');
+}
+
 function serverSource(ref) {
   if (!ref) return SERVER_FILES.filter((f) => fs.existsSync(path.join(root, f))).map(read);
   return SERVER_FILES.map((f) => {
@@ -101,6 +112,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     let bad = 0;
     for (const sc of list) { const h = hash(runScenario(sc, cur)); if (h !== g[sc.name]) { bad++; console.log(`✗ ${sc.name}`); } }
     console.log(bad ? `${bad} of ${list.length} scenarios changed` : `all ${list.length} scenarios match`);
-    process.exit(bad ? 1 : 0);
+    const callable = pageCallable(cur), leak = callable !== PAGE_CALLABLE;
+    console.log(leak ? `✗ page-callable functions changed:\n   ${callable}` : 'page-callable functions: same 11');
+    process.exit(bad || leak ? 1 : 0);
   }
 }
