@@ -3109,7 +3109,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       pointer-events: none;
     }
 
-    /* ===== v13.0.0: Commute tab (Card -> Commute). Study Share = study / (study + travel). Same card + Barlow / SF stack. ===== */
+    /* ===== v13.0.0: Commute tab (Card -> Commute). Study Share = study / (study + travel); blue = study, orange = travel. ===== */
     .cm-vs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 12px; }
     .cm-col { min-width: 0; padding-right: 12px; }
     .cm-col + .cm-col { padding: 0 0 0 14px; border-left: 1px solid rgba(148, 163, 184, 0.25); }
@@ -3119,56 +3119,77 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     .cm-hero small { margin-left: 1px; font-size: 20px; font-weight: 700; letter-spacing: 0; }
     .cm-hero.is-none { color: #94a3b8; }
     .cm-hero-k { margin-top: 4px; font-size: 10px; color: #64748b; }
-    .cm-bar { display: flex; height: 6px; margin-top: 10px; border-radius: 9999px; background: #e2e8f0; overflow: hidden; }
+    .cm-bar { position: relative; display: flex; height: 6px; margin-top: 10px; border-radius: 9999px; background: #fb923c; overflow: hidden; }
     .cm-bar > span { display: block; height: 100%; background: #2563eb; }
+    .cm-tick { position: absolute; top: 0; bottom: 0; left: 50%; width: 1.5px; margin-left: -0.75px; background: rgba(255, 255, 255, 0.95); }
     .cm-bar-sm { height: 4px; margin-top: 7px; }
     .cm-line { margin-top: 8px; font-size: 12.5px; color: #64748b; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .cm-line + .cm-line { margin-top: 2px; }
     .cm-line b { font-weight: 600; color: #0b1526; }
+    .cm-dot { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 9999px; vertical-align: 1px; }
+    .cm-dot.is-study { background: #2563eb; }
+    .cm-dot.is-travel { background: #fb923c; }
     .cm-verdict { margin-top: 14px; padding: 9px 12px; border-radius: 12px; background: rgba(37, 99, 235, 0.07); font-size: 12px; line-height: 1.35; color: #1e293b; font-variant-numeric: tabular-nums; }
     .cm-verdict b { font-weight: 700; }
+    .cm-stretch { margin-top: 8px; font-size: 11.5px; color: #334155; font-variant-numeric: tabular-nums; }
+    .cm-stretch:empty { display: none; }
     .cm-foot { margin-top: 8px; font-size: 10.5px; color: #64748b; font-variant-numeric: tabular-nums; }
     .cm-muted { color: #64748b; }
     .cm-empty { margin-top: 8px; font-size: 11px; line-height: 1.35; color: #64748b; }
     .cm-pos { color: #047857; }
-    .cm-neg { color: #b91c1c; }
+    .cm-warn { color: #b45309; }
     .cm-pill { padding: 1px 7px; border-radius: 9999px; font-size: 9.5px; font-weight: 700; white-space: nowrap; }
     .cm-pill-lo { background: rgba(29, 78, 216, 0.12); color: #1d4ed8; }
     .cm-pill-oo { background: rgba(109, 40, 217, 0.12); color: #6d28d9; }
     .cm-pill-h { background: rgba(4, 120, 87, 0.12); color: #047857; }
     .cm-pill-l { background: rgba(14, 116, 144, 0.12); color: #0e7490; }
-    .cm-pill-u { background: rgba(180, 83, 9, 0.14); color: #b45309; }
+    .cm-pill-u { background: rgba(100, 116, 139, 0.14); color: #475569; }
     .cm-pill-bench { background: transparent; color: #64748b; font-weight: 600; box-shadow: inset 0 0 0 1px rgba(100, 116, 139, 0.45); }
+    .cm-pill-slow { background: rgba(245, 158, 11, 0.16); color: #b45309; }
+    .cm-pill-fast { background: rgba(16, 185, 129, 0.14); color: #047857; }
     .cm-list { margin-top: 2px; }
     .cmr { padding: 11px 0; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
     .cmr + .cmr { border-top: 1px solid rgba(148, 163, 184, 0.22); }
     .cmr:focus-visible { border-radius: 8px; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.45); }
-    .cmr-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .cmr-top { display: flex; align-items: flex-start; gap: 8px; }
+    .cmr-left { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; }
+    .cmr-right { display: flex; flex: none; align-items: center; gap: 6px; }
     .cmr-date { font-size: 13px; font-weight: 600; color: #0b1526; white-space: nowrap; }
     .cmr-fast { font-size: 11px; line-height: 1; }
-    .cmr-pct { margin-left: auto; font-size: 15px; font-weight: 700; color: #0b1526; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .cmr-pct.is-home { font-size: 12.5px; font-weight: 600; color: #047857; }
+    .cmr-pct { font-size: 15px; font-weight: 700; color: #0b1526; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .cmr-pct.is-low { color: #b45309; }
     .cmr-chev { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 14px; height: 14px; overflow: hidden; font-size: 15px; line-height: 1; color: #94a3b8; transition: transform 0.2s ease; }
     .cmr.is-open .cmr-chev { transform: rotate(90deg); }
     .cmr-bot { margin-top: 5px; font-size: 11.5px; color: #64748b; font-variant-numeric: tabular-nums; }
-    .cmr-drawer { display: none; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(148, 163, 184, 0.1); font-size: 11.5px; line-height: 1.55; color: #334155; font-variant-numeric: tabular-nums; }
+    .cmr-drawer { display: none; margin-top: 8px; padding: 9px 10px; border-radius: 10px; background: rgba(148, 163, 184, 0.1); font-size: 11.5px; line-height: 1.5; color: #334155; font-variant-numeric: tabular-nums; }
     .cmr.is-open .cmr-drawer { display: block; }
+    .cmr-dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 6px; }
+    .cmr-k { font-size: 9.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #64748b; }
+    .cmr-v { font-size: 12px; font-weight: 600; color: #0b1526; }
+    .cmr-legs { margin-top: 3px; }
+    .cmr-legs b { display: inline-block; width: 28px; font-weight: 700; color: #475569; }
+    .cmr-hr { margin-top: 4px; font-size: 10.5px; color: #64748b; }
     body.dark-mode .cm-col + .cm-col { border-left-color: rgba(148, 163, 184, 0.2); }
-    body.dark-mode .cm-hero, body.dark-mode .cm-line b, body.dark-mode .cmr-date, body.dark-mode .cmr-pct { color: #f1f5f9; }
-    body.dark-mode .cm-n, body.dark-mode .cm-hero-k, body.dark-mode .cm-line, body.dark-mode .cm-foot,
-    body.dark-mode .cm-muted, body.dark-mode .cm-empty, body.dark-mode .cmr-bot { color: #94a3b8; }
-    body.dark-mode .cm-bar { background: rgba(148, 163, 184, 0.25); }
-    body.dark-mode .cm-bar > span { background: #3b82f6; }
+    body.dark-mode .cm-hero, body.dark-mode .cm-line b, body.dark-mode .cmr-date, body.dark-mode .cmr-pct, body.dark-mode .cmr-v { color: #f1f5f9; }
+    body.dark-mode .cm-n, body.dark-mode .cm-hero-k, body.dark-mode .cm-line, body.dark-mode .cm-foot, body.dark-mode .cm-muted,
+    body.dark-mode .cm-empty, body.dark-mode .cmr-bot, body.dark-mode .cmr-k, body.dark-mode .cmr-hr { color: #94a3b8; }
+    body.dark-mode .cm-bar { background: #f97316; }
+    body.dark-mode .cm-bar > span, body.dark-mode .cm-dot.is-study { background: #3b82f6; }
+    body.dark-mode .cm-dot.is-travel { background: #f97316; }
+    body.dark-mode .cm-tick { background: rgba(5, 7, 11, 0.9); }
     body.dark-mode .cm-verdict { background: rgba(96, 165, 250, 0.12); color: #e2e8f0; }
+    body.dark-mode .cm-stretch { color: #cbd5e1; }
     body.dark-mode .cm-pos { color: #34d399; }
-    body.dark-mode .cm-neg { color: #f87171; }
+    body.dark-mode .cm-warn, body.dark-mode .cmr-pct.is-low { color: #fbbf24; }
     body.dark-mode .cm-pill-lo { background: rgba(96, 165, 250, 0.18); color: #93c5fd; }
     body.dark-mode .cm-pill-oo { background: rgba(167, 139, 250, 0.18); color: #c4b5fd; }
     body.dark-mode .cm-pill-h { background: rgba(52, 211, 153, 0.16); color: #6ee7b7; }
     body.dark-mode .cm-pill-l { background: rgba(34, 211, 238, 0.16); color: #67e8f9; }
-    body.dark-mode .cm-pill-u { background: rgba(251, 191, 36, 0.16); color: #fcd34d; }
+    body.dark-mode .cm-pill-u { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
     body.dark-mode .cm-pill-bench { color: #94a3b8; box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.4); }
-    body.dark-mode .cmr-pct.is-home { color: #6ee7b7; }
+    body.dark-mode .cm-pill-slow { background: rgba(251, 191, 36, 0.16); color: #fcd34d; }
+    body.dark-mode .cm-pill-fast { background: rgba(52, 211, 153, 0.16); color: #6ee7b7; }
+    body.dark-mode .cmr-legs b { color: #cbd5e1; }
     body.dark-mode .cmr-drawer { background: rgba(148, 163, 184, 0.12); color: #cbd5e1; }
 
 </style>
@@ -4011,20 +4032,21 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         </div>
       </div>
 
-      <!-- v13.0.0 Commute tab (owner only, read-only). Study Share = study / (study + travel); study = the app's own
-           lectures + revision (same as Form). Built by renderCommuteTab() from appState.commuteAnalysis. -->
+      <!-- v13.0.0 Commute tab (owner only, read-only). Study Share = study / (study + travel), higher is better; study = the
+           app's own lectures + revision (same as Form). Each route is judged against its own median. Built by renderCommuteTab(). -->
       <div id="card-panel-commute" class="hidden space-y-3">
-        <!-- 1. Head to head: Office-Only vs Lib + Office (Home days as one footer line) -->
+        <!-- 1. Head to head: Office-Only vs Lib + Office medians, cause -> effect verdict, stretched-days line, Home footer -->
         <div id="cmVsCard" class="paper-card ta-card">
           <div class="ta-hd">
             <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Office-Only vs Lib + Office</div>
           </div>
           <div id="cmVsCols" class="cm-vs"></div>
           <div id="cmVerdict" class="cm-verdict"></div>
+          <div id="cmStretchLine" class="cm-stretch"></div>
           <div id="cmHomeLine" class="cm-foot"></div>
         </div>
 
-        <!-- 2. Recent days: 2-line rows, tap a row for legs, change vs 7 Dec and RHR / HRV -->
+        <!-- 2. Recent commute days (no Home days): stretch vs own route; tap a row for deltas vs route median + AM / PM legs -->
         <div id="cmRecentCard" class="paper-card ta-card">
           <div class="ta-hd">
             <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Recent Days</div>
@@ -8614,14 +8636,21 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       renderLife7_();
     }
 
-    // ===== v13.0.0: Commute tab — Study Share = study / (study + travel); study = lectures + revision (same as Form) =====
-    // Read-only: everything comes from appState.commuteAnalysis (server). Card 1: Office-Only vs Lib + Office. Card 2: Recent Days.
+    // ===== v13.0.0: Commute tab — Study Share = study / (study + travel), higher is better =====
+    // Study = lectures + revision (same as Form). Each route is judged against its OWN median travel and study (Office-Only
+    // vs Office-Only, Lib + Office vs Lib + Office). Read-only: everything comes from appState.commuteAnalysis (server).
     const CM_TYPES_ = {
-      lib_office: { label: 'Lib + Office', short: 'Lib+Off', cls: 'cm-pill-lo' },
-      office_only: { label: 'Office-Only', short: 'Office', cls: 'cm-pill-oo' },
-      home: { label: 'WFH / Home', short: 'Home', cls: 'cm-pill-h' },
-      library_only: { label: 'Library only', short: 'Library', cls: 'cm-pill-l' },
-      unknown: { label: 'Unknown', short: 'Unknown', cls: 'cm-pill-u' }
+      lib_office: { label: 'Lib + Office', short: 'Lib+Off', cls: 'cm-pill-lo', base: 'Lib' },
+      office_only: { label: 'Office-Only', short: 'Office', cls: 'cm-pill-oo', base: 'Office' },
+      home: { label: 'WFH / Home', short: 'Home', cls: 'cm-pill-h', base: '' },
+      library_only: { label: 'Library only', short: 'Library', cls: 'cm-pill-l', base: '' },
+      unknown: { label: 'Unknown', short: 'Unknown', cls: 'cm-pill-u', base: '' }
+    };
+    // AM / PM legs per route, from the location pings (a missing leg is skipped)
+    const CM_LEGS_ = {
+      lib_office: [['AM', 'Home→Lib', 'leg1Min'], ['AM', 'Lib→Cipla', 'leg2Min'], ['PM', 'Cipla→Home', 'leg3Min']],
+      office_only: [['AM', 'Home→Cipla', 'leg1Min'], ['PM', 'Cipla→Home', 'leg3Min']],
+      library_only: [['AM', 'Home→Lib', 'leg1Min']]
     };
     const cmOpenDates_ = new Set(); // rows you opened stay open across refreshes
     function cmIsNum_(v) { return typeof v === 'number' && isFinite(v); }
@@ -8638,17 +8667,22 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       if (!cmIsNum_(study) || !cmIsNum_(travel) || study + travel <= 0) return null;
       return Math.round((study / (study + travel)) * 100);
     }
-    /** Thin 2-tone bar: blue = study share, grey = travel share. */
-    function cmBar_(pct, small) {
-      return `<div class="cm-bar${small ? ' cm-bar-sm' : ''}" role="img" aria-label="${pct}% study, ${100 - pct}% travel"><span style="width:${pct}%"></span></div>`;
-    }
-    /** '+29m more study' / '−11m less study' / 'same study'; green when it helps, red when it hurts. Never a double negative. */
-    function cmDelta_(m, upWord, downWord, noun, upIsGood) {
-      if (!cmIsNum_(m)) return '';
+    /** '+29m' / '−1h 05m' / '±0m'. */
+    function cmSigned_(m) {
       const v = Math.round(m);
-      if (v === 0) return `same ${noun}`;
-      const good = (v > 0) === upIsGood;
-      return `<span class="${good ? 'cm-pos' : 'cm-neg'}">${v > 0 ? '+' : '−'}${fmtLifeMins(Math.abs(v))} ${v > 0 ? upWord : downWord} ${noun}</span>`;
+      if (v === 0) return '±0m';
+      return (v > 0 ? '+' : '−') + fmtLifeMins(Math.abs(v));
+    }
+    /** A signed change, green when it helps and amber when it hurts (more travel / less study); '—' when unknown. */
+    function cmSpan_(m, upIsGood) {
+      if (!cmIsNum_(m)) return '—';
+      const v = Math.round(m);
+      const tone = v === 0 ? '' : ((v > 0) === upIsGood ? 'cm-pos' : 'cm-warn');
+      return `<span class="${tone}">${cmSigned_(v)}</span>`;
+    }
+    /** 2-colour split bar: blue = study, orange = travel, hairline at 50% (1 : 1 break-even). */
+    function cmBar_(pct, small) {
+      return `<div class="cm-bar${small ? ' cm-bar-sm' : ''}" role="img" aria-label="${pct}% study, ${100 - pct}% travel"><span style="width:${pct}%"></span><i class="cm-tick"></i></div>`;
     }
     function cmGroup_(ca, t) { return (ca.byDayType && ca.byDayType[t]) || { days: 0 }; }
 
@@ -8667,80 +8701,103 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     function renderCommuteEmpty_(msg) {
       const cols = document.getElementById('cmVsCols');
       if (cols) cols.innerHTML = `<div class="cm-empty">${escapeHtml_(msg)}</div>`;
-      ['cmVerdict', 'cmHomeLine', 'cmRecentList'].forEach((id) => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
+      ['cmVerdict', 'cmStretchLine', 'cmHomeLine', 'cmRecentList'].forEach((id) => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
       lifeSetTxt_('cmRecentMeta', '—');
     }
 
-    // ----- Card 1: Office-Only vs Lib + Office -----
+    // ----- Card 1: Office-Only vs Lib + Office (medians) -----
     function renderCmVs_(ca) {
       const oo = cmGroup_(ca, 'office_only'), lo = cmGroup_(ca, 'lib_office'), home = cmGroup_(ca, 'home');
       const cols = document.getElementById('cmVsCols');
       if (cols) cols.innerHTML = cmVsCol_('office_only', oo) + cmVsCol_('lib_office', lo);
       const verdict = document.getElementById('cmVerdict');
       if (verdict) verdict.innerHTML = cmVerdict_(oo, lo);
+      const stretch = document.getElementById('cmStretchLine');
+      if (stretch) stretch.innerHTML = cmStretchLine_(ca.stretch);
       lifeSetTxt_('cmHomeLine', home.days > 0 ? `Home days (${home.days}d): ${cmMins_(home.avgStudyMin)} avg study` : 'Home days: none yet');
     }
 
     function cmVsCol_(t, g) {
       const ty = CM_TYPES_[t];
-      const share = g.days > 0 ? cmShare_(g.avgStudyMin, g.avgCommuteMin) : null;
+      const share = g.days > 0 ? cmShare_(g.medStudyMin, g.medCommuteMin) : null;
       const body = share === null
         ? `<div class="cm-hero is-none">—</div><div class="cm-hero-k">${g.days > 0 ? 'not enough data' : 'no days yet'}</div>`
-        : `<div class="cm-hero">${share}<small>%</small></div><div class="cm-hero-k">of study + travel</div>${cmBar_(share)}
-           <div class="cm-line"><b>${cmMins_(g.avgStudyMin)}</b> study</div><div class="cm-line"><b>${cmMins_(g.avgCommuteMin)}</b> travel</div>`;
+        : `<div class="cm-hero">${share}<small>%</small></div><div class="cm-hero-k">study vs travel</div>${cmBar_(share)}
+           <div class="cm-line"><i class="cm-dot is-study"></i><b>${cmMins_(g.medStudyMin)}</b> study</div>
+           <div class="cm-line"><i class="cm-dot is-travel"></i><b>${cmMins_(g.medCommuteMin)}</b> base</div>`;
       return `<div class="cm-col"><div class="cm-col-hd"><span class="cm-pill ${ty.cls}">${ty.label}</span><span class="cm-n">· ${g.days || 0}d</span></div>${body}</div>`;
     }
 
-    /** One plain-English line: the Office-Only average against the Lib + Office average. */
+    /** One cause -> effect line from the two route medians: what the library stop adds in travel and costs in study. */
     function cmVerdict_(oo, lo) {
-      const ok = (g) => g.days > 0 && cmIsNum_(g.avgStudyMin) && cmIsNum_(g.avgCommuteMin);
-      if (!ok(oo) || !ok(lo)) return '<span class="cm-muted">Needs at least one day of each to compare.</span>';
-      const dS = Math.round(oo.avgStudyMin - lo.avgStudyMin), dT = Math.round(lo.avgCommuteMin - oo.avgCommuteMin);
-      const study = dS === 0 ? 'same study' : `<span class="${dS > 0 ? 'cm-pos' : 'cm-neg'}">${dS > 0 ? '+' : '−'}${fmtLifeMins(Math.abs(dS))} study</span>`;
-      const travel = dT === 0 ? 'same travel' : `<span class="${dT > 0 ? 'cm-pos' : 'cm-neg'}">${fmtLifeMins(Math.abs(dT))} ${dT > 0 ? 'less' : 'more'} travel</span>`;
-      return `<b>Office-Only avg:</b> ${study} · ${travel}`;
+      const ok = (g) => g.days > 0 && cmIsNum_(g.medStudyMin) && cmIsNum_(g.medCommuteMin);
+      if (!ok(oo) || !ok(lo)) return '<span class="cm-muted">Needs at least one day of each route to compare.</span>';
+      return `<b>Lib route:</b> ${cmSpan_(lo.medCommuteMin - oo.medCommuteMin, false)} travel → ${cmSpan_(lo.medStudyMin - oo.medStudyMin, true)} study`;
     }
 
-    // ----- Card 2: Recent Days (newest first; tap a row to open its details) -----
+    /** Shown only once there are 3+ stretched days (travel 15m+ over their own route's median). */
+    function cmStretchLine_(st) {
+      if (!st || !(st.days >= st.minDays) || !cmIsNum_(st.medStudyDeltaMin)) return '';
+      return `Stretched days (+${st.thresholdMin}m+): ${cmSpan_(st.medStudyDeltaMin, true)} median study`;
+    }
+
+    // ----- Card 2: Recent commute days (newest first, no Home days; tap a row for details) -----
     function renderCmRecent_(ca) {
-      const bench = ca.benchmark || {};
-      const days = (ca.recentDays || []).slice().reverse();
+      const ctx = { bench: (ca.benchmark && ca.benchmark.date) || '', th: (ca.stretch && ca.stretch.thresholdMin) || 15 };
+      const days = (ca.recentDays || []).filter((d) => d.dayType !== 'home').reverse();
       lifeSetTxt_('cmRecentMeta', days.length ? 'tap a day for details' : '—');
       const el = document.getElementById('cmRecentList');
       if (!el) return;
-      el.innerHTML = days.length ? days.map((d) => cmRow_(d, bench)).join('')
-        : `<div class="cm-empty">No days logged since ${escapeHtml_(cmIsoLabel_(ca.fromISO))} yet.</div>`;
+      el.innerHTML = days.length ? days.map((d) => cmRow_(d, ctx)).join('')
+        : `<div class="cm-empty">No commute days since ${escapeHtml_(cmIsoLabel_(ca.fromISO))} yet.</div>`;
     }
 
-    function cmRow_(d, bench) {
+    /** Amber '+Xm stretched' at 15m+ over the route's median travel, green '−Xm fast' at 15m+ under; nothing in between. */
+    function cmStretchPill_(d, th) {
+      if (!cmIsNum_(d.stretchMin)) return '';
+      const v = Math.round(d.stretchMin);
+      if (v >= th) return `<span class="cm-pill cm-pill-slow">+${fmtLifeMins(v)} stretched</span>`;
+      return v <= -th ? `<span class="cm-pill cm-pill-fast">−${fmtLifeMins(-v)} fast</span>` : '';
+    }
+
+    function cmRow_(d, ctx) {
       const t = CM_TYPES_[d.dayType] || CM_TYPES_.unknown;
-      const isHome = d.dayType === 'home';
       const share = cmShare_(d.studyMin, d.commuteMin);
-      const right = isHome ? 'Home' : (share === null ? '—' : share + '%');
-      const travel = isHome ? 'no travel' : (cmIsNum_(d.commuteMin) ? `${cmMins_(d.commuteMin)} travel` : 'travel unknown (pings missed)');
+      const stretched = cmIsNum_(d.stretchMin) && Math.round(d.stretchMin) >= ctx.th;
+      const hit = stretched && cmIsNum_(d.studyVsRouteMin) && Math.round(d.studyVsRouteMin) < 0 ? ` <span class="cm-warn">(${cmSigned_(d.studyVsRouteMin)})</span>` : '';
+      const travel = cmIsNum_(d.commuteMin) ? `${cmMins_(d.commuteMin)} travel` : 'travel unknown (pings missed)';
       const open = cmOpenDates_.has(d.date);
       return `<div class="cmr${open ? ' is-open' : ''}" role="button" tabindex="0" aria-expanded="${open}" data-date="${escapeHtml_(d.date)}"
           onclick="toggleCmRow(this)" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleCmRow(this); }">
-        <div class="cmr-top"><span class="cmr-date">${cmIsoLabel_(d.date)}</span><span class="cm-pill ${t.cls}">${t.short}</span>${d.isFastTrain ? '<span class="cmr-fast" title="Fast train" aria-label="Fast train">⚡</span>' : ''}${d.date === bench.date ? '<span class="cm-pill cm-pill-bench">Benchmark</span>' : ''}<span class="cmr-pct${isHome ? ' is-home' : ''}">${right}</span><span class="cmr-chev" aria-hidden="true">›</span></div>
-        ${!isHome && share !== null ? cmBar_(share, true) : ''}
-        <div class="cmr-bot">${cmMins_(d.studyMin)} study · ${travel}</div>
-        <div class="cmr-drawer">${cmDrawer_(d, bench)}</div>
+        <div class="cmr-top">
+          <div class="cmr-left"><span class="cmr-date">${cmIsoLabel_(d.date)}</span><span class="cm-pill ${t.cls}">${t.short}</span>${d.isFastTrain ? '<span class="cmr-fast" title="Fast train" aria-label="Fast train">⚡</span>' : ''}${d.date === ctx.bench ? '<span class="cm-pill cm-pill-bench">Benchmark</span>' : ''}${cmStretchPill_(d, ctx.th)}</div>
+          <div class="cmr-right"><span class="cmr-pct${share !== null && share < 50 ? ' is-low' : ''}">${share === null ? '—' : share + '%'}</span><span class="cmr-chev" aria-hidden="true">›</span></div>
+        </div>
+        ${share !== null ? cmBar_(share, true) : ''}
+        <div class="cmr-bot">${cmMins_(d.studyMin)} study${hit} · ${travel}</div>
+        <div class="cmr-drawer">${cmDrawer_(d)}</div>
       </div>`;
     }
 
-    /** Legs in plain words, the change vs 7 Dec, and that day's RHR / HRV. */
-    function cmDrawer_(d, bench) {
-      const legs = [['Morning', d.leg1Min], ['Mid', d.leg2Min], ['Evening', d.leg3Min]].filter((x) => cmIsNum_(x[1])).map((x) => `${x[0]} ${fmtLifeMins(x[1])}`);
-      const legTxt = d.dayType === 'home' ? 'No travel (home day)' : (legs.length ? legs.join(' · ') : 'Travel legs not recorded');
-      let vs = 'This is the benchmark day';
-      if (d.date !== bench.date) {
-        const dT = cmIsNum_(d.commuteMin) && cmIsNum_(bench.commuteMin) ? d.commuteMin - bench.commuteMin : null;
-        const dS = cmIsNum_(d.studyMin) && cmIsNum_(bench.studyMin) ? d.studyMin - bench.studyMin : null;
-        const parts = [cmDelta_(dT, 'longer', 'shorter', 'travel', false), cmDelta_(dS, 'more', 'less', 'study', true)].filter((x) => x !== '');
-        vs = `vs ${cmIsoLabel_(bench.date)}: ${parts.length ? parts.join(' · ') : 'not enough data'}`;
-      }
+    /** Travel and study vs this route's own median, then the AM / PM legs, then that day's RHR / HRV. */
+    function cmDrawer_(d) {
+      const t = CM_TYPES_[d.dayType] || CM_TYPES_.unknown;
+      const deltas = t.base
+        ? `<div class="cmr-dl"><div><div class="cmr-k">Travel</div><div class="cmr-v">${cmSpan_(d.stretchMin, false)} vs ${t.base} base</div></div>
+           <div><div class="cmr-k">Study</div><div class="cmr-v">${cmSpan_(d.studyVsRouteMin, true)} vs ${t.base} median</div></div></div>`
+        : `<div class="cm-muted">${d.dayType === 'library_only' ? 'Library-only day: no route base to compare with.' : 'Travel unknown: the library / office pings were missed.'}</div>`;
       const rhr = cmIsNum_(d.rhr) ? Math.round(d.rhr) : '—', hrv = cmIsNum_(d.hrv) ? Math.round(d.hrv) : '—';
-      return `<div>${legTxt}</div><div>${vs}</div><div>RHR / HRV ${rhr} / ${hrv}</div>`;
+      return `${deltas}${cmLegLines_(d)}<div class="cmr-hr">RHR / HRV ${rhr} / ${hrv}</div>`;
+    }
+
+    function cmLegLines_(d) {
+      const legs = CM_LEGS_[d.dayType];
+      if (!legs) return '';
+      if (!legs.some((l) => cmIsNum_(d[l[2]]))) return '<div class="cmr-legs cm-muted">AM / PM legs not recorded (pings missed)</div>';
+      return ['AM', 'PM'].filter((part) => legs.some((l) => l[0] === part)).map((part) => {
+        const got = legs.filter((l) => l[0] === part && cmIsNum_(d[l[2]])).map((l) => `${l[1]} ${fmtLifeMins(d[l[2]])}`);
+        return `<div class="cmr-legs"><b>${part}</b>${got.length ? got.join(' · ') : '<span class="cm-muted">not recorded</span>'}</div>`;
+      }).join('');
     }
 
     function toggleCmRow(el) {

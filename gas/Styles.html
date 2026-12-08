@@ -3074,7 +3074,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       pointer-events: none;
     }
 
-    /* ===== v13.0.0: Commute tab (Card -> Commute). Study Share = study / (study + travel). Same card + Barlow / SF stack. ===== */
+    /* ===== v13.0.0: Commute tab (Card -> Commute). Study Share = study / (study + travel); blue = study, orange = travel. ===== */
     .cm-vs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 12px; }
     .cm-col { min-width: 0; padding-right: 12px; }
     .cm-col + .cm-col { padding: 0 0 0 14px; border-left: 1px solid rgba(148, 163, 184, 0.25); }
@@ -3084,56 +3084,77 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     .cm-hero small { margin-left: 1px; font-size: 20px; font-weight: 700; letter-spacing: 0; }
     .cm-hero.is-none { color: #94a3b8; }
     .cm-hero-k { margin-top: 4px; font-size: 10px; color: #64748b; }
-    .cm-bar { display: flex; height: 6px; margin-top: 10px; border-radius: 9999px; background: #e2e8f0; overflow: hidden; }
+    .cm-bar { position: relative; display: flex; height: 6px; margin-top: 10px; border-radius: 9999px; background: #fb923c; overflow: hidden; }
     .cm-bar > span { display: block; height: 100%; background: #2563eb; }
+    .cm-tick { position: absolute; top: 0; bottom: 0; left: 50%; width: 1.5px; margin-left: -0.75px; background: rgba(255, 255, 255, 0.95); }
     .cm-bar-sm { height: 4px; margin-top: 7px; }
     .cm-line { margin-top: 8px; font-size: 12.5px; color: #64748b; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .cm-line + .cm-line { margin-top: 2px; }
     .cm-line b { font-weight: 600; color: #0b1526; }
+    .cm-dot { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 9999px; vertical-align: 1px; }
+    .cm-dot.is-study { background: #2563eb; }
+    .cm-dot.is-travel { background: #fb923c; }
     .cm-verdict { margin-top: 14px; padding: 9px 12px; border-radius: 12px; background: rgba(37, 99, 235, 0.07); font-size: 12px; line-height: 1.35; color: #1e293b; font-variant-numeric: tabular-nums; }
     .cm-verdict b { font-weight: 700; }
+    .cm-stretch { margin-top: 8px; font-size: 11.5px; color: #334155; font-variant-numeric: tabular-nums; }
+    .cm-stretch:empty { display: none; }
     .cm-foot { margin-top: 8px; font-size: 10.5px; color: #64748b; font-variant-numeric: tabular-nums; }
     .cm-muted { color: #64748b; }
     .cm-empty { margin-top: 8px; font-size: 11px; line-height: 1.35; color: #64748b; }
     .cm-pos { color: #047857; }
-    .cm-neg { color: #b91c1c; }
+    .cm-warn { color: #b45309; }
     .cm-pill { padding: 1px 7px; border-radius: 9999px; font-size: 9.5px; font-weight: 700; white-space: nowrap; }
     .cm-pill-lo { background: rgba(29, 78, 216, 0.12); color: #1d4ed8; }
     .cm-pill-oo { background: rgba(109, 40, 217, 0.12); color: #6d28d9; }
     .cm-pill-h { background: rgba(4, 120, 87, 0.12); color: #047857; }
     .cm-pill-l { background: rgba(14, 116, 144, 0.12); color: #0e7490; }
-    .cm-pill-u { background: rgba(180, 83, 9, 0.14); color: #b45309; }
+    .cm-pill-u { background: rgba(100, 116, 139, 0.14); color: #475569; }
     .cm-pill-bench { background: transparent; color: #64748b; font-weight: 600; box-shadow: inset 0 0 0 1px rgba(100, 116, 139, 0.45); }
+    .cm-pill-slow { background: rgba(245, 158, 11, 0.16); color: #b45309; }
+    .cm-pill-fast { background: rgba(16, 185, 129, 0.14); color: #047857; }
     .cm-list { margin-top: 2px; }
     .cmr { padding: 11px 0; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
     .cmr + .cmr { border-top: 1px solid rgba(148, 163, 184, 0.22); }
     .cmr:focus-visible { border-radius: 8px; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.45); }
-    .cmr-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .cmr-top { display: flex; align-items: flex-start; gap: 8px; }
+    .cmr-left { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; }
+    .cmr-right { display: flex; flex: none; align-items: center; gap: 6px; }
     .cmr-date { font-size: 13px; font-weight: 600; color: #0b1526; white-space: nowrap; }
     .cmr-fast { font-size: 11px; line-height: 1; }
-    .cmr-pct { margin-left: auto; font-size: 15px; font-weight: 700; color: #0b1526; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .cmr-pct.is-home { font-size: 12.5px; font-weight: 600; color: #047857; }
+    .cmr-pct { font-size: 15px; font-weight: 700; color: #0b1526; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .cmr-pct.is-low { color: #b45309; }
     .cmr-chev { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 14px; height: 14px; overflow: hidden; font-size: 15px; line-height: 1; color: #94a3b8; transition: transform 0.2s ease; }
     .cmr.is-open .cmr-chev { transform: rotate(90deg); }
     .cmr-bot { margin-top: 5px; font-size: 11.5px; color: #64748b; font-variant-numeric: tabular-nums; }
-    .cmr-drawer { display: none; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(148, 163, 184, 0.1); font-size: 11.5px; line-height: 1.55; color: #334155; font-variant-numeric: tabular-nums; }
+    .cmr-drawer { display: none; margin-top: 8px; padding: 9px 10px; border-radius: 10px; background: rgba(148, 163, 184, 0.1); font-size: 11.5px; line-height: 1.5; color: #334155; font-variant-numeric: tabular-nums; }
     .cmr.is-open .cmr-drawer { display: block; }
+    .cmr-dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 6px; }
+    .cmr-k { font-size: 9.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #64748b; }
+    .cmr-v { font-size: 12px; font-weight: 600; color: #0b1526; }
+    .cmr-legs { margin-top: 3px; }
+    .cmr-legs b { display: inline-block; width: 28px; font-weight: 700; color: #475569; }
+    .cmr-hr { margin-top: 4px; font-size: 10.5px; color: #64748b; }
     body.dark-mode .cm-col + .cm-col { border-left-color: rgba(148, 163, 184, 0.2); }
-    body.dark-mode .cm-hero, body.dark-mode .cm-line b, body.dark-mode .cmr-date, body.dark-mode .cmr-pct { color: #f1f5f9; }
-    body.dark-mode .cm-n, body.dark-mode .cm-hero-k, body.dark-mode .cm-line, body.dark-mode .cm-foot,
-    body.dark-mode .cm-muted, body.dark-mode .cm-empty, body.dark-mode .cmr-bot { color: #94a3b8; }
-    body.dark-mode .cm-bar { background: rgba(148, 163, 184, 0.25); }
-    body.dark-mode .cm-bar > span { background: #3b82f6; }
+    body.dark-mode .cm-hero, body.dark-mode .cm-line b, body.dark-mode .cmr-date, body.dark-mode .cmr-pct, body.dark-mode .cmr-v { color: #f1f5f9; }
+    body.dark-mode .cm-n, body.dark-mode .cm-hero-k, body.dark-mode .cm-line, body.dark-mode .cm-foot, body.dark-mode .cm-muted,
+    body.dark-mode .cm-empty, body.dark-mode .cmr-bot, body.dark-mode .cmr-k, body.dark-mode .cmr-hr { color: #94a3b8; }
+    body.dark-mode .cm-bar { background: #f97316; }
+    body.dark-mode .cm-bar > span, body.dark-mode .cm-dot.is-study { background: #3b82f6; }
+    body.dark-mode .cm-dot.is-travel { background: #f97316; }
+    body.dark-mode .cm-tick { background: rgba(5, 7, 11, 0.9); }
     body.dark-mode .cm-verdict { background: rgba(96, 165, 250, 0.12); color: #e2e8f0; }
+    body.dark-mode .cm-stretch { color: #cbd5e1; }
     body.dark-mode .cm-pos { color: #34d399; }
-    body.dark-mode .cm-neg { color: #f87171; }
+    body.dark-mode .cm-warn, body.dark-mode .cmr-pct.is-low { color: #fbbf24; }
     body.dark-mode .cm-pill-lo { background: rgba(96, 165, 250, 0.18); color: #93c5fd; }
     body.dark-mode .cm-pill-oo { background: rgba(167, 139, 250, 0.18); color: #c4b5fd; }
     body.dark-mode .cm-pill-h { background: rgba(52, 211, 153, 0.16); color: #6ee7b7; }
     body.dark-mode .cm-pill-l { background: rgba(34, 211, 238, 0.16); color: #67e8f9; }
-    body.dark-mode .cm-pill-u { background: rgba(251, 191, 36, 0.16); color: #fcd34d; }
+    body.dark-mode .cm-pill-u { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
     body.dark-mode .cm-pill-bench { color: #94a3b8; box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.4); }
-    body.dark-mode .cmr-pct.is-home { color: #6ee7b7; }
+    body.dark-mode .cm-pill-slow { background: rgba(251, 191, 36, 0.16); color: #fcd34d; }
+    body.dark-mode .cm-pill-fast { background: rgba(52, 211, 153, 0.16); color: #6ee7b7; }
+    body.dark-mode .cmr-legs b { color: #cbd5e1; }
     body.dark-mode .cmr-drawer { background: rgba(148, 163, 184, 0.12); color: #cbd5e1; }
 
 </style>

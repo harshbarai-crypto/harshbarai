@@ -808,20 +808,21 @@
         </div>
       </div>
 
-      <!-- v13.0.0 Commute tab (owner only, read-only). Study Share = study / (study + travel); study = the app's own
-           lectures + revision (same as Form). Built by renderCommuteTab() from appState.commuteAnalysis. -->
+      <!-- v13.0.0 Commute tab (owner only, read-only). Study Share = study / (study + travel), higher is better; study = the
+           app's own lectures + revision (same as Form). Each route is judged against its own median. Built by renderCommuteTab(). -->
       <div id="card-panel-commute" class="hidden space-y-3">
-        <!-- 1. Head to head: Office-Only vs Lib + Office (Home days as one footer line) -->
+        <!-- 1. Head to head: Office-Only vs Lib + Office medians, cause -> effect verdict, stretched-days line, Home footer -->
         <div id="cmVsCard" class="paper-card ta-card">
           <div class="ta-hd">
             <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Office-Only vs Lib + Office</div>
           </div>
           <div id="cmVsCols" class="cm-vs"></div>
           <div id="cmVerdict" class="cm-verdict"></div>
+          <div id="cmStretchLine" class="cm-stretch"></div>
           <div id="cmHomeLine" class="cm-foot"></div>
         </div>
 
-        <!-- 2. Recent days: 2-line rows, tap a row for legs, change vs 7 Dec and RHR / HRV -->
+        <!-- 2. Recent commute days (no Home days): stretch vs own route; tap a row for deltas vs route median + AM / PM legs -->
         <div id="cmRecentCard" class="paper-card ta-card">
           <div class="ta-hd">
             <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Recent Days</div>

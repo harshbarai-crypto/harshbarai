@@ -190,7 +190,8 @@ function __buildLife(rnd, throughISO, variant) {
     an[0] = k % 2 === 0 ? iso : __istDate(iso);
     an[3] = libNow ? 200 + (k % 30) : '';
     an[4] = offNow ? 420 + (k % 40) : '';
-    an[6] = k % 13 === 6 ? '' : (offNow ? (libNow ? 250 : 190) + (k % 25) : (libNow ? 140 : ''));
+    const swing = k % 7 === 1 ? 45 : (k % 7 === 5 ? -30 : 0); // some stretched (+45m) and fast (-30m) commutes
+    an[6] = k % 13 === 6 ? '' : (offNow ? (libNow ? 250 : 190) + (k % 25) + swing : (libNow ? 140 : ''));
     an[22] = offNow ? (libNow ? 'full' : 'direct_office') : '';
     an[27] = home ? 300 + k : (missed ? 9500 : 8000 + (k % 9) * 400);
     an[29] = k % 9 === 4 ? '#N/A' : 70 + (k % 10);

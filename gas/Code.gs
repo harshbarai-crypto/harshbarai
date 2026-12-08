@@ -49,7 +49,9 @@ const COMMUTE_ = {
     FAST_TRAIN_MAX_MIN: 90, // office -> home in 90 min or less (normal 120)
     LEG_MAX_MIN: 300, // a leg outside 0..300 min is a bad ping
     TRAVEL_STEPS: 5000, // no ping but this many steps = left home (commute days 7.8k-12k steps, home days under 4.6k)
-    RECENT_DAYS: 14
+    RECENT_DAYS: 14, // commute days only (home days are left out of the list)
+    STRETCH_MIN: 15, // travel this far over (or under) its own route's median = stretched (or fast)
+    STRETCH_SHOW_DAYS: 3 // the stretched-days study line needs at least this many stretched days
 };
 // v12.8.11 Office DLS ("Fair Target"): judges how a weekday went when office ran long or short.
 const OFFICE_DLS_ = {
@@ -4465,9 +4467,14 @@ function commuteDayOf({ d, a, h }) {
     return {
         date: d.iso, dayType: type, studyMin, commuteMin, ratio: ratioOf(studyMin, commuteMin), netYieldPct: yieldOf(studyMin, commuteMin),
         minSavedVsBenchmark: null, hitFloor: studyMin === null ? null : studyMin >= COMMUTE_.FLOOR_MIN, ...healthOf(a, h), ...legs,
-        isFastTrain: legs.leg3Min !== null && legs.leg3Min > 0 && legs.leg3Min <= COMMUTE_.FAST_TRAIN_MAX_MIN
+        isFastTrain: legs.leg3Min !== null && legs.leg3Min > 0 && legs.leg3Min <= COMMUTE_.FAST_TRAIN_MAX_MIN,
+        stretchMin: null, studyVsRouteMin: null
     };
 }
+const medOrNull = (xs) => {
+    const m = medianOf(xs.filter(isNum));
+    return m === null ? null : Math.round(m);
+};
 const avgOrNull = (xs) => {
     const ok = xs.filter(isNum);
     return ok.length > 0 ? r1(sum(ok) / ok.length) : null;
@@ -4482,7 +4489,8 @@ function groupOf(days) {
         avgMinSavedVsBenchmark: avgOrNull(days.map((d) => d.minSavedVsBenchmark)),
         floorHitPct: studied.length > 0 ? r1((studied.filter((d) => d.hitFloor === true).length / studied.length) * 100) : null,
         fastTrainDays: days.filter((d) => d.isFastTrain).length,
-        avgRhr: avgOrNull(days.map((d) => d.rhr)), avgHrv: avgOrNull(days.map((d) => d.hrv))
+        avgRhr: avgOrNull(days.map((d) => d.rhr)), avgHrv: avgOrNull(days.map((d) => d.hrv)),
+        medStudyMin: medOrNull(days.map((d) => d.studyMin)), medCommuteMin: medOrNull(days.map((d) => d.commuteMin))
     };
 }
 /** Closed days from 30 Nov (today only once it is closed), days off left out. */
@@ -4502,6 +4510,25 @@ function benchmarkOf(b) {
         return { date: COMMUTE_.BENCHMARK_ISO, studyMin: null, commuteMin: null, ratio: null, netYieldPct: null };
     return { date: b.date, studyMin: b.studyMin, commuteMin: b.commuteMin, ratio: b.ratio, netYieldPct: b.netYieldPct };
 }
+const minusOrNull = (a, b) => (a !== null && b !== null ? a - b : null);
+/** Each Office-Only / Lib + Office day against its own route's median travel and study (other day types stay null). */
+function stampRouteDeltas(days, groups) {
+    for (const d of days) {
+        if (d.dayType !== 'lib_office' && d.dayType !== 'office_only')
+            continue;
+        const g = groups[d.dayType];
+        d.stretchMin = minusOrNull(d.commuteMin, g.medCommuteMin);
+        d.studyVsRouteMin = minusOrNull(d.studyMin, g.medStudyMin);
+    }
+}
+/** Stretched days (travel 15m+ over their own route median) and their median study change vs that route's median. */
+function stretchOf(days) {
+    const hit = days.filter((d) => d.stretchMin !== null && d.stretchMin >= COMMUTE_.STRETCH_MIN);
+    return {
+        thresholdMin: COMMUTE_.STRETCH_MIN, minDays: COMMUTE_.STRETCH_SHOW_DAYS, days: hit.length,
+        medStudyDeltaMin: medOrNull(hit.map((d) => d.studyVsRouteMin))
+    };
+}
 function computeCommute_(facts, life, todayISO) {
     if (!life.configured)
         return null;
@@ -4511,11 +4538,12 @@ function computeCommute_(facts, life, todayISO) {
     for (const d of days)
         d.minSavedVsBenchmark = bc !== null && d.commuteMin !== null ? bc - d.commuteMin : null;
     const ofType = (t) => days.filter((d) => d.dayType === t);
+    const byDayType = { lib_office: groupOf(ofType('lib_office')), office_only: groupOf(ofType('office_only')), home: groupOf(ofType('home')) };
+    stampRouteDeltas(days, byDayType);
     return {
-        fromISO: COMMUTE_.FROM_ISO, floorMin: COMMUTE_.FLOOR_MIN, benchmark,
-        byDayType: { lib_office: groupOf(ofType('lib_office')), office_only: groupOf(ofType('office_only')), home: groupOf(ofType('home')) },
-        unknownDays: ofType('unknown').length, libraryOnlyDays: ofType('library_only').length,
-        recentDays: days.slice(-COMMUTE_.RECENT_DAYS)
+        fromISO: COMMUTE_.FROM_ISO, floorMin: COMMUTE_.FLOOR_MIN, benchmark, byDayType,
+        unknownDays: ofType('unknown').length, libraryOnlyDays: ofType('library_only').length, stretch: stretchOf(days),
+        recentDays: days.filter((d) => d.dayType !== 'home').slice(-COMMUTE_.RECENT_DAYS)
     };
 }
 /** The Commute tab never breaks the whole reply. */

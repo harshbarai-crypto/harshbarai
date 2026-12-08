@@ -62,7 +62,9 @@ const COMMUTE_ = {
   FAST_TRAIN_MAX_MIN: 90, // office -> home in 90 min or less (normal 120)
   LEG_MAX_MIN: 300, // a leg outside 0..300 min is a bad ping
   TRAVEL_STEPS: 5000, // no ping but this many steps = left home (commute days 7.8k-12k steps, home days under 4.6k)
-  RECENT_DAYS: 14
+  RECENT_DAYS: 14, // commute days only (home days are left out of the list)
+  STRETCH_MIN: 15, // travel this far over (or under) its own route's median = stretched (or fast)
+  STRETCH_SHOW_DAYS: 3 // the stretched-days study line needs at least this many stretched days
 } as const;
 
 // v12.8.11 Office DLS ("Fair Target"): judges how a weekday went when office ran long or short.
