@@ -4479,6 +4479,12 @@ const avgOrNull = (xs) => {
     const ok = xs.filter(isNum);
     return ok.length > 0 ? r1(sum(ok) / ok.length) : null;
 };
+/** Fastest commute over complete days only: the morning leg and the evening leg (home_arrival_time) both logged, so a
+ *  day still in progress, or one with a missed ping, never sets the best. */
+function bestCommuteOf(days) {
+    const done = days.filter((d) => d.leg1Min !== null && d.leg3Min !== null && positive(d.commuteMin)).map((d) => { var _a; return (_a = d.commuteMin) !== null && _a !== void 0 ? _a : 0; });
+    return done.length > 0 ? Math.min(...done) : null;
+}
 function groupOf(days) {
     const paired = days.filter((d) => d.studyMin !== null && d.commuteMin !== null);
     const pStudy = sum(paired.map((d) => { var _a; return (_a = d.studyMin) !== null && _a !== void 0 ? _a : 0; })), pCommute = sum(paired.map((d) => { var _a; return (_a = d.commuteMin) !== null && _a !== void 0 ? _a : 0; }));
@@ -4490,7 +4496,8 @@ function groupOf(days) {
         floorHitPct: studied.length > 0 ? r1((studied.filter((d) => d.hitFloor === true).length / studied.length) * 100) : null,
         fastTrainDays: days.filter((d) => d.isFastTrain).length,
         avgRhr: avgOrNull(days.map((d) => d.rhr)), avgHrv: avgOrNull(days.map((d) => d.hrv)),
-        medStudyMin: medOrNull(days.map((d) => d.studyMin)), medCommuteMin: medOrNull(days.map((d) => d.commuteMin))
+        medStudyMin: medOrNull(days.map((d) => d.studyMin)), medCommuteMin: medOrNull(days.map((d) => d.commuteMin)),
+        bestCommuteMin: bestCommuteOf(days)
     };
 }
 /** Closed days from 30 Nov (today only once it is closed), days off left out. */

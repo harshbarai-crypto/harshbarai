@@ -3891,7 +3891,7 @@
         ? `<div class="cm-hero is-none">—</div><div class="cm-hero-k">${g.days > 0 ? 'not enough data' : 'no days yet'}</div>`
         : `<div class="cm-hero">${share}<small>%</small></div><div class="cm-hero-k">study vs travel</div>${cmBar_(share)}
            <div class="cm-line"><i class="cm-dot is-study"></i><b>${cmMins_(g.medStudyMin)}</b> study</div>
-           <div class="cm-line"><i class="cm-dot is-travel"></i><b>${cmMins_(g.medCommuteMin)}</b> base</div>`;
+           <div class="cm-line is-wrap"><i class="cm-dot is-travel"></i><span class="cm-nw"><b>${cmMins_(g.medCommuteMin)}</b> base</span>${cmIsNum_(g.bestCommuteMin) ? ` <span class="cm-nw">· <b>${cmMins_(g.bestCommuteMin)}</b> best</span>` : ''}</div>`;
       return `<div class="cm-col"><div class="cm-col-hd"><span class="cm-pill ${ty.cls}">${ty.label}</span><span class="cm-n">· ${g.days || 0}d</span></div>${body}</div>`;
     }
 

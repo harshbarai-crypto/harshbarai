@@ -185,6 +185,9 @@ function __buildLife(rnd, throughISO, variant) {
     if (home) { for (let i = 4; i <= 9; i++) rrow[i] = ''; }
     if (libOff) { rrow[4] = __timeVal(null, iso, 5, 15, st); rrow[5] = __timeVal(null, iso, 6, 20 + (k % 7), st); rrow[8] = __timeVal(null, iso, 9, 50, st); rrow[6] = __timeVal(null, iso, 11, 5, st); }
     if (missed) { rrow[5] = ''; rrow[6] = ''; }
+    // v13 best commute: an office day with the morning leg only (no home_arrival_time, partial 95-min Analysis commute) must never be the best
+    const half = inWin && office && !libOff && !missed && iso === '2026-12-10';
+    if (half) rrow[9] = '';
     const libNow = (lib && !home) || libOff, offNow = office && !missed;
     const an = analysisH.map(() => '');
     an[0] = k % 2 === 0 ? iso : __istDate(iso);
@@ -192,6 +195,7 @@ function __buildLife(rnd, throughISO, variant) {
     an[4] = offNow ? 420 + (k % 40) : '';
     const swing = k % 7 === 1 ? 45 : (k % 7 === 5 ? -30 : 0); // some stretched (+45m) and fast (-30m) commutes
     an[6] = k % 13 === 6 ? '' : (offNow ? (libNow ? 250 : 190) + (k % 25) + swing : (libNow ? 140 : ''));
+    if (half) an[6] = 95;
     an[22] = offNow ? (libNow ? 'full' : 'direct_office') : '';
     an[27] = home ? 300 + k : (missed ? 9500 : 8000 + (k % 9) * 400);
     an[29] = k % 9 === 4 ? '#N/A' : 70 + (k % 10);

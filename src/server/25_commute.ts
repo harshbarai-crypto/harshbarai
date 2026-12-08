@@ -59,6 +59,7 @@ interface CommuteGroup {
   days: number; avgStudyMin: number | null; avgCommuteMin: number | null; studyToCommuteRatio: number | null;
   netYieldPct: number | null; avgMinSavedVsBenchmark: number | null; floorHitPct: number | null; fastTrainDays: number;
   avgRhr: number | null; avgHrv: number | null; medStudyMin: number | null; medCommuteMin: number | null;
+  bestCommuteMin: number | null; // fastest complete commute (both-way legs logged)
 }
 interface CommuteStretch { thresholdMin: number; minDays: number; days: number; medStudyDeltaMin: number | null }
 interface CommuteBenchmark { date: string; studyMin: number | null; commuteMin: number | null; ratio: number | null; netYieldPct: number | null }
@@ -161,6 +162,13 @@ const avgOrNull = (xs: readonly (number | null)[]): number | null => {
   return ok.length > 0 ? r1(sum(ok) / ok.length) : null;
 };
 
+/** Fastest commute over complete days only: the morning leg and the evening leg (home_arrival_time) both logged, so a
+ *  day still in progress, or one with a missed ping, never sets the best. */
+function bestCommuteOf(days: readonly CommuteDay[]): number | null {
+  const done = days.filter((d) => d.leg1Min !== null && d.leg3Min !== null && positive(d.commuteMin)).map((d) => d.commuteMin ?? 0);
+  return done.length > 0 ? Math.min(...done) : null;
+}
+
 function groupOf(days: readonly CommuteDay[]): CommuteGroup {
   const paired = days.filter((d) => d.studyMin !== null && d.commuteMin !== null);
   const pStudy = sum(paired.map((d) => d.studyMin ?? 0)), pCommute = sum(paired.map((d) => d.commuteMin ?? 0));
@@ -172,7 +180,8 @@ function groupOf(days: readonly CommuteDay[]): CommuteGroup {
     floorHitPct: studied.length > 0 ? r1((studied.filter((d) => d.hitFloor === true).length / studied.length) * 100) : null,
     fastTrainDays: days.filter((d) => d.isFastTrain).length,
     avgRhr: avgOrNull(days.map((d) => d.rhr)), avgHrv: avgOrNull(days.map((d) => d.hrv)),
-    medStudyMin: medOrNull(days.map((d) => d.studyMin)), medCommuteMin: medOrNull(days.map((d) => d.commuteMin))
+    medStudyMin: medOrNull(days.map((d) => d.studyMin)), medCommuteMin: medOrNull(days.map((d) => d.commuteMin)),
+    bestCommuteMin: bestCommuteOf(days)
   };
 }
 
