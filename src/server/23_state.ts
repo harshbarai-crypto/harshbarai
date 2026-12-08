@@ -1,3 +1,4 @@
+// AFM WC 27 · 23_state.ts · v13.0.0
 // App state: read the workbook once, compute every view, cache for 3 min. Friends (no PIN) get a whitelisted copy.
 
 function readHealthMeta_() {
@@ -69,7 +70,8 @@ function computeAppState_(raw: SheetData, todayISO: string) {
   const { facts, guardrails, match, stats, quant, v1146 } = computePipeline(raw, todayISO);
   const lifeTab = safeLifeTab(facts, life, todayISO);
   const worm = safeWorm(facts, stats.goal, todayISO);
-  const { history: _fullHistory, ...lifeData } = life; // full history stays on the server
+  const commuteAnalysis = safeCommute_(facts, life, todayISO);
+  const { history: _fullHistory, analysis: _analysis, ...lifeData } = life; // full history + Analysis rows stay on the server
   const warn = lastOnEditWarning(raw.healthMeta.lastOnEditError);
   if (warn) facts.warnings.push(warn);
   const tv = todayView(facts, todayISO);
@@ -90,7 +92,7 @@ function computeAppState_(raw: SheetData, todayISO: string) {
     overall: overallOf(facts, match), liveMatch: liveMatchOf(facts, match),
     studyStats: { ...stats, worm, perfTier: quant.forecastLabel }, quantStats: quant,
     coachCards: computeCoach_({ facts, stats, q: quant, life, g: guardrails, v: v1146 }), v1146,
-    lifeData, life: lifeTab, disciplineIndex: computeDisciplineIndex_(facts, todayISO), guardrails, uiModes: raw.uiModes,
+    lifeData, life: lifeTab, commuteAnalysis, disciplineIndex: computeDisciplineIndex_(facts, todayISO), guardrails, uiModes: raw.uiModes,
     fixtures: facts.chapters, lectures
   };
 }
@@ -197,7 +199,7 @@ function sanitizePublicAppState_(state: AppState) {
   return {
     ...pickFields_(src, PUBLIC_STATE_FIELDS_), v1146, warnings,
     health: { ...pickFields_(src.health, PUBLIC_HEALTH_FIELDS_), lastOnEditError: '' },
-    lifeData: null, life: null, guardrails: null, disciplineIndex: null, todayNotes: '', coachCards: [], readOnly: true
+    lifeData: null, life: null, commuteAnalysis: null, guardrails: null, disciplineIndex: null, todayNotes: '', coachCards: [], readOnly: true
   };
 }
 

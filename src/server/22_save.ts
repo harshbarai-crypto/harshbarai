@@ -1,3 +1,4 @@
+// AFM WC 27 · 22_save.ts · v13.0.0
 // End-of-day save (also Rain Day and Undo). Guarded by: the PIN, a yesterday..today write window, per-row revision
 // numbers (Undo never erases another device's newer save), a 10-ID mutation log (lost-ack retries) and a clock check.
 

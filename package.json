@@ -7,7 +7,8 @@
     "lint": "eslint src/server --max-warnings 0",
     "build": "tsc -p tsconfig.json && node scripts/build-server.mjs",
     "golden": "node test/golden.mjs",
-    "check": "npm run typecheck && npm run lint && npm run build && npm run golden"
+    "check": "npm run typecheck && npm run lint && npm run build && npm run golden && npm run stamps",
+    "stamps": "node scripts/check-stamps.mjs"
   },
   "devDependencies": {
     "@types/google-apps-script": "^2.0.18",

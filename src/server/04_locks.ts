@@ -1,3 +1,4 @@
+// AFM WC 27 · 04_locks.ts · v13.0.0
 // Past-day target locks (Daily Plan W/X + Summary!B10), their audit tab, and the onEdit trigger.
 
 const LOCK_BACKUP_HEADERS = ['Timestamp (IST)', 'Function', 'Row date', 'Old W', 'Old X', 'Old B10', 'New W', 'New X', 'New B10'];

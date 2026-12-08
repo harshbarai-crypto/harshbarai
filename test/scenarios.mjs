@@ -35,6 +35,7 @@ export const SCENARIOS = [
   reads('A sat future', '2026-12-12T14:00', A),
   reads('A rev window', '2027-01-03T08:00', A),
   reads('A early oct', '2026-10-02T07:00', A),
+  reads('A commute bench', '2026-12-09T21:00', Object.assign({}, A, { loggedThroughISO: '2026-12-08', lifeThroughISO: '2026-12-09' })),
   reads('A no life', '2026-12-06T10:00', Object.assign({}, A, { lifeVariant: 'none' })),
   reads('A no feed tab', '2026-12-06T10:00', Object.assign({}, A, { lifeVariant: 'nofeed' })),
   reads('A stale life', '2026-12-06T10:00', Object.assign({}, A, { lifeThroughISO: '2026-11-20' })),

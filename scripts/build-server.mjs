@@ -21,8 +21,11 @@ const body = files.map((f) => `// ---- ${f.replace(/\.js$/, '.ts')} ----\n${comp
 const missing = ENTRY.filter((n) => !new RegExp(`^function ${n}\\(`, 'm').test(body));
 if (missing.length) throw new Error(`entry points not declared at top level: ${missing.join(', ')}`);
 
+const VERSION = /VERSION: '([^']+)'/.exec(fs.readFileSync(path.join(root, 'src/server/00_config.ts'), 'utf8'))?.[1];
+if (!VERSION) throw new Error('CONFIG.VERSION not found in src/server/00_config.ts');
 const out = [
   '"use strict";',
+  `// AFM WC 27 · Code.gs · v${VERSION}`,
   '// GENERATED from src/server/*.ts by `npm run build`. Do not edit here: edit the .ts files.',
   'const APP_ = (function () {',
   body,

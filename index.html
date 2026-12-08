@@ -1,4 +1,4 @@
-<!-- AFM WC 27 · Index.html · v12.5 -->
+<!-- AFM WC 27 · Index.html · v13.0.0 -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -34,7 +34,7 @@
   <link rel="preconnect" href="https://script.google.com" crossorigin />
   <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin />
 <style>
-/* AFM WC 27 · Styles.html · v12.5 */
+/* AFM WC 27 · Styles.html · v13.0.0 */
 /* Prebuilt Utility CSS (v12.2 — Zero Tailwind CDN, <1s phone first paint) */
 *,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}
 button,input,select,textarea{font-family:inherit;font-size:100%;margin:0;padding:0}
@@ -3109,6 +3109,60 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       pointer-events: none;
     }
 
+    /* ===== v13.0.0: Commute tab (Card -> Commute). Same card, title and Barlow / SF stack as the Life tab. ===== */
+    .cm-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+    .cm-tile { border-radius: 12px; background: rgba(29, 78, 216, 0.06); padding: 8px 4px 7px; text-align: center; }
+    body.dark-mode .cm-tile { background: rgba(148, 163, 184, 0.12); }
+    .cm-tile-v { font-size: 14.5px; font-weight: 700; color: #0b1526; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    body.dark-mode .cm-tile-v { color: #f1f5f9; }
+    .cm-tile-k { margin-top: 3px; font-size: 9px; font-weight: 600; letter-spacing: 0.05em; line-height: 1.15; text-transform: uppercase; color: #556070; }
+    body.dark-mode .cm-tile-k { color: #94a3b8; }
+    .cm-table { margin-top: 8px; border-collapse: collapse; font-size: 11.5px; color: #0b1526; font-variant-numeric: tabular-nums; }
+    body.dark-mode .cm-table { color: #f1f5f9; }
+    .cm-table th, .cm-table td { padding: 5px 3px; text-align: right; vertical-align: middle; }
+    .cm-table th:first-child, .cm-table td:first-child { width: 34%; text-align: left; }
+    .cm-table td:first-child { font-size: 11px; font-weight: 600; line-height: 1.2; color: #334155; }
+    body.dark-mode .cm-table td:first-child { color: #cbd5e1; }
+    .cm-table thead th { padding-bottom: 6px; }
+    .cm-table thead .cm-pill { white-space: normal; display: inline-block; line-height: 1.2; text-align: center; }
+    .cm-table tbody tr + tr td { border-top: 1px solid rgba(148, 163, 184, 0.22); }
+    .cm-table tr.cm-key td { font-weight: 700; background: rgba(29, 78, 216, 0.06); }
+    body.dark-mode .cm-table tr.cm-key td { background: rgba(96, 165, 250, 0.12); }
+    .cm-table tr.cm-key2 td { font-weight: 600; }
+    .cm-pos { color: #047857; }
+    .cm-neg { color: #b91c1c; }
+    body.dark-mode .cm-pos { color: #34d399; }
+    body.dark-mode .cm-neg { color: #f87171; }
+    .cm-note, .cm-empty { margin-top: 8px; font-size: 10.5px; line-height: 1.35; color: #556070; }
+    body.dark-mode .cm-note, body.dark-mode .cm-empty { color: #94a3b8; }
+    .cm-list { margin-top: 4px; }
+    .cm-row { padding: 8px 0; }
+    .cm-row + .cm-row { border-top: 1px solid rgba(148, 163, 184, 0.22); }
+    .cm-row-top { display: flex; align-items: center; gap: 6px; }
+    .cm-date { font-size: 12px; font-weight: 700; color: #0b1526; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    body.dark-mode .cm-date { color: #f1f5f9; }
+    .cm-pill, .cm-badge { padding: 1px 7px; border-radius: 9999px; font-size: 9.5px; font-weight: 700; white-space: nowrap; }
+    .cm-pill-lo { background: rgba(29, 78, 216, 0.12); color: #1d4ed8; }
+    .cm-pill-oo { background: rgba(109, 40, 217, 0.12); color: #6d28d9; }
+    .cm-pill-h { background: rgba(4, 120, 87, 0.12); color: #047857; }
+    .cm-pill-l { background: rgba(14, 116, 144, 0.12); color: #0e7490; }
+    .cm-pill-u { background: rgba(180, 83, 9, 0.14); color: #b45309; }
+    .cm-badge { background: rgba(234, 179, 8, 0.2); color: #92400e; }
+    body.dark-mode .cm-pill-lo { background: rgba(96, 165, 250, 0.18); color: #93c5fd; }
+    body.dark-mode .cm-pill-oo { background: rgba(167, 139, 250, 0.18); color: #c4b5fd; }
+    body.dark-mode .cm-pill-h { background: rgba(52, 211, 153, 0.16); color: #6ee7b7; }
+    body.dark-mode .cm-pill-l { background: rgba(34, 211, 238, 0.16); color: #67e8f9; }
+    body.dark-mode .cm-pill-u { background: rgba(251, 191, 36, 0.16); color: #fcd34d; }
+    body.dark-mode .cm-badge { background: rgba(250, 204, 21, 0.18); color: #fde68a; }
+    .cm-ratio { margin-left: auto; font-size: 12px; font-weight: 700; color: #0b1526; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    body.dark-mode .cm-ratio { color: #f1f5f9; }
+    .cm-row-mid { margin-top: 3px; font-size: 11.5px; color: #334155; font-variant-numeric: tabular-nums; }
+    body.dark-mode .cm-row-mid { color: #cbd5e1; }
+    .cm-row-bot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; margin-top: 2px; font-size: 10.5px; color: #556070; font-variant-numeric: tabular-nums; }
+    body.dark-mode .cm-row-bot { color: #94a3b8; }
+    .cm-bench { font-weight: 600; color: #1d4ed8; }
+    body.dark-mode .cm-bench { color: #93c5fd; }
+
 </style>
   <style>
     /* v12.6.6: one solid top bar. The header itself covers the status-bar area, so there is no gap or grey stripe. */
@@ -3948,6 +4002,41 @@ border: 1px solid rgba(255, 255, 255, 0.80);
           </table>
         </div>
       </div>
+
+      <!-- v13.0.0 Commute tab (owner only, read-only): study (the app's own lectures + revision, same as Form) vs commute,
+           by day type, every day measured against Mon 7 Dec. Built by renderCommuteTab() from appState.commuteAnalysis. -->
+      <div id="card-panel-commute" class="hidden space-y-3">
+        <!-- 1. Benchmark strip -->
+        <div id="cmBenchCard" class="paper-card ta-card">
+          <div class="ta-hd">
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Benchmark · <span id="cmBenchDate">Mon 7 Dec</span></div>
+            <span id="cmBenchType" class="ta-meta">—</span>
+          </div>
+          <div id="cmBenchTiles" class="cm-tiles"></div>
+        </div>
+
+        <!-- 2. Day-type rollup: metrics as rows, the 3 day types as columns (8 columns don't fit a 375px phone) -->
+        <div id="cmRollCard" class="paper-card ta-card">
+          <div class="ta-hd">
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">By Day Type</div>
+            <span id="cmRollMeta" class="ta-meta">—</span>
+          </div>
+          <table class="cm-table w-full table-fixed">
+            <thead><tr id="cmRollHead"></tr></thead>
+            <tbody id="cmRollBody"></tbody>
+          </table>
+          <div id="cmRollNote" class="cm-note"></div>
+        </div>
+
+        <!-- 3. Recent days log (newest first) -->
+        <div id="cmRecentCard" class="paper-card ta-card">
+          <div class="ta-hd">
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Recent Days</div>
+            <span id="cmRecentMeta" class="ta-meta">—</span>
+          </div>
+          <div id="cmRecentList" class="cm-list"></div>
+        </div>
+      </div>
     </section>
 
     <!-- ========================================================= -->
@@ -4525,11 +4614,12 @@ border: 1px solid rgba(255, 255, 255, 0.80);
   <footer id="unifiedBottomDock" class="ios-photos-dock-wrap sm:hidden fixed bottom-2.5 sm:bottom-3 inset-x-4 sm:mx-auto sm:max-w-xl z-40 flex flex-col items-center gap-2 pointer-events-none">
     <!-- CARD FORM | STATS | LIFE ACCESSORY PILL (Life hidden in friend view) (floats above when expanded; sits inline beside bottom-left circle on scroll) -->
     <div id="cardSubTabDock" class="ios-sub-pill hidden pointer-events-auto w-full max-w-[272px] p-1 rounded-full">
-      <div id="cardSubTrack" class="sub-dock-track grid grid-cols-3">
-        <div id="cardSubSlider" class="sub-dock-slider" style="width:33.3333%;transform:translateX(0%)"><span class="sub-dock-slider-inner"></span></div>
+      <div id="cardSubTrack" class="sub-dock-track grid grid-cols-4">
+        <div id="cardSubSlider" class="sub-dock-slider" style="width:25%;transform:translateX(0%)"><span class="sub-dock-slider-inner"></span></div>
         <button type="button" data-cardtab="form" onclick="switchCardTab('form')" class="card-sub-btn sub-dock-btn is-active rounded-full py-1.5 font-semibold">Form</button>
         <button type="button" data-cardtab="stats" onclick="switchCardTab('stats')" class="card-sub-btn sub-dock-btn rounded-full py-1.5 font-semibold">Stats</button>
         <button type="button" id="cardLifeTabBtn" data-cardtab="life" onclick="switchCardTab('life')" class="card-sub-btn sub-dock-btn rounded-full py-1.5 font-semibold">Life</button>
+        <button type="button" id="cardCommuteTabBtn" data-cardtab="commute" onclick="switchCardTab('commute')" class="card-sub-btn sub-dock-btn rounded-full py-1.5 font-semibold">Commute</button>
       </div>
     </div>
 
@@ -4724,7 +4814,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     })();
   </script>
   <script>
-// AFM WC 27 · AppScript.html · v12.4
+// AFM WC 27 · AppScript.html · v13.0.0
     let appState = null;
     let toastTimer = null;
     let nrrMode = 'both';
@@ -5011,27 +5101,30 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     }
 
     function switchCardTab(tab) {
-      // v12.8.7: Form | Stats | Life (Guide moved to Plan). Friend view has no Life tab.
-      const cOrder = isFriendView_() ? ['form', 'stats'] : ['form', 'stats', 'life'];
+      // v12.8.7: Form | Stats | Life (Guide moved to Plan); v13.0.0: + Commute. Friend view has no Life or Commute tab.
+      const cOrder = isFriendView_() ? ['form', 'stats'] : ['form', 'stats', 'life', 'commute'];
       if (!cOrder.includes(tab)) tab = 'form';
       const fEl = document.getElementById('card-panel-form');
       const sEl = document.getElementById('card-panel-stats');
       const lEl = document.getElementById('card-panel-life');
+      const cmEl = document.getElementById('card-panel-commute');
       if (fEl) fEl.classList.toggle('hidden', tab !== 'form');
       if (sEl) sEl.classList.toggle('hidden', tab !== 'stats');
       if (lEl) lEl.classList.toggle('hidden', tab !== 'life');
+      if (cmEl) cmEl.classList.toggle('hidden', tab !== 'commute');
       const cIdx = Math.max(0, cOrder.indexOf(tab));
       const cSl = document.getElementById('cardSubSlider');
       if (cSl) cSl.style.transform = `translateX(${cIdx * 100}%)`;
       const cPrev = activeCardIdx_;
       activeCardIdx_ = cIdx;
       activeCardTab_ = tab;
-      const cPanel = [fEl, sEl, lEl][cIdx];
+      const cPanel = [fEl, sEl, lEl, cmEl][cIdx];
       if (cPanel && cIdx !== cPrev) restartEnterAnim_(cPanel, cIdx > cPrev ? 'tab-enter-r' : 'tab-enter-l');
       document.querySelectorAll('.card-sub-btn').forEach(btn => {
         btn.classList.toggle('is-active', btn.dataset.cardtab === tab);
       });
       if (tab === 'life') requestAnimationFrame(() => renderLifeTab());
+      if (tab === 'commute') requestAnimationFrame(() => renderCommuteTab());
       const __sc = document.getElementById('appScroll');
       if (__sc) requestAnimationFrame(() => { __sc.scrollTop = 0; });
     }
@@ -6937,6 +7030,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       renderLifeDataSignals();
       applyFriendTabs_();
       renderLifeTab();
+      renderCommuteTab();
       renderWormChart();
       renderGuideTab();
 
@@ -8490,14 +8584,18 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     function applyFriendTabs_() {
       const friend = isFriendView_();
       const btn = document.getElementById('cardLifeTabBtn');
+      const cmBtn = document.getElementById('cardCommuteTabBtn');
       const track = document.getElementById('cardSubTrack');
       const sl = document.getElementById('cardSubSlider');
       if (btn) btn.classList.toggle('hidden', friend);
-      if (track) { track.classList.toggle('grid-cols-3', !friend); track.classList.toggle('grid-cols-2', friend); }
-      if (sl) sl.style.width = friend ? '50%' : '33.3333%';
+      if (cmBtn) cmBtn.classList.toggle('hidden', friend);
+      if (track) { track.classList.toggle('grid-cols-4', !friend); track.classList.toggle('grid-cols-2', friend); }
+      if (sl) sl.style.width = friend ? '50%' : '25%';
       const lEl = document.getElementById('card-panel-life');
+      const cmEl = document.getElementById('card-panel-commute');
       if (friend && lEl) lEl.classList.add('hidden');
-      if (friend && activeCardTab_ === 'life') switchCardTab('form');
+      if (friend && cmEl) cmEl.classList.add('hidden');
+      if (friend && (activeCardTab_ === 'life' || activeCardTab_ === 'commute')) switchCardTab('form');
     }
 
     function lifeHm_(hhmm) {
@@ -8518,6 +8616,133 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       renderTimeAudit_();
       renderLevers_();
       renderLife7_();
+    }
+
+    // ===== v13.0.0: Commute tab — study (lectures + revision, same as Form) vs commute by day type, vs Mon 7 Dec =====
+    // Read-only: everything comes from appState.commuteAnalysis (server); nothing here feeds Form or the study maths.
+    const CM_TYPES_ = {
+      lib_office: { label: 'Library + Office', head: 'Lib + Office', cls: 'cm-pill-lo' },
+      office_only: { label: 'Office-Only', head: 'Office-Only', cls: 'cm-pill-oo' },
+      home: { label: 'WFH / Home', head: 'WFH / Home', cls: 'cm-pill-h' },
+      library_only: { label: 'Library only', head: 'Library only', cls: 'cm-pill-l' },
+      unknown: { label: 'Unknown commute', head: 'Unknown', cls: 'cm-pill-u' }
+    };
+    const CM_GROUPS_ = ['lib_office', 'office_only', 'home'];
+    function cmIsNum_(v) { return typeof v === 'number' && isFinite(v); }
+    function cmDayMonth_(iso) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+      if (!m) return '—';
+      const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(m[2]) - 1];
+      return Number(m[3]) + ' ' + mon;
+    }
+    function cmIsoLabel_(iso) {
+      const d = new Date(String(iso || '') + 'T00:00:00Z');
+      if (isNaN(d.getTime())) return '—';
+      return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()] + ' ' + cmDayMonth_(iso);
+    }
+    function cmMins_(m) { return cmIsNum_(m) ? fmtLifeMins(m) : '—'; }
+    function cmRatio_(r, commute) {
+      if (commute === 0) return 'no commute';
+      return cmIsNum_(r) ? r.toFixed(2) + ' : 1' : '—';
+    }
+    function cmPct_(p) { return cmIsNum_(p) ? Math.round(p) + '%' : '—'; }
+    function cmLeg_(m) {
+      if (!cmIsNum_(m)) return '—';
+      const v = Math.round(m);
+      return Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0');
+    }
+    /** Signed minutes, green when it helps (more study, less commute), red when it hurts; '—' when unknown. */
+    function cmSigned_(m) {
+      if (!cmIsNum_(m)) return '—';
+      if (Math.round(m) === 0) return '±0m';
+      return `<span class="${m > 0 ? 'cm-pos' : 'cm-neg'}">${lifeSigned_(m)}</span>`;
+    }
+
+    function renderCommuteTab() {
+      const panel = document.getElementById('card-panel-commute');
+      if (!panel || isFriendView_()) return;
+      const ca = appState ? appState.commuteAnalysis : null;
+      if (!ca || ca.error) {
+        renderCommuteEmpty_(ca && ca.error ? 'Commute data could not load: ' + ca.error : 'Life Data is not connected, so there is no commute data yet.');
+        return;
+      }
+      renderCmBench_(ca);
+      renderCmRollup_(ca);
+      renderCmRecent_(ca);
+    }
+
+    function renderCommuteEmpty_(msg) {
+      const tiles = document.getElementById('cmBenchTiles');
+      if (tiles) tiles.innerHTML = `<div class="cm-empty">${escapeHtml_(msg)}</div>`;
+      ['cmRollHead', 'cmRollBody', 'cmRollNote', 'cmRecentList'].forEach((id) => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
+      ['cmBenchType', 'cmRollMeta', 'cmRecentMeta'].forEach((id) => lifeSetTxt_(id, '—'));
+    }
+
+    function renderCmBench_(ca) {
+      const b = ca.benchmark || {};
+      const day = (ca.recentDays || []).find((d) => d.date === b.date);
+      lifeSetTxt_('cmBenchDate', cmIsoLabel_(b.date));
+      const type = day && CM_TYPES_[day.dayType] ? CM_TYPES_[day.dayType].label + (day.isFastTrain ? ' · fast train' : '') : '';
+      lifeSetTxt_('cmBenchType', cmIsNum_(b.studyMin) || cmIsNum_(b.commuteMin) ? type : 'no data for this day');
+      const tiles = [['Study', cmMins_(b.studyMin)], ['Commute', cmMins_(b.commuteMin)], ['Study : Commute', cmRatio_(b.ratio, b.commuteMin)], ['Net yield', cmPct_(b.netYieldPct)]];
+      const el = document.getElementById('cmBenchTiles');
+      if (el) el.innerHTML = tiles.map(([k, v]) => `<div class="cm-tile"><div class="cm-tile-v">${v}</div><div class="cm-tile-k">${k}</div></div>`).join('');
+    }
+
+    function renderCmRollup_(ca) {
+      const bench = ca.benchmark || {};
+      const ref = cmDayMonth_(bench.date);
+      const groups = CM_GROUPS_.map((t) => (ca.byDayType && ca.byDayType[t]) || { days: 0 });
+      const studyVsBench = (g) => (cmIsNum_(g.avgStudyMin) && cmIsNum_(bench.studyMin) ? g.avgStudyMin - bench.studyMin : null);
+      const rows = [
+        ['Days', (g) => String(g.days || 0)],
+        ['Avg study', (g) => cmMins_(g.avgStudyMin)],
+        ['Avg commute', (g) => cmMins_(g.avgCommuteMin)],
+        ['Study : Commute', (g) => cmRatio_(g.studyToCommuteRatio, g.days > 0 ? g.avgCommuteMin : null), 'cm-key'],
+        ['Net yield', (g) => cmPct_(g.netYieldPct)],
+        [`Commute saved vs ${ref}`, (g) => cmSigned_(g.avgMinSavedVsBenchmark), 'cm-key2'],
+        [`Study vs ${ref}`, (g) => cmSigned_(studyVsBench(g)), 'cm-key2'],
+        ['Days ≥ 4.5h', (g) => cmPct_(g.floorHitPct)],
+        ['Fast train', (g, i) => (CM_GROUPS_[i] === 'home' ? '—' : String(g.fastTrainDays || 0))],
+        ['RHR / HRV', (g) => `${cmIsNum_(g.avgRhr) ? Math.round(g.avgRhr) : '—'} / ${cmIsNum_(g.avgHrv) ? Math.round(g.avgHrv) : '—'}`]
+      ];
+      const head = document.getElementById('cmRollHead');
+      if (head) head.innerHTML = '<th></th>' + CM_GROUPS_.map((t) => `<th><span class="cm-pill ${CM_TYPES_[t].cls}">${CM_TYPES_[t].head}</span></th>`).join('');
+      const body = document.getElementById('cmRollBody');
+      if (body) body.innerHTML = rows.map(([label, fn, cls]) => `<tr class="${cls || ''}"><td>${label}</td>${groups.map((g, i) => `<td>${fn(g, i)}</td>`).join('')}</tr>`).join('');
+      lifeSetTxt_('cmRollMeta', 'since ' + cmIsoLabel_(ca.fromISO));
+      const left = [];
+      if (ca.unknownDays > 0) left.push(`${ca.unknownDays} day${ca.unknownDays === 1 ? '' : 's'} with missed library/office pings`);
+      if (ca.libraryOnlyDays > 0) left.push(`${ca.libraryOnlyDays} library-only day${ca.libraryOnlyDays === 1 ? '' : 's'}`);
+      const note = document.getElementById('cmRollNote');
+      if (note) note.textContent = `Study = lectures + revision, the same as Form. Days off left out.${left.length ? ' Not in the averages: ' + left.join(' · ') + '.' : ''}`;
+    }
+
+    function renderCmRecent_(ca) {
+      const bench = ca.benchmark || {};
+      const ref = cmDayMonth_(bench.date);
+      const days = (ca.recentDays || []).slice().reverse();
+      lifeSetTxt_('cmRecentMeta', days.length ? `last ${days.length} day${days.length === 1 ? '' : 's'}` : '—');
+      const el = document.getElementById('cmRecentList');
+      if (!el) return;
+      if (!days.length) { el.innerHTML = `<div class="cm-empty">No days logged since ${escapeHtml_(cmIsoLabel_(ca.fromISO))} yet.</div>`; return; }
+      el.innerHTML = days.map((d) => cmRecentRow_(d, bench, ref)).join('');
+    }
+
+    function cmRecentRow_(d, bench, ref) {
+      const t = CM_TYPES_[d.dayType] || CM_TYPES_.unknown;
+      const commuteTxt = d.dayType === 'home' ? 'no commute' : (d.dayType === 'unknown' ? 'commute unknown (pings missed)' : `${cmMins_(d.commuteMin)} commute`);
+      const yieldTxt = cmIsNum_(d.netYieldPct) && d.dayType !== 'home' ? ` · ${cmPct_(d.netYieldPct)} yield` : '';
+      const hasLegs = [d.leg1Min, d.leg2Min, d.leg3Min].some(cmIsNum_);
+      const legs = hasLegs ? `<span>L1 ${cmLeg_(d.leg1Min)} · L2 ${cmLeg_(d.leg2Min)} · L3 ${cmLeg_(d.leg3Min)}</span>` : '<span></span>';
+      const studyDelta = cmIsNum_(d.studyMin) && cmIsNum_(bench.studyMin) ? d.studyMin - bench.studyMin : null;
+      const vs = d.date === bench.date ? '<span class="cm-bench">benchmark day</span>'
+        : `<span>vs ${ref}: saved ${cmSigned_(d.minSavedVsBenchmark)} · study ${cmSigned_(studyDelta)}</span>`;
+      return `<div class="cm-row">
+        <div class="cm-row-top"><span class="cm-date">${cmIsoLabel_(d.date)}</span><span class="cm-pill ${t.cls}">${t.label}</span>${d.isFastTrain ? '<span class="cm-badge">Fast train</span>' : ''}<span class="cm-ratio">${cmRatio_(d.ratio, d.commuteMin)}</span></div>
+        <div class="cm-row-mid">${cmMins_(d.studyMin)} study · ${commuteTxt}${yieldTxt}</div>
+        <div class="cm-row-bot">${legs}${vs}</div>
+      </div>`;
     }
 
     // ===== v12.8.16: Life tab overhaul — Today (act) · Timeline (story) · Where today went (stats) =====

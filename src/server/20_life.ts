@@ -1,3 +1,4 @@
+// AFM WC 27 · 20_life.ts · v13.0.0
 // v12.8.7 Life tab (owner only): Time Audit, What Moves Your AFM (levers), Last 7 Days, Body & Focus. Plus the worm chart.
 
 /** Commute minutes from one day's pings: Home -> (Library ->) Office -> Home. Only legs with both ends (≤ 4h) count. */

@@ -148,6 +148,14 @@ function __buildLife(rnd, throughISO, variant) {
   const rawH = ['date', 'sleep_overnight_min', 'sleep_onset_at', 'wake_at', 'home_departure_time', 'library_arrival_time', 'office_arrival_time',
     'office_departure_time', 'library_departure_time', 'home_arrival_time', 'iphone_app_min_prev_day', 'steps', 'resting_hr_bpm', 'hrv_sdnn_ms', 'train_ping_leave_time'];
   const feed = [feedH], raw = [rawH], base = [['date', 'sleep_onset_at', 'wake_at', 'resting_hr_bpm', 'hrv_sdnn_ms']];
+  // v13.0.0: the live Analysis tab's 41 headers (A..AO); the Commute tab reads A, D, E, G, W, AB, AD, AE, AO
+  const analysisH = ['date', 'app_minutes_on_date', 'study_estimate_min', 'library_min', 'office_min', 'away_min', 'commute_min', 'morning_runway_min',
+    'wake_to_library_min', 'home_window_min', 'office_late', 'sleep_shortfall_min', 'sleep_7night_avg_min', 'arrival_delta_min', 'library_block_used',
+    'waking_min', 'commute_share', 'plan_realism', 'free_waking_est_min', 'travel_change_min', 'cumulative_sleep_shortfall_min', 'sleep_overnight_min',
+    'route_type', 'sleep_onset_mins_since_noon', 'sleep_midpoint_mins_since_prev_noon', 'wind_down_phone_min', 'library_efficiency_pct', 'steps',
+    'exercise_min', 'resting_hr_bpm', 'hrv_sdnn_ms', 'afm_target_min', 'afm_actual_to_plan_ratio', 'library_attendance_status', 'library_streak',
+    'rhr_delta_28d', 'hrv_ln_z_28d', 'p1_rhr_flag', 'p2_hrv_flag', 'p3_sleep_flag', 'circuit_status'];
+  const analysis = [analysisH];
   const startISO = variant === 'A' ? '2026-10-01' : '2026-11-10';
   for (let iso = startISO, k = 0; iso <= throughISO; iso = __addDays(iso, 1), k++) {
     const dow = __dow(iso), we = dow === 0 || dow === 6;
@@ -168,6 +176,27 @@ function __buildLife(rnd, throughISO, variant) {
     if (variant === 'C' && back <= 2) { rrow[1] = 250; rrow[2] = __timeVal(rnd, iso, 0, 40, 1); rrow[12] = 88; rrow[13] = 15; rrow[7] = ''; }
     if (variant === 'D' && back >= 1 && back <= 2) { rrow[12] = 90; rrow[13] = 12; rrow[1] = 260; }
     if (variant === 'D' && back === 0) { rrow[12] = ''; rrow[13] = ''; rrow[1] = 250; rrow[7] = __timeVal(rnd, iso, 19, 30, 1); }
+    // v13.0.0 Commute tab, from 30 Nov only (no extra rnd() calls, so every other value stays the same):
+    // home days (no pings), library + office days, and office days whose library / office pings were missed
+    const inWin = iso >= '2026-11-30';
+    const home = inWin && we && k % 3 === 0;
+    const libOff = inWin && office && k % 5 === 3;
+    const missed = inWin && office && !libOff && k % 4 === 0;
+    if (home) { for (let i = 4; i <= 9; i++) rrow[i] = ''; }
+    if (libOff) { rrow[4] = __timeVal(null, iso, 5, 15, st); rrow[5] = __timeVal(null, iso, 6, 20 + (k % 7), st); rrow[8] = __timeVal(null, iso, 9, 50, st); rrow[6] = __timeVal(null, iso, 11, 5, st); }
+    if (missed) { rrow[5] = ''; rrow[6] = ''; }
+    const libNow = (lib && !home) || libOff, offNow = office && !missed;
+    const an = analysisH.map(() => '');
+    an[0] = k % 2 === 0 ? iso : __istDate(iso);
+    an[3] = libNow ? 200 + (k % 30) : '';
+    an[4] = offNow ? 420 + (k % 40) : '';
+    an[6] = k % 13 === 6 ? '' : (offNow ? (libNow ? 250 : 190) + (k % 25) : (libNow ? 140 : ''));
+    an[22] = offNow ? (libNow ? 'full' : 'direct_office') : '';
+    an[27] = home ? 300 + k : (missed ? 9500 : 8000 + (k % 9) * 400);
+    an[29] = k % 9 === 4 ? '#N/A' : 70 + (k % 10);
+    an[30] = k % 7 === 3 ? '' : 20.5 + (k % 12);
+    an[40] = ['GREEN', 'AMBER', '', 'RED'][k % 4];
+    analysis.push(an);
     raw.push(rrow);
     const circ = ['GREEN', 'AMBER', 'RED', '', 'green', '#N/A'][k % 6];
     const crash = (variant === 'C' && back <= 2) || (variant === 'D' && back >= 1 && back <= 2);
@@ -179,6 +208,7 @@ function __buildLife(rnd, throughISO, variant) {
         k % 11 === 5 ? '' : Math.round(55 + rnd() * 15), k % 6 === 2 ? '#VALUE!' : Math.round((25 + rnd() * 40) * 10) / 10,
         office ? __timeVal(rnd, iso, 18, Math.floor(rnd() * 59), st) : '', office ? (k % 3 === 0 ? 'TRUE' : (k % 3 === 1 ? false : 'n')) : '', '',
         circ, Math.round((rnd() * 6 - 3) * 10) / 10, Math.round((rnd() * 3 - 1.5) * 100) / 100]);
+      if (home) feed[feed.length - 1][4] = '';
     }
   }
   for (let iso = '2025-10-01', k = 0; iso <= '2026-09-30'; iso = __addDays(iso, 1), k++) {
@@ -190,7 +220,7 @@ function __buildLife(rnd, throughISO, variant) {
     [__istDate('2026-11-30'), __istDate('2026-11-30', 4, 15), 405, '18:00', '05:15', '07:45'],
     ['', '', '', '', '', ''],
     [__istDate('2027-02-01'), '05:00', 400, '19:00', '', '']];
-  return { feed: feed, raw: raw, base: base, settings: settings };
+  return { feed: feed, raw: raw, base: base, settings: settings, analysis: analysis };
 }
 
 // opts: { variant: 'A'|'B', lifeVariant: 'A'|'B'|'none'|'nofeed', loggedThroughISO, lifeThroughISO }
@@ -213,6 +243,7 @@ function __buildWorld(opts) {
     lb.add('Daily Raw', life.raw);
     lb.add('Settings', life.settings);
     lb.add('Health Baseline (Oct 25–Oct 26)', life.base);
+    if (opts.lifeVariant !== 'B') lb.add('Analysis', life.analysis); // B: no Analysis tab (legs + Daily Raw fallback)
     __books.LIFE_BOOK = lb;
     __props.LIFE_DATA_SPREADSHEET_ID = 'LIFE_BOOK';
   }

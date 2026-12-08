@@ -1,3 +1,4 @@
+// AFM WC 27 · 12_lifefeed.ts · v13.0.0
 // Read-only Life Data feed (separate workbook, Script Property LIFE_DATA_SPREADSHEET_ID):
 // 'WC27 Feed' (daily summary), 'Daily Raw' (sleep times + location pings), 'Settings', 'Health Baseline …'.
 
@@ -36,7 +37,8 @@ interface LifeData {
   latestMovement: { date: string; steps: number; exerciseMin: number | null } | null;
   latestHr: DatedValue; bedtime7d: ReturnType<typeof computeBedtime7d_>; circuit: ReturnType<typeof latestCircuit_>;
   recent: FeedRow[]; history?: LifeDay[]; settings?: LifeSettings | null; baseline?: Baseline | null;
-  error?: string; rawError?: string;
+  analysis?: AnalysisDay[]; // v13.0.0 Commute tab; server only, like history
+  error?: string; rawError?: string; analysisError?: string;
 }
 
 const SHEET_ERROR_RE_ = /^#(?:N\/A|VALUE!|REF!|DIV\/0!|NAME\?|NUM!|NULL!|ERROR!|LOADING\.\.\.)$/i;
@@ -361,6 +363,9 @@ function readLifeWorkbook(lifeSs: Spreadsheet, todayISO: string): LifeData {
   if (settings && settings.getLastRow() >= 2) result.settings = parseLifeSettings_(gridOf(settings, 60, 20), todayISO);
   const base = lifeSs.getSheets().find((sh) => /^health baseline/i.test(sh.getName()));
   if (base && base.getLastRow() >= 3) result.baseline = parseHealthBaseline_(gridOf(base, 800, 10));
+  const analysis = readAnalysis_(lifeSs, todayISO);
+  result.analysis = analysis.days;
+  if (analysis.error !== '') result.analysisError = analysis.error;
   return result;
 }
 
@@ -380,7 +385,7 @@ function readDailyRaw(lifeSs: Spreadsheet): { values: Grid | null; error: string
 function readLifeDataFeed_(todayISO: string, forceFresh: boolean): LifeData {
   const sheetId = prop('LIFE_DATA_SPREADSHEET_ID').trim();
   if (sheetId === '') return emptyLifeData(todayISO, false);
-  const cacheKey = 'wc27_life_data_feed_v9_' + todayISO;
+  const cacheKey = 'wc27_life_data_feed_v10_' + todayISO; // v10: + Analysis rows
   try {
     const cached = forceFresh ? '' : str(cache().get(cacheKey));
     if (cached !== '') return JSON.parse(cached) as LifeData;

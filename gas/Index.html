@@ -1,4 +1,4 @@
-<!-- AFM WC 27 · Index.html · v12.5 -->
+<!-- AFM WC 27 · Index.html · v13.0.0 -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -807,6 +807,41 @@
           </table>
         </div>
       </div>
+
+      <!-- v13.0.0 Commute tab (owner only, read-only): study (the app's own lectures + revision, same as Form) vs commute,
+           by day type, every day measured against Mon 7 Dec. Built by renderCommuteTab() from appState.commuteAnalysis. -->
+      <div id="card-panel-commute" class="hidden space-y-3">
+        <!-- 1. Benchmark strip -->
+        <div id="cmBenchCard" class="paper-card ta-card">
+          <div class="ta-hd">
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Benchmark · <span id="cmBenchDate">Mon 7 Dec</span></div>
+            <span id="cmBenchType" class="ta-meta">—</span>
+          </div>
+          <div id="cmBenchTiles" class="cm-tiles"></div>
+        </div>
+
+        <!-- 2. Day-type rollup: metrics as rows, the 3 day types as columns (8 columns don't fit a 375px phone) -->
+        <div id="cmRollCard" class="paper-card ta-card">
+          <div class="ta-hd">
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">By Day Type</div>
+            <span id="cmRollMeta" class="ta-meta">—</span>
+          </div>
+          <table class="cm-table w-full table-fixed">
+            <thead><tr id="cmRollHead"></tr></thead>
+            <tbody id="cmRollBody"></tbody>
+          </table>
+          <div id="cmRollNote" class="cm-note"></div>
+        </div>
+
+        <!-- 3. Recent days log (newest first) -->
+        <div id="cmRecentCard" class="paper-card ta-card">
+          <div class="ta-hd">
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Recent Days</div>
+            <span id="cmRecentMeta" class="ta-meta">—</span>
+          </div>
+          <div id="cmRecentList" class="cm-list"></div>
+        </div>
+      </div>
     </section>
 
     <!-- ========================================================= -->
@@ -1384,11 +1419,12 @@
   <footer id="unifiedBottomDock" class="ios-photos-dock-wrap sm:hidden fixed bottom-2.5 sm:bottom-3 inset-x-4 sm:mx-auto sm:max-w-xl z-40 flex flex-col items-center gap-2 pointer-events-none">
     <!-- CARD FORM | STATS | LIFE ACCESSORY PILL (Life hidden in friend view) (floats above when expanded; sits inline beside bottom-left circle on scroll) -->
     <div id="cardSubTabDock" class="ios-sub-pill hidden pointer-events-auto w-full max-w-[272px] p-1 rounded-full">
-      <div id="cardSubTrack" class="sub-dock-track grid grid-cols-3">
-        <div id="cardSubSlider" class="sub-dock-slider" style="width:33.3333%;transform:translateX(0%)"><span class="sub-dock-slider-inner"></span></div>
+      <div id="cardSubTrack" class="sub-dock-track grid grid-cols-4">
+        <div id="cardSubSlider" class="sub-dock-slider" style="width:25%;transform:translateX(0%)"><span class="sub-dock-slider-inner"></span></div>
         <button type="button" data-cardtab="form" onclick="switchCardTab('form')" class="card-sub-btn sub-dock-btn is-active rounded-full py-1.5 font-semibold">Form</button>
         <button type="button" data-cardtab="stats" onclick="switchCardTab('stats')" class="card-sub-btn sub-dock-btn rounded-full py-1.5 font-semibold">Stats</button>
         <button type="button" id="cardLifeTabBtn" data-cardtab="life" onclick="switchCardTab('life')" class="card-sub-btn sub-dock-btn rounded-full py-1.5 font-semibold">Life</button>
+        <button type="button" id="cardCommuteTabBtn" data-cardtab="commute" onclick="switchCardTab('commute')" class="card-sub-btn sub-dock-btn rounded-full py-1.5 font-semibold">Commute</button>
       </div>
     </div>
 

@@ -1,5 +1,5 @@
 <style>
-/* AFM WC 27 · Styles.html · v12.5 */
+/* AFM WC 27 · Styles.html · v13.0.0 */
 /* Prebuilt Utility CSS (v12.2 — Zero Tailwind CDN, <1s phone first paint) */
 *,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}
 button,input,select,textarea{font-family:inherit;font-size:100%;margin:0;padding:0}
@@ -3073,5 +3073,59 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       opacity: 0.55;
       pointer-events: none;
     }
+
+    /* ===== v13.0.0: Commute tab (Card -> Commute). Same card, title and Barlow / SF stack as the Life tab. ===== */
+    .cm-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+    .cm-tile { border-radius: 12px; background: rgba(29, 78, 216, 0.06); padding: 8px 4px 7px; text-align: center; }
+    body.dark-mode .cm-tile { background: rgba(148, 163, 184, 0.12); }
+    .cm-tile-v { font-size: 14.5px; font-weight: 700; color: #0b1526; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    body.dark-mode .cm-tile-v { color: #f1f5f9; }
+    .cm-tile-k { margin-top: 3px; font-size: 9px; font-weight: 600; letter-spacing: 0.05em; line-height: 1.15; text-transform: uppercase; color: #556070; }
+    body.dark-mode .cm-tile-k { color: #94a3b8; }
+    .cm-table { margin-top: 8px; border-collapse: collapse; font-size: 11.5px; color: #0b1526; font-variant-numeric: tabular-nums; }
+    body.dark-mode .cm-table { color: #f1f5f9; }
+    .cm-table th, .cm-table td { padding: 5px 3px; text-align: right; vertical-align: middle; }
+    .cm-table th:first-child, .cm-table td:first-child { width: 34%; text-align: left; }
+    .cm-table td:first-child { font-size: 11px; font-weight: 600; line-height: 1.2; color: #334155; }
+    body.dark-mode .cm-table td:first-child { color: #cbd5e1; }
+    .cm-table thead th { padding-bottom: 6px; }
+    .cm-table thead .cm-pill { white-space: normal; display: inline-block; line-height: 1.2; text-align: center; }
+    .cm-table tbody tr + tr td { border-top: 1px solid rgba(148, 163, 184, 0.22); }
+    .cm-table tr.cm-key td { font-weight: 700; background: rgba(29, 78, 216, 0.06); }
+    body.dark-mode .cm-table tr.cm-key td { background: rgba(96, 165, 250, 0.12); }
+    .cm-table tr.cm-key2 td { font-weight: 600; }
+    .cm-pos { color: #047857; }
+    .cm-neg { color: #b91c1c; }
+    body.dark-mode .cm-pos { color: #34d399; }
+    body.dark-mode .cm-neg { color: #f87171; }
+    .cm-note, .cm-empty { margin-top: 8px; font-size: 10.5px; line-height: 1.35; color: #556070; }
+    body.dark-mode .cm-note, body.dark-mode .cm-empty { color: #94a3b8; }
+    .cm-list { margin-top: 4px; }
+    .cm-row { padding: 8px 0; }
+    .cm-row + .cm-row { border-top: 1px solid rgba(148, 163, 184, 0.22); }
+    .cm-row-top { display: flex; align-items: center; gap: 6px; }
+    .cm-date { font-size: 12px; font-weight: 700; color: #0b1526; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    body.dark-mode .cm-date { color: #f1f5f9; }
+    .cm-pill, .cm-badge { padding: 1px 7px; border-radius: 9999px; font-size: 9.5px; font-weight: 700; white-space: nowrap; }
+    .cm-pill-lo { background: rgba(29, 78, 216, 0.12); color: #1d4ed8; }
+    .cm-pill-oo { background: rgba(109, 40, 217, 0.12); color: #6d28d9; }
+    .cm-pill-h { background: rgba(4, 120, 87, 0.12); color: #047857; }
+    .cm-pill-l { background: rgba(14, 116, 144, 0.12); color: #0e7490; }
+    .cm-pill-u { background: rgba(180, 83, 9, 0.14); color: #b45309; }
+    .cm-badge { background: rgba(234, 179, 8, 0.2); color: #92400e; }
+    body.dark-mode .cm-pill-lo { background: rgba(96, 165, 250, 0.18); color: #93c5fd; }
+    body.dark-mode .cm-pill-oo { background: rgba(167, 139, 250, 0.18); color: #c4b5fd; }
+    body.dark-mode .cm-pill-h { background: rgba(52, 211, 153, 0.16); color: #6ee7b7; }
+    body.dark-mode .cm-pill-l { background: rgba(34, 211, 238, 0.16); color: #67e8f9; }
+    body.dark-mode .cm-pill-u { background: rgba(251, 191, 36, 0.16); color: #fcd34d; }
+    body.dark-mode .cm-badge { background: rgba(250, 204, 21, 0.18); color: #fde68a; }
+    .cm-ratio { margin-left: auto; font-size: 12px; font-weight: 700; color: #0b1526; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    body.dark-mode .cm-ratio { color: #f1f5f9; }
+    .cm-row-mid { margin-top: 3px; font-size: 11.5px; color: #334155; font-variant-numeric: tabular-nums; }
+    body.dark-mode .cm-row-mid { color: #cbd5e1; }
+    .cm-row-bot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; margin-top: 2px; font-size: 10.5px; color: #556070; font-variant-numeric: tabular-nums; }
+    body.dark-mode .cm-row-bot { color: #94a3b8; }
+    .cm-bench { font-weight: 600; color: #1d4ed8; }
+    body.dark-mode .cm-bench { color: #93c5fd; }
 
 </style>

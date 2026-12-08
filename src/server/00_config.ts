@@ -1,3 +1,4 @@
+// AFM WC 27 · 00_config.ts · v13.0.0
 // AFM World Cup Tracker: the Apps Script server. Settings and the shapes every other file shares.
 
 type Cell = string | number | boolean | Date;
@@ -32,7 +33,7 @@ const SHEETS = { SUMMARY: 'Summary', DAILY: 'Daily Plan', LECTURES: 'Lectures', 
 const MAIN_SYLLABUS_END_LEC = 'Amend_IRRM';
 
 const CONFIG = {
-  VERSION: '12.8.22',
+  VERSION: '13.0.0',
   DEADLINE_ISO: '2026-12-31', // lectures finish line (Summary "Hard deadline" wins)
   REV_DEADLINE_ISO: '2027-01-05', // 3:1 revision finish line (Summary "Revision deadline" wins)
   DEFAULT_MAIN_SYLLABUS_HRS: 246.07,
@@ -51,6 +52,17 @@ const CONFIG = {
     wdLec: 4.0, satLec: 6.25, sunLec: 5.0, wdRev: 1.0, satRev: 2.75, sunRev: 3.0,
     newHoursFromISO: '2026-11-30', deadlineISO: '2026-12-31', revDeadlineISO: '2027-01-05'
   } satisfies PlanConfig
+} as const;
+
+// v13.0.0 Commute tab: study (the app's own lectures + revision) vs commute, every day benchmarked on Mon 7 Dec.
+const COMMUTE_ = {
+  BENCHMARK_ISO: '2026-12-07',
+  FROM_ISO: '2026-11-30', // the first day with geofence pings
+  FLOOR_MIN: 270, // 4.5h study floor
+  FAST_TRAIN_MAX_MIN: 90, // office -> home in 90 min or less (normal 120)
+  LEG_MAX_MIN: 300, // a leg outside 0..300 min is a bad ping
+  TRAVEL_STEPS: 5000, // no ping but this many steps = left home (commute days 7.8k-12k steps, home days under 4.6k)
+  RECENT_DAYS: 14
 } as const;
 
 // v12.8.11 Office DLS ("Fair Target"): judges how a weekday went when office ran long or short.

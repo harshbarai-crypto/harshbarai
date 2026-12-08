@@ -1,7 +1,9 @@
 "use strict";
+// AFM WC 27 · Code.gs · v13.0.0
 // GENERATED from src/server/*.ts by `npm run build`. Do not edit here: edit the .ts files.
 const APP_ = (function () {
 // ---- 00_config.ts ----
+// AFM WC 27 · 00_config.ts · v13.0.0
 // AFM World Cup Tracker: the Apps Script server. Settings and the shapes every other file shares.
 const OPPONENTS = [
     { id: 1, chapter: 'Portfolio Mgmt', opp: 'New Zealand', code: 'NZL', color: '#111827', lastLec: 'Amend_PM', specialist: false, tier: 'A' },
@@ -19,7 +21,7 @@ const OPPONENTS = [
 const SHEETS = { SUMMARY: 'Summary', DAILY: 'Daily Plan', LECTURES: 'Lectures', LOCK_BACKUP: 'Lock backup' };
 const MAIN_SYLLABUS_END_LEC = 'Amend_IRRM';
 const CONFIG = {
-    VERSION: '12.8.22',
+    VERSION: '13.0.0',
     DEADLINE_ISO: '2026-12-31', // lectures finish line (Summary "Hard deadline" wins)
     REV_DEADLINE_ISO: '2027-01-05', // 3:1 revision finish line (Summary "Revision deadline" wins)
     DEFAULT_MAIN_SYLLABUS_HRS: 246.07,
@@ -39,6 +41,16 @@ const CONFIG = {
         newHoursFromISO: '2026-11-30', deadlineISO: '2026-12-31', revDeadlineISO: '2027-01-05'
     }
 };
+// v13.0.0 Commute tab: study (the app's own lectures + revision) vs commute, every day benchmarked on Mon 7 Dec.
+const COMMUTE_ = {
+    BENCHMARK_ISO: '2026-12-07',
+    FROM_ISO: '2026-11-30', // the first day with geofence pings
+    FLOOR_MIN: 270, // 4.5h study floor
+    FAST_TRAIN_MAX_MIN: 90, // office -> home in 90 min or less (normal 120)
+    LEG_MAX_MIN: 300, // a leg outside 0..300 min is a bad ping
+    TRAVEL_STEPS: 5000, // no ping but this many steps = left home (commute days 7.8k-12k steps, home days under 4.6k)
+    RECENT_DAYS: 14
+};
 // v12.8.11 Office DLS ("Fair Target"): judges how a weekday went when office ran long or short.
 const OFFICE_DLS_ = {
     NORMAL_OFF_DEP_MIN: 1080, // 6:00 PM normal office exit
@@ -50,6 +62,7 @@ const OFFICE_DLS_ = {
 };
 
 // ---- 01_util.ts ----
+// AFM WC 27 · 01_util.ts · v13.0.0
 // Small pure helpers: text, numbers, dates. IST dates are 'yyyy-MM-dd' strings everywhere.
 const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -213,6 +226,7 @@ function numOrDefault(v, d) {
 }
 
 // ---- 02_gas.ts ----
+// AFM WC 27 · 02_gas.ts · v13.0.0
 // Apps Script plumbing: script properties, cache, the script lock, the PIN check and the workbook.
 const props = () => PropertiesService.getScriptProperties();
 const cache = () => CacheService.getScriptCache();
@@ -325,6 +339,7 @@ function getSheet_(ss, name) {
 }
 
 // ---- 03_sheets.ts ----
+// AFM WC 27 · 03_sheets.ts · v13.0.0
 // Reading the workbook: header lookup, the Daily Plan grid, the Summary plan and the Lectures list.
 /** First row (of the top 15) holding a cell equal to header, else row 0. */
 function findHeaderRow_(values, header) {
@@ -476,6 +491,7 @@ function parseLectures_(lecVals) {
 }
 
 // ---- 04_locks.ts ----
+// AFM WC 27 · 04_locks.ts · v13.0.0
 // Past-day target locks (Daily Plan W/X + Summary!B10), their audit tab, and the onEdit trigger.
 const LOCK_BACKUP_HEADERS = ['Timestamp (IST)', 'Function', 'Row date', 'Old W', 'Old X', 'Old B10', 'New W', 'New X', 'New B10'];
 /** Audit rows go to the hidden "Lock backup" tab BEFORE any W/X/B10 write; a failure here aborts the write. */
@@ -654,6 +670,7 @@ function lockAfterRateEdit(range, old) {
 }
 
 // ---- 10_facts.ts ----
+// AFM WC 27 · 10_facts.ts · v13.0.0
 // Daily Plan rows -> per-day facts (watched, revised, trust) and the running syllabus position.
 const SHEET_ERROR_FIELDS = [
     ['lecHrs', 'lecTargetHrs', 'Lecture hrs'], ['revHrs', 'revTargetHrs', 'Revision hrs'], ['planPos', 'planPos', 'Plan position'],
@@ -910,6 +927,7 @@ function todayMins(t, plan) {
 }
 
 // ---- 11_fair.ts ----
+// AFM WC 27 · 11_fair.ts · v13.0.0
 // How a day is judged. Plan Target = lectures + revision target (syllabus truth). Fair Target (office DLS)
 // lowers it when office ran late and raises it when office ended early; it judges hits, streaks and crashes only.
 const dayTotTgtHrs_ = (d) => pos(d.lecTargetHrs) + pos(d.revTargetHrs);
@@ -1014,6 +1032,7 @@ function settleCapMode(d, capped, planT) {
 }
 
 // ---- 12_baseline.ts ----
+// AFM WC 27 · 12_baseline.ts · v13.0.0
 // Life workbook side tabs: the 6-month Health Baseline (RHR, HRV, social jetlag) and the Settings row in force.
 /** Social jetlag = mean sleep midpoint on free mornings (Sat/Sun) minus work mornings (Mon-Fri), in hours. */
 function socialJetlagFromMids_(mids) {
@@ -1105,6 +1124,7 @@ function parseLifeSettings_(values, todayISO) {
 }
 
 // ---- 12_lifefeed.ts ----
+// AFM WC 27 · 12_lifefeed.ts · v13.0.0
 // Read-only Life Data feed (separate workbook, Script Property LIFE_DATA_SPREADSHEET_ID):
 // 'WC27 Feed' (daily summary), 'Daily Raw' (sleep times + location pings), 'Settings', 'Health Baseline …'.
 const SHEET_ERROR_RE_ = /^#(?:N\/A|VALUE!|REF!|DIV\/0!|NAME\?|NUM!|NULL!|ERROR!|LOADING\.\.\.)$/i;
@@ -1450,6 +1470,10 @@ function readLifeWorkbook(lifeSs, todayISO) {
     const base = lifeSs.getSheets().find((sh) => /^health baseline/i.test(sh.getName()));
     if (base && base.getLastRow() >= 3)
         result.baseline = parseHealthBaseline_(gridOf(base, 800, 10));
+    const analysis = readAnalysis_(lifeSs, todayISO);
+    result.analysis = analysis.days;
+    if (analysis.error !== '')
+        result.analysisError = analysis.error;
     return result;
 }
 /** The Daily Raw tab is optional; a read error is kept and shown, never thrown. */
@@ -1470,7 +1494,7 @@ function readLifeDataFeed_(todayISO, forceFresh) {
     const sheetId = prop('LIFE_DATA_SPREADSHEET_ID').trim();
     if (sheetId === '')
         return emptyLifeData(todayISO, false);
-    const cacheKey = 'wc27_life_data_feed_v9_' + todayISO;
+    const cacheKey = 'wc27_life_data_feed_v10_' + todayISO; // v10: + Analysis rows
     try {
         const cached = forceFresh ? '' : str(cache().get(cacheKey));
         if (cached !== '')
@@ -1486,6 +1510,7 @@ function readLifeDataFeed_(todayISO, forceFresh) {
 }
 
 // ---- 13_match.ts ----
+// AFM WC 27 · 13_match.ts · v13.0.0
 // The live match: each chapter is a match (6 runs per lecture hour); each study day is an innings.
 /** How a finished day bats: badge, dismissal text and wickets lost (0-2). */
 function judgeDay(d) {
@@ -1601,6 +1626,7 @@ function ballOf(d, todayISO) {
 }
 
 // ---- 14_stats.ts ----
+// AFM WC 27 · 14_stats.ts · v13.0.0
 // Study stats: the goal (two finish lines), recent form, Performance Index, streaks, hours lost.
 function calcStats_(arr) {
     var _a;
@@ -1940,6 +1966,7 @@ function paceStats(a, facts, out) {
 }
 
 // ---- 15_quant.ts ----
+// AFM WC 27 · 15_quant.ts · v13.0.0
 // Forecasts: Monte Carlo finish dates (replaying real past days), SPI/TCPI, XmR, Markov hit odds, Bayes weekends.
 function mulberry32_(seed) {
     let a = seed >>> 0;
@@ -2281,6 +2308,7 @@ function littlesLawOf(facts, todayISO) {
 }
 
 // ---- 16_trends.ts ----
+// AFM WC 27 · 16_trends.ts · v13.0.0
 // Trends tab ("v1146"): day-by-day backlog ledger, EWMA load ratio, crash risk, sleep debt, 14-day forecast.
 /** Backlog = plan position minus syllabus position, plus unrevised lecture hours / 3. An open, unlogged today holds yesterday's. */
 function buildLedger(facts, todayISO) {
@@ -2531,6 +2559,7 @@ function forecastStats(facts, todayISO, ledger, subs) {
 }
 
 // ---- 17_guardrails.ts ----
+// AFM WC 27 · 17_guardrails.ts · v13.0.0
 // Sleep plan and the guardrail ladder: Recovery > Chain-Breaker > Boom-Bust > Monday Guard > always-on pace cap.
 // Tonight's hard cap is the earliest active cutoff, so a higher guardrail never relaxes a stricter one.
 /** v12.8.5: pace cap = wake target − sleep target − 15m wind-down (8 PM..11:59 PM); Boom-Bust −15m, Chain-Breaker −30m, Recovery −45m. */
@@ -2705,6 +2734,7 @@ function kobeTodayOrder_(left) {
 }
 
 // ---- 18_coach.ts ----
+// AFM WC 27 · 18_coach.ts · v13.0.0
 // Coach: up to 4 cards, most urgent first. Sleep guardrails override hero-marathon orders.
 const card = (c) => { var _a; return ({ ...c, tapeLine: (_a = c.tapeLine) !== null && _a !== void 0 ? _a : c.copy }); };
 function crashRiskLine_(v) {
@@ -3047,6 +3077,7 @@ function computeCoach_(i) {
 }
 
 // ---- 19_discipline.ts ----
+// AFM WC 27 · 19_discipline.ts · v13.0.0
 // Discipline Index.
 /** Hours actually done on a day: shared gap lecture hours + revision (an unlogged gap day counts its share). */
 function disciplineActual(d) {
@@ -3132,6 +3163,7 @@ function computeDisciplineIndex_(facts, todayISO) {
 }
 
 // ---- 20_life.ts ----
+// AFM WC 27 · 20_life.ts · v13.0.0
 // v12.8.7 Life tab (owner only): Time Audit, What Moves Your AFM (levers), Last 7 Days, Body & Focus. Plus the worm chart.
 /** Commute minutes from one day's pings: Home -> (Library ->) Office -> Home. Only legs with both ends (≤ 4h) count. */
 function lifeTravelMin_(h) {
@@ -3406,6 +3438,7 @@ function computeWorm_(facts, goal, todayISO) {
 }
 
 // ---- 21_modes.ts ----
+// AFM WC 27 · 21_modes.ts · v13.0.0
 // Saved UI modes (today's day mode + the planner scenario) and the weekend mode switch.
 const DAY_MODES = ['commute', 'home', 'recovery'];
 const SCENARIOS = ['normal', 'backlog', 'nrr'];
@@ -3570,6 +3603,7 @@ function setDayMode(a1, a2, a3) {
 }
 
 // ---- 22_save.ts ----
+// AFM WC 27 · 22_save.ts · v13.0.0
 // End-of-day save (also Rain Day and Undo). Guarded by: the PIN, a yesterday..today write window, per-row revision
 // numbers (Undo never erases another device's newer save), a 10-ID mutation log (lost-ack retries) and a clock check.
 function parseSave(p) {
@@ -3818,6 +3852,7 @@ function recordSave(c, mutIds) {
 }
 
 // ---- 23_state.ts ----
+// AFM WC 27 · 23_state.ts · v13.0.0
 // App state: read the workbook once, compute every view, cache for 3 min. Friends (no PIN) get a whitelisted copy.
 function readHealthMeta_() {
     let handlers = [];
@@ -3890,7 +3925,8 @@ function computeAppState_(raw, todayISO) {
     const { facts, guardrails, match, stats, quant, v1146 } = computePipeline(raw, todayISO);
     const lifeTab = safeLifeTab(facts, life, todayISO);
     const worm = safeWorm(facts, stats.goal, todayISO);
-    const { history: _fullHistory, ...lifeData } = life; // full history stays on the server
+    const commuteAnalysis = safeCommute_(facts, life, todayISO);
+    const { history: _fullHistory, analysis: _analysis, ...lifeData } = life; // full history + Analysis rows stay on the server
     const warn = lastOnEditWarning(raw.healthMeta.lastOnEditError);
     if (warn)
         facts.warnings.push(warn);
@@ -3912,7 +3948,7 @@ function computeAppState_(raw, todayISO) {
         overall: overallOf(facts, match), liveMatch: liveMatchOf(facts, match),
         studyStats: { ...stats, worm, perfTier: quant.forecastLabel }, quantStats: quant,
         coachCards: computeCoach_({ facts, stats, q: quant, life, g: guardrails, v: v1146 }), v1146,
-        lifeData, life: lifeTab, disciplineIndex: computeDisciplineIndex_(facts, todayISO), guardrails, uiModes: raw.uiModes,
+        lifeData, life: lifeTab, commuteAnalysis, disciplineIndex: computeDisciplineIndex_(facts, todayISO), guardrails, uiModes: raw.uiModes,
         fixtures: facts.chapters, lectures
     };
 }
@@ -4015,7 +4051,7 @@ function sanitizePublicAppState_(state) {
     return {
         ...pickFields_(src, PUBLIC_STATE_FIELDS_), v1146, warnings,
         health: { ...pickFields_(src.health, PUBLIC_HEALTH_FIELDS_), lastOnEditError: '' },
-        lifeData: null, life: null, guardrails: null, disciplineIndex: null, todayNotes: '', coachCards: [], readOnly: true
+        lifeData: null, life: null, commuteAnalysis: null, guardrails: null, disciplineIndex: null, todayNotes: '', coachCards: [], readOnly: true
     };
 }
 function cachedAppState(key, studyISO) {
@@ -4048,6 +4084,7 @@ function getAppState(authArg) {
 }
 
 // ---- 24_web.ts ----
+// AFM WC 27 · 24_web.ts · v13.0.0
 // Web entry points (page, widget JSON, RPC) and the installed triggers / editor-only audits.
 const ALLOWED_INCLUDES_ = ['Styles', 'AppScript'];
 function include(filename) {
@@ -4309,6 +4346,186 @@ function runLiveAudits() {
     assertOwnerOnly_();
     auditErrorSweep_();
     auditInvariants_();
+}
+
+// ---- 25_commute.ts ----
+// AFM WC 27 · 25_commute.ts · v13.0.0
+// v13.0.0 Commute tab (owner only): study vs commute by day type, every day benchmarked on Mon 7 Dec.
+// Study = the app's own logged lectures + revision (the same numbers as Form and Stats). Commute, steps and health come
+// from the Life Data 'Analysis' tab; the legs come from the Daily Raw pings. A missing number is null, never 0.
+/** Header name first; the column letter from the spec when the header is missing (A, D, E, G, W, AB, AD, AE, AO). */
+const ANALYSIS_COLS_ = {
+    date: ['date', 0], lib: ['library_min', 3], off: ['office_min', 4], commute: ['commute_min', 6], route: ['route_type', 22],
+    steps: ['steps', 27], rhr: ['resting_hr_bpm', 29], hrv: ['hrv_sdnn_ms', 30], circuit: ['circuit_status', 40]
+};
+function parseAnalysisDays_(values, todayISO) {
+    const hdr = headerOf(values);
+    const at = (k) => {
+        const [name, letterIdx] = ANALYSIS_COLS_[k];
+        return hdr.includes(name) ? hdr.indexOf(name) : letterIdx;
+    };
+    const out = [];
+    for (const row of values.slice(1)) {
+        const date = normalizeFeedDateIso_(cellOf(row, at('date')));
+        if (date === '' || date < COMMUTE_.FROM_ISO || date > todayISO)
+            continue;
+        const n = (k) => toFiniteNumOrNull_(cellOf(row, at(k)));
+        out.push({
+            date, libraryMin: n('lib'), officeMin: n('off'), commuteMin: n('commute'), routeType: txt(cellOf(row, at('route'))),
+            steps: n('steps'), restingHrBpm: n('rhr'), hrvSdnnMs: n('hrv'), circuitStatus: toCircuitStatus_(cellOf(row, at('circuit')))
+        });
+    }
+    return out;
+}
+/** The Analysis tab is optional; a read error is kept, never thrown (the Life tab must still load). */
+function readAnalysis_(lifeSs, todayISO) {
+    try {
+        const sh = lifeSs.getSheetByName('Analysis');
+        return { days: sh && sh.getLastRow() >= 2 ? parseAnalysisDays_(gridOf(sh, 1500, 41), todayISO) : [], error: '' };
+    }
+    catch (e) {
+        return { days: [], error: errMsg(e) };
+    }
+}
+/** Minutes between two 'HH:mm' pings, only when both exist and the gap is 0..300 min. */
+function legMin_(from, to) {
+    const a = lifeClockMin_(from), b = lifeClockMin_(to);
+    if (a === null || b === null)
+        return null;
+    return b - a >= 0 && b - a <= COMMUTE_.LEG_MAX_MIN ? b - a : null;
+}
+/** Leg 1 = home -> first stop, leg 2 = library -> office, leg 3 = office -> home. */
+function legsOf(h, hasLib, hasOff) {
+    if (!h)
+        return { leg1Min: null, leg2Min: null, leg3Min: null };
+    return {
+        leg1Min: legMin_(h.homeDep, hasLib ? h.libArr : h.offArr),
+        leg2Min: hasLib && hasOff ? legMin_(h.libDep, h.offArr) : null,
+        leg3Min: hasOff ? legMin_(h.offDep, h.homeArr) : null
+    };
+}
+const positive = (v) => isNum(v) && v > 0;
+const oneDecimalOrNull = (v) => (isNum(v) ? r1(v) : null);
+/** Left home that day: a home ping, an Analysis commute or route, or commute-level steps. */
+function travelled(a, h, steps) {
+    var _a;
+    const pinged = h !== undefined && (h.homeDep !== '' || h.homeArr !== '');
+    return pinged || positive(a === null || a === void 0 ? void 0 : a.commuteMin) || ((_a = a === null || a === void 0 ? void 0 : a.routeType) !== null && _a !== void 0 ? _a : '') !== '' || (steps !== null && steps !== void 0 ? steps : 0) >= COMMUTE_.TRAVEL_STEPS;
+}
+function commuteTypeOf(p, studyMin) {
+    const { hasLib, hasOff, left } = p;
+    if (hasOff)
+        return hasLib ? 'lib_office' : 'office_only';
+    if (hasLib)
+        return 'library_only';
+    if (left)
+        return 'unknown';
+    return studyMin === null ? null : 'home'; // no ping, no travel, no study logged: not a study day
+}
+/** The day's study minutes as Form counts them; null when the day was never logged. */
+function studyMinOf(d) {
+    if (!d.logged || d.dataTrust === 'unlogged' || d.dataTrust === 'error')
+        return null;
+    return Math.round(dayTotCreditHrs_(d) * 60);
+}
+/** Home = no commute; unknown = commute not known; else the Analysis commute, or the legs when all of them exist. */
+function commuteMinOf(type, a, legs) {
+    var _a;
+    if (type === 'home')
+        return 0;
+    if (type === 'unknown')
+        return null;
+    if (positive(a === null || a === void 0 ? void 0 : a.commuteMin))
+        return Math.round((_a = a === null || a === void 0 ? void 0 : a.commuteMin) !== null && _a !== void 0 ? _a : 0);
+    const need = type === 'lib_office' ? [legs.leg1Min, legs.leg2Min, legs.leg3Min] : [legs.leg1Min, legs.leg3Min];
+    return need.every(isNum) ? sum(need.filter(isNum)) : null;
+}
+const ratioOf = (study, commute) => study !== null && commute !== null && commute > 0 ? r2(study / commute) : null;
+const yieldOf = (study, commute) => study !== null && commute !== null && study + commute > 0 ? r1((study / (study + commute)) * 100) : null;
+/** At the library / office when the Analysis minutes say so or the arrival ping exists. */
+function presenceOf(a, h) {
+    const at = (mins, ping) => positive(mins) || (ping !== null && ping !== void 0 ? ping : '') !== '';
+    return { hasLib: at(a === null || a === void 0 ? void 0 : a.libraryMin, h === null || h === void 0 ? void 0 : h.libArr), hasOff: at(a === null || a === void 0 ? void 0 : a.officeMin, h === null || h === void 0 ? void 0 : h.offArr), left: travelled(a, h, stepsOf(a, h)) };
+}
+const stepsOf = (a, h) => { var _a, _b; return (_b = (_a = a === null || a === void 0 ? void 0 : a.steps) !== null && _a !== void 0 ? _a : h === null || h === void 0 ? void 0 : h.steps) !== null && _b !== void 0 ? _b : null; };
+/** Analysis values first, the Daily Raw / WC27 Feed values when the Analysis cell is blank. */
+function healthOf(a, h) {
+    var _a, _b, _c;
+    return { rhr: roundOrNull((_a = a === null || a === void 0 ? void 0 : a.restingHrBpm) !== null && _a !== void 0 ? _a : h === null || h === void 0 ? void 0 : h.restingHrBpm), hrv: oneDecimalOrNull((_b = a === null || a === void 0 ? void 0 : a.hrvSdnnMs) !== null && _b !== void 0 ? _b : h === null || h === void 0 ? void 0 : h.hrvSdnnMs), circuitStatus: (_c = a === null || a === void 0 ? void 0 : a.circuitStatus) !== null && _c !== void 0 ? _c : '' };
+}
+/** One day before the benchmark is known (minSavedVsBenchmark is filled in afterwards). */
+function commuteDayOf({ d, a, h }) {
+    const p = presenceOf(a, h);
+    const studyMin = studyMinOf(d);
+    const type = commuteTypeOf(p, studyMin);
+    if (type === null)
+        return null;
+    const legs = type === 'unknown' ? legsOf(undefined, false, false) : legsOf(h, p.hasLib, p.hasOff);
+    const commuteMin = commuteMinOf(type, a, legs);
+    return {
+        date: d.iso, dayType: type, studyMin, commuteMin, ratio: ratioOf(studyMin, commuteMin), netYieldPct: yieldOf(studyMin, commuteMin),
+        minSavedVsBenchmark: null, hitFloor: studyMin === null ? null : studyMin >= COMMUTE_.FLOOR_MIN, ...healthOf(a, h), ...legs,
+        isFastTrain: legs.leg3Min !== null && legs.leg3Min > 0 && legs.leg3Min <= COMMUTE_.FAST_TRAIN_MAX_MIN
+    };
+}
+const avgOrNull = (xs) => {
+    const ok = xs.filter(isNum);
+    return ok.length > 0 ? r1(sum(ok) / ok.length) : null;
+};
+function groupOf(days) {
+    const paired = days.filter((d) => d.studyMin !== null && d.commuteMin !== null);
+    const pStudy = sum(paired.map((d) => { var _a; return (_a = d.studyMin) !== null && _a !== void 0 ? _a : 0; })), pCommute = sum(paired.map((d) => { var _a; return (_a = d.commuteMin) !== null && _a !== void 0 ? _a : 0; }));
+    const studied = days.filter((d) => d.hitFloor !== null);
+    return {
+        days: days.length, avgStudyMin: avgOrNull(days.map((d) => d.studyMin)), avgCommuteMin: avgOrNull(days.map((d) => d.commuteMin)),
+        studyToCommuteRatio: pCommute > 0 ? r2(pStudy / pCommute) : null, netYieldPct: yieldOf(paired.length > 0 ? pStudy : null, pCommute),
+        avgMinSavedVsBenchmark: avgOrNull(days.map((d) => d.minSavedVsBenchmark)),
+        floorHitPct: studied.length > 0 ? r1((studied.filter((d) => d.hitFloor === true).length / studied.length) * 100) : null,
+        fastTrainDays: days.filter((d) => d.isFastTrain).length,
+        avgRhr: avgOrNull(days.map((d) => d.rhr)), avgHrv: avgOrNull(days.map((d) => d.hrv))
+    };
+}
+/** Closed days from 30 Nov (today only once it is closed), days off left out. */
+function commuteDays(facts, life, todayISO) {
+    var _a, _b;
+    const aBy = indexBy((_a = life.analysis) !== null && _a !== void 0 ? _a : [], (a) => a.date);
+    const hBy = indexBy(((_b = life.history) !== null && _b !== void 0 ? _b : []).filter((h) => h.date !== ''), (h) => h.date);
+    return facts.dailyRows
+        .filter((d) => d.iso >= COMMUTE_.FROM_ISO && !d.isDayOff && (d.iso < todayISO || (d.iso === todayISO && d.done)))
+        .flatMap((d) => {
+        const day = commuteDayOf({ d, a: aBy[d.iso], h: hBy[d.iso] });
+        return day ? [day] : [];
+    });
+}
+function benchmarkOf(b) {
+    if (!b)
+        return { date: COMMUTE_.BENCHMARK_ISO, studyMin: null, commuteMin: null, ratio: null, netYieldPct: null };
+    return { date: b.date, studyMin: b.studyMin, commuteMin: b.commuteMin, ratio: b.ratio, netYieldPct: b.netYieldPct };
+}
+function computeCommute_(facts, life, todayISO) {
+    if (!life.configured)
+        return null;
+    const days = commuteDays(facts, life, todayISO);
+    const benchmark = benchmarkOf(days.find((d) => d.date === COMMUTE_.BENCHMARK_ISO));
+    const bc = benchmark.commuteMin;
+    for (const d of days)
+        d.minSavedVsBenchmark = bc !== null && d.commuteMin !== null ? bc - d.commuteMin : null;
+    const ofType = (t) => days.filter((d) => d.dayType === t);
+    return {
+        fromISO: COMMUTE_.FROM_ISO, floorMin: COMMUTE_.FLOOR_MIN, benchmark,
+        byDayType: { lib_office: groupOf(ofType('lib_office')), office_only: groupOf(ofType('office_only')), home: groupOf(ofType('home')) },
+        unknownDays: ofType('unknown').length, libraryOnlyDays: ofType('library_only').length,
+        recentDays: days.slice(-COMMUTE_.RECENT_DAYS)
+    };
+}
+/** The Commute tab never breaks the whole reply. */
+function safeCommute_(facts, life, todayISO) {
+    try {
+        return computeCommute_(facts, life, todayISO);
+    }
+    catch (e) {
+        return { error: errMsg(e) };
+    }
 }
 
 return { doGet, doPost, onEdit, include, getAppState, saveEndOfDay, saveUiModes, setDayMode, runLiveAudits, autoCloseDay_, weeklyBackupCsv_, setupTriggers_, lockPastPlanTargets_, repairLockedTargets_, auditInvariants_, auditErrorSweep_, extractApiKey_ };

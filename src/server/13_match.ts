@@ -1,3 +1,4 @@
+// AFM WC 27 · 13_match.ts · v13.0.0
 // The live match: each chapter is a match (6 runs per lecture hour); each study day is an innings.
 
 type BallStatus = 'pending' | 'hit' | 'short';

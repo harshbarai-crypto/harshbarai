@@ -1,3 +1,4 @@
+// AFM WC 27 · 01_util.ts · v13.0.0
 // Small pure helpers: text, numbers, dates. IST dates are 'yyyy-MM-dd' strings everywhere.
 
 const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
