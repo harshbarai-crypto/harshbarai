@@ -3803,45 +3803,43 @@
       renderLife7_();
     }
 
-    // ===== v13.0.0: Commute tab — study (lectures + revision, same as Form) vs commute by day type, vs Mon 7 Dec =====
-    // Read-only: everything comes from appState.commuteAnalysis (server); nothing here feeds Form or the study maths.
+    // ===== v13.0.0: Commute tab — Study Share = study / (study + travel); study = lectures + revision (same as Form) =====
+    // Read-only: everything comes from appState.commuteAnalysis (server). Card 1: Office-Only vs Lib + Office. Card 2: Recent Days.
     const CM_TYPES_ = {
-      lib_office: { label: 'Library + Office', head: 'Lib + Office', cls: 'cm-pill-lo' },
-      office_only: { label: 'Office-Only', head: 'Office-Only', cls: 'cm-pill-oo' },
-      home: { label: 'WFH / Home', head: 'WFH / Home', cls: 'cm-pill-h' },
-      library_only: { label: 'Library only', head: 'Library only', cls: 'cm-pill-l' },
-      unknown: { label: 'Unknown commute', head: 'Unknown', cls: 'cm-pill-u' }
+      lib_office: { label: 'Lib + Office', short: 'Lib+Off', cls: 'cm-pill-lo' },
+      office_only: { label: 'Office-Only', short: 'Office', cls: 'cm-pill-oo' },
+      home: { label: 'WFH / Home', short: 'Home', cls: 'cm-pill-h' },
+      library_only: { label: 'Library only', short: 'Library', cls: 'cm-pill-l' },
+      unknown: { label: 'Unknown', short: 'Unknown', cls: 'cm-pill-u' }
     };
-    const CM_GROUPS_ = ['lib_office', 'office_only', 'home'];
+    const cmOpenDates_ = new Set(); // rows you opened stay open across refreshes
     function cmIsNum_(v) { return typeof v === 'number' && isFinite(v); }
-    function cmDayMonth_(iso) {
+    function cmIsoLabel_(iso) {
       const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
       if (!m) return '—';
-      const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(m[2]) - 1];
-      return Number(m[3]) + ' ' + mon;
-    }
-    function cmIsoLabel_(iso) {
-      const d = new Date(String(iso || '') + 'T00:00:00Z');
-      if (isNaN(d.getTime())) return '—';
-      return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()] + ' ' + cmDayMonth_(iso);
+      const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+      const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()];
+      return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + mon;
     }
     function cmMins_(m) { return cmIsNum_(m) ? fmtLifeMins(m) : '—'; }
-    function cmRatio_(r, commute) {
-      if (commute === 0) return 'no commute';
-      return cmIsNum_(r) ? r.toFixed(2) + ' : 1' : '—';
+    /** Study Share % = study / (study + travel); null when either is unknown or both are 0. */
+    function cmShare_(study, travel) {
+      if (!cmIsNum_(study) || !cmIsNum_(travel) || study + travel <= 0) return null;
+      return Math.round((study / (study + travel)) * 100);
     }
-    function cmPct_(p) { return cmIsNum_(p) ? Math.round(p) + '%' : '—'; }
-    function cmLeg_(m) {
-      if (!cmIsNum_(m)) return '—';
+    /** Thin 2-tone bar: blue = study share, grey = travel share. */
+    function cmBar_(pct, small) {
+      return `<div class="cm-bar${small ? ' cm-bar-sm' : ''}" role="img" aria-label="${pct}% study, ${100 - pct}% travel"><span style="width:${pct}%"></span></div>`;
+    }
+    /** '+29m more study' / '−11m less study' / 'same study'; green when it helps, red when it hurts. Never a double negative. */
+    function cmDelta_(m, upWord, downWord, noun, upIsGood) {
+      if (!cmIsNum_(m)) return '';
       const v = Math.round(m);
-      return Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0');
+      if (v === 0) return `same ${noun}`;
+      const good = (v > 0) === upIsGood;
+      return `<span class="${good ? 'cm-pos' : 'cm-neg'}">${v > 0 ? '+' : '−'}${fmtLifeMins(Math.abs(v))} ${v > 0 ? upWord : downWord} ${noun}</span>`;
     }
-    /** Signed minutes, green when it helps (more study, less commute), red when it hurts; '—' when unknown. */
-    function cmSigned_(m) {
-      if (!cmIsNum_(m)) return '—';
-      if (Math.round(m) === 0) return '±0m';
-      return `<span class="${m > 0 ? 'cm-pos' : 'cm-neg'}">${lifeSigned_(m)}</span>`;
-    }
+    function cmGroup_(ca, t) { return (ca.byDayType && ca.byDayType[t]) || { days: 0 }; }
 
     function renderCommuteTab() {
       const panel = document.getElementById('card-panel-commute');
@@ -3851,83 +3849,95 @@
         renderCommuteEmpty_(ca && ca.error ? 'Commute data could not load: ' + ca.error : 'Life Data is not connected, so there is no commute data yet.');
         return;
       }
-      renderCmBench_(ca);
-      renderCmRollup_(ca);
+      renderCmVs_(ca);
       renderCmRecent_(ca);
     }
 
     function renderCommuteEmpty_(msg) {
-      const tiles = document.getElementById('cmBenchTiles');
-      if (tiles) tiles.innerHTML = `<div class="cm-empty">${escapeHtml_(msg)}</div>`;
-      ['cmRollHead', 'cmRollBody', 'cmRollNote', 'cmRecentList'].forEach((id) => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
-      ['cmBenchType', 'cmRollMeta', 'cmRecentMeta'].forEach((id) => lifeSetTxt_(id, '—'));
+      const cols = document.getElementById('cmVsCols');
+      if (cols) cols.innerHTML = `<div class="cm-empty">${escapeHtml_(msg)}</div>`;
+      ['cmVerdict', 'cmHomeLine', 'cmRecentList'].forEach((id) => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
+      lifeSetTxt_('cmRecentMeta', '—');
     }
 
-    function renderCmBench_(ca) {
-      const b = ca.benchmark || {};
-      const day = (ca.recentDays || []).find((d) => d.date === b.date);
-      lifeSetTxt_('cmBenchDate', cmIsoLabel_(b.date));
-      const type = day && CM_TYPES_[day.dayType] ? CM_TYPES_[day.dayType].label + (day.isFastTrain ? ' · fast train' : '') : '';
-      lifeSetTxt_('cmBenchType', cmIsNum_(b.studyMin) || cmIsNum_(b.commuteMin) ? type : 'no data for this day');
-      const tiles = [['Study', cmMins_(b.studyMin)], ['Commute', cmMins_(b.commuteMin)], ['Study : Commute', cmRatio_(b.ratio, b.commuteMin)], ['Net yield', cmPct_(b.netYieldPct)]];
-      const el = document.getElementById('cmBenchTiles');
-      if (el) el.innerHTML = tiles.map(([k, v]) => `<div class="cm-tile"><div class="cm-tile-v">${v}</div><div class="cm-tile-k">${k}</div></div>`).join('');
+    // ----- Card 1: Office-Only vs Lib + Office -----
+    function renderCmVs_(ca) {
+      const oo = cmGroup_(ca, 'office_only'), lo = cmGroup_(ca, 'lib_office'), home = cmGroup_(ca, 'home');
+      const cols = document.getElementById('cmVsCols');
+      if (cols) cols.innerHTML = cmVsCol_('office_only', oo) + cmVsCol_('lib_office', lo);
+      const verdict = document.getElementById('cmVerdict');
+      if (verdict) verdict.innerHTML = cmVerdict_(oo, lo);
+      lifeSetTxt_('cmHomeLine', home.days > 0 ? `Home days (${home.days}d): ${cmMins_(home.avgStudyMin)} avg study` : 'Home days: none yet');
     }
 
-    function renderCmRollup_(ca) {
-      const bench = ca.benchmark || {};
-      const ref = cmDayMonth_(bench.date);
-      const groups = CM_GROUPS_.map((t) => (ca.byDayType && ca.byDayType[t]) || { days: 0 });
-      const studyVsBench = (g) => (cmIsNum_(g.avgStudyMin) && cmIsNum_(bench.studyMin) ? g.avgStudyMin - bench.studyMin : null);
-      const rows = [
-        ['Days', (g) => String(g.days || 0)],
-        ['Avg study', (g) => cmMins_(g.avgStudyMin)],
-        ['Avg commute', (g) => cmMins_(g.avgCommuteMin)],
-        ['Study : Commute', (g) => cmRatio_(g.studyToCommuteRatio, g.days > 0 ? g.avgCommuteMin : null), 'cm-key'],
-        ['Net yield', (g) => cmPct_(g.netYieldPct)],
-        [`Commute saved vs ${ref}`, (g) => cmSigned_(g.avgMinSavedVsBenchmark), 'cm-key2'],
-        [`Study vs ${ref}`, (g) => cmSigned_(studyVsBench(g)), 'cm-key2'],
-        ['Days ≥ 4.5h', (g) => cmPct_(g.floorHitPct)],
-        ['Fast train', (g, i) => (CM_GROUPS_[i] === 'home' ? '—' : String(g.fastTrainDays || 0))],
-        ['RHR / HRV', (g) => `${cmIsNum_(g.avgRhr) ? Math.round(g.avgRhr) : '—'} / ${cmIsNum_(g.avgHrv) ? Math.round(g.avgHrv) : '—'}`]
-      ];
-      const head = document.getElementById('cmRollHead');
-      if (head) head.innerHTML = '<th></th>' + CM_GROUPS_.map((t) => `<th><span class="cm-pill ${CM_TYPES_[t].cls}">${CM_TYPES_[t].head}</span></th>`).join('');
-      const body = document.getElementById('cmRollBody');
-      if (body) body.innerHTML = rows.map(([label, fn, cls]) => `<tr class="${cls || ''}"><td>${label}</td>${groups.map((g, i) => `<td>${fn(g, i)}</td>`).join('')}</tr>`).join('');
-      lifeSetTxt_('cmRollMeta', 'since ' + cmIsoLabel_(ca.fromISO));
-      const left = [];
-      if (ca.unknownDays > 0) left.push(`${ca.unknownDays} day${ca.unknownDays === 1 ? '' : 's'} with missed library/office pings`);
-      if (ca.libraryOnlyDays > 0) left.push(`${ca.libraryOnlyDays} library-only day${ca.libraryOnlyDays === 1 ? '' : 's'}`);
-      const note = document.getElementById('cmRollNote');
-      if (note) note.textContent = `Study = lectures + revision, the same as Form. Days off left out.${left.length ? ' Not in the averages: ' + left.join(' · ') + '.' : ''}`;
+    function cmVsCol_(t, g) {
+      const ty = CM_TYPES_[t];
+      const share = g.days > 0 ? cmShare_(g.avgStudyMin, g.avgCommuteMin) : null;
+      const body = share === null
+        ? `<div class="cm-hero is-none">—</div><div class="cm-hero-k">${g.days > 0 ? 'not enough data' : 'no days yet'}</div>`
+        : `<div class="cm-hero">${share}<small>%</small></div><div class="cm-hero-k">of study + travel</div>${cmBar_(share)}
+           <div class="cm-line"><b>${cmMins_(g.avgStudyMin)}</b> study</div><div class="cm-line"><b>${cmMins_(g.avgCommuteMin)}</b> travel</div>`;
+      return `<div class="cm-col"><div class="cm-col-hd"><span class="cm-pill ${ty.cls}">${ty.label}</span><span class="cm-n">· ${g.days || 0}d</span></div>${body}</div>`;
     }
 
+    /** One plain-English line: the Office-Only average against the Lib + Office average. */
+    function cmVerdict_(oo, lo) {
+      const ok = (g) => g.days > 0 && cmIsNum_(g.avgStudyMin) && cmIsNum_(g.avgCommuteMin);
+      if (!ok(oo) || !ok(lo)) return '<span class="cm-muted">Needs at least one day of each to compare.</span>';
+      const dS = Math.round(oo.avgStudyMin - lo.avgStudyMin), dT = Math.round(lo.avgCommuteMin - oo.avgCommuteMin);
+      const study = dS === 0 ? 'same study' : `<span class="${dS > 0 ? 'cm-pos' : 'cm-neg'}">${dS > 0 ? '+' : '−'}${fmtLifeMins(Math.abs(dS))} study</span>`;
+      const travel = dT === 0 ? 'same travel' : `<span class="${dT > 0 ? 'cm-pos' : 'cm-neg'}">${fmtLifeMins(Math.abs(dT))} ${dT > 0 ? 'less' : 'more'} travel</span>`;
+      return `<b>Office-Only avg:</b> ${study} · ${travel}`;
+    }
+
+    // ----- Card 2: Recent Days (newest first; tap a row to open its details) -----
     function renderCmRecent_(ca) {
       const bench = ca.benchmark || {};
-      const ref = cmDayMonth_(bench.date);
       const days = (ca.recentDays || []).slice().reverse();
-      lifeSetTxt_('cmRecentMeta', days.length ? `last ${days.length} day${days.length === 1 ? '' : 's'}` : '—');
+      lifeSetTxt_('cmRecentMeta', days.length ? 'tap a day for details' : '—');
       const el = document.getElementById('cmRecentList');
       if (!el) return;
-      if (!days.length) { el.innerHTML = `<div class="cm-empty">No days logged since ${escapeHtml_(cmIsoLabel_(ca.fromISO))} yet.</div>`; return; }
-      el.innerHTML = days.map((d) => cmRecentRow_(d, bench, ref)).join('');
+      el.innerHTML = days.length ? days.map((d) => cmRow_(d, bench)).join('')
+        : `<div class="cm-empty">No days logged since ${escapeHtml_(cmIsoLabel_(ca.fromISO))} yet.</div>`;
     }
 
-    function cmRecentRow_(d, bench, ref) {
+    function cmRow_(d, bench) {
       const t = CM_TYPES_[d.dayType] || CM_TYPES_.unknown;
-      const commuteTxt = d.dayType === 'home' ? 'no commute' : (d.dayType === 'unknown' ? 'commute unknown (pings missed)' : `${cmMins_(d.commuteMin)} commute`);
-      const yieldTxt = cmIsNum_(d.netYieldPct) && d.dayType !== 'home' ? ` · ${cmPct_(d.netYieldPct)} yield` : '';
-      const hasLegs = [d.leg1Min, d.leg2Min, d.leg3Min].some(cmIsNum_);
-      const legs = hasLegs ? `<span>L1 ${cmLeg_(d.leg1Min)} · L2 ${cmLeg_(d.leg2Min)} · L3 ${cmLeg_(d.leg3Min)}</span>` : '<span></span>';
-      const studyDelta = cmIsNum_(d.studyMin) && cmIsNum_(bench.studyMin) ? d.studyMin - bench.studyMin : null;
-      const vs = d.date === bench.date ? '<span class="cm-bench">benchmark day</span>'
-        : `<span>vs ${ref}: saved ${cmSigned_(d.minSavedVsBenchmark)} · study ${cmSigned_(studyDelta)}</span>`;
-      return `<div class="cm-row">
-        <div class="cm-row-top"><span class="cm-date">${cmIsoLabel_(d.date)}</span><span class="cm-pill ${t.cls}">${t.label}</span>${d.isFastTrain ? '<span class="cm-badge">Fast train</span>' : ''}<span class="cm-ratio">${cmRatio_(d.ratio, d.commuteMin)}</span></div>
-        <div class="cm-row-mid">${cmMins_(d.studyMin)} study · ${commuteTxt}${yieldTxt}</div>
-        <div class="cm-row-bot">${legs}${vs}</div>
+      const isHome = d.dayType === 'home';
+      const share = cmShare_(d.studyMin, d.commuteMin);
+      const right = isHome ? 'Home' : (share === null ? '—' : share + '%');
+      const travel = isHome ? 'no travel' : (cmIsNum_(d.commuteMin) ? `${cmMins_(d.commuteMin)} travel` : 'travel unknown (pings missed)');
+      const open = cmOpenDates_.has(d.date);
+      return `<div class="cmr${open ? ' is-open' : ''}" role="button" tabindex="0" aria-expanded="${open}" data-date="${escapeHtml_(d.date)}"
+          onclick="toggleCmRow(this)" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleCmRow(this); }">
+        <div class="cmr-top"><span class="cmr-date">${cmIsoLabel_(d.date)}</span><span class="cm-pill ${t.cls}">${t.short}</span>${d.isFastTrain ? '<span class="cmr-fast" title="Fast train" aria-label="Fast train">⚡</span>' : ''}${d.date === bench.date ? '<span class="cm-pill cm-pill-bench">Benchmark</span>' : ''}<span class="cmr-pct${isHome ? ' is-home' : ''}">${right}</span><span class="cmr-chev" aria-hidden="true">›</span></div>
+        ${!isHome && share !== null ? cmBar_(share, true) : ''}
+        <div class="cmr-bot">${cmMins_(d.studyMin)} study · ${travel}</div>
+        <div class="cmr-drawer">${cmDrawer_(d, bench)}</div>
       </div>`;
+    }
+
+    /** Legs in plain words, the change vs 7 Dec, and that day's RHR / HRV. */
+    function cmDrawer_(d, bench) {
+      const legs = [['Morning', d.leg1Min], ['Mid', d.leg2Min], ['Evening', d.leg3Min]].filter((x) => cmIsNum_(x[1])).map((x) => `${x[0]} ${fmtLifeMins(x[1])}`);
+      const legTxt = d.dayType === 'home' ? 'No travel (home day)' : (legs.length ? legs.join(' · ') : 'Travel legs not recorded');
+      let vs = 'This is the benchmark day';
+      if (d.date !== bench.date) {
+        const dT = cmIsNum_(d.commuteMin) && cmIsNum_(bench.commuteMin) ? d.commuteMin - bench.commuteMin : null;
+        const dS = cmIsNum_(d.studyMin) && cmIsNum_(bench.studyMin) ? d.studyMin - bench.studyMin : null;
+        const parts = [cmDelta_(dT, 'longer', 'shorter', 'travel', false), cmDelta_(dS, 'more', 'less', 'study', true)].filter((x) => x !== '');
+        vs = `vs ${cmIsoLabel_(bench.date)}: ${parts.length ? parts.join(' · ') : 'not enough data'}`;
+      }
+      const rhr = cmIsNum_(d.rhr) ? Math.round(d.rhr) : '—', hrv = cmIsNum_(d.hrv) ? Math.round(d.hrv) : '—';
+      return `<div>${legTxt}</div><div>${vs}</div><div>RHR / HRV ${rhr} / ${hrv}</div>`;
+    }
+
+    function toggleCmRow(el) {
+      const open = !el.classList.contains('is-open');
+      el.classList.toggle('is-open', open);
+      el.setAttribute('aria-expanded', String(open));
+      const iso = el.getAttribute('data-date');
+      if (open) cmOpenDates_.add(iso); else cmOpenDates_.delete(iso);
     }
 
     // ===== v12.8.16: Life tab overhaul — Today (act) · Timeline (story) · Where today went (stats) =====

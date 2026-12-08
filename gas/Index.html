@@ -808,32 +808,20 @@
         </div>
       </div>
 
-      <!-- v13.0.0 Commute tab (owner only, read-only): study (the app's own lectures + revision, same as Form) vs commute,
-           by day type, every day measured against Mon 7 Dec. Built by renderCommuteTab() from appState.commuteAnalysis. -->
+      <!-- v13.0.0 Commute tab (owner only, read-only). Study Share = study / (study + travel); study = the app's own
+           lectures + revision (same as Form). Built by renderCommuteTab() from appState.commuteAnalysis. -->
       <div id="card-panel-commute" class="hidden space-y-3">
-        <!-- 1. Benchmark strip -->
-        <div id="cmBenchCard" class="paper-card ta-card">
+        <!-- 1. Head to head: Office-Only vs Lib + Office (Home days as one footer line) -->
+        <div id="cmVsCard" class="paper-card ta-card">
           <div class="ta-hd">
-            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Benchmark · <span id="cmBenchDate">Mon 7 Dec</span></div>
-            <span id="cmBenchType" class="ta-meta">—</span>
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Office-Only vs Lib + Office</div>
           </div>
-          <div id="cmBenchTiles" class="cm-tiles"></div>
+          <div id="cmVsCols" class="cm-vs"></div>
+          <div id="cmVerdict" class="cm-verdict"></div>
+          <div id="cmHomeLine" class="cm-foot"></div>
         </div>
 
-        <!-- 2. Day-type rollup: metrics as rows, the 3 day types as columns (8 columns don't fit a 375px phone) -->
-        <div id="cmRollCard" class="paper-card ta-card">
-          <div class="ta-hd">
-            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">By Day Type</div>
-            <span id="cmRollMeta" class="ta-meta">—</span>
-          </div>
-          <table class="cm-table w-full table-fixed">
-            <thead><tr id="cmRollHead"></tr></thead>
-            <tbody id="cmRollBody"></tbody>
-          </table>
-          <div id="cmRollNote" class="cm-note"></div>
-        </div>
-
-        <!-- 3. Recent days log (newest first) -->
+        <!-- 2. Recent days: 2-line rows, tap a row for legs, change vs 7 Dec and RHR / HRV -->
         <div id="cmRecentCard" class="paper-card ta-card">
           <div class="ta-hd">
             <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Recent Days</div>
