@@ -85,6 +85,9 @@ function __buildDaily(rnd, lec, variant, loggedThroughISO) {
     else if ((isSat || isSun) && k % 3 === 0) { ovL = 5; ovR = 0; lecT = 5; revT = 0; }
     else if (variant === 'B' && k % 29 === 11) { ovL = '2.5'; lecT = 2.5; }
     if (off === 'Y') { lecT = 0; revT = 0; }
+    // v13 Commute day notes (the Log tab's Notes): a short one, and a long one with HTML and extra spaces (escaped, cut at 80)
+    if (off !== 'Y' && iso === '2026-12-14') notes = 'cricket with the office team';
+    if (off !== 'Y' && iso === '2026-12-09') notes = '<b>mega-block</b> & 40m train delay,   Harbour line\nthen a slow local back home and a very late dinner';
     if (variant === 'B' && k % 41 === 9) { revT = 0; lecT = 0; } // zero-target buffer day
     const startPos = planPos;
     planPos = Math.min(lec.total, planPos + lecT);
@@ -188,6 +191,9 @@ function __buildLife(rnd, throughISO, variant) {
     // v13 best commute: an office day with the morning leg only (no home_arrival_time, partial 95-min Analysis commute) must never be the best
     const half = inWin && office && !libOff && !missed && iso === '2026-12-10';
     if (half) rrow[9] = '';
+    // detour guard: office 18:00 -> home 23:30 (5h 30m leg, cricket) is a detour day, kept out of every commute stat
+    const detour = inWin && office && !libOff && !missed && (iso === '2026-12-14' || iso === '2026-12-29');
+    if (detour) { rrow[7] = __timeVal(null, iso, 18, 0, st); rrow[9] = iso === '2026-12-29' ? __timeVal(null, iso, 0, 30, st) : __timeVal(null, iso, 23, 30, st); } // 29 Dec: home after midnight
     const libNow = (lib && !home) || libOff, offNow = office && !missed;
     const an = analysisH.map(() => '');
     an[0] = k % 2 === 0 ? iso : __istDate(iso);
@@ -196,6 +202,7 @@ function __buildLife(rnd, throughISO, variant) {
     const swing = k % 7 === 1 ? 45 : (k % 7 === 5 ? -30 : 0); // some stretched (+45m) and fast (-30m) commutes
     an[6] = k % 13 === 6 ? '' : (offNow ? (libNow ? 250 : 190) + (k % 25) + swing : (libNow ? 140 : ''));
     if (half) an[6] = 95;
+    if (detour) an[6] = 431; // Analysis adds the whole 18:00 -> 23:30 gap to the commute
     an[22] = offNow ? (libNow ? 'full' : 'direct_office') : '';
     an[27] = home ? 300 + k : (missed ? 9500 : 8000 + (k % 9) * 400);
     an[29] = k % 9 === 4 ? '#N/A' : 70 + (k % 10);
@@ -214,6 +221,7 @@ function __buildLife(rnd, throughISO, variant) {
         office ? __timeVal(rnd, iso, 18, Math.floor(rnd() * 59), st) : '', office ? (k % 3 === 0 ? 'TRUE' : (k % 3 === 1 ? false : 'n')) : '', '',
         circ, Math.round((rnd() * 6 - 3) * 10) / 10, Math.round((rnd() * 3 - 1.5) * 100) / 100]);
       if (home) feed[feed.length - 1][4] = '';
+      if (detour) feed[feed.length - 1][11] = __timeVal(null, iso, 18, 0, st);
     }
   }
   for (let iso = '2025-10-01', k = 0; iso <= '2026-09-30'; iso = __addDays(iso, 1), k++) {

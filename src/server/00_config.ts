@@ -60,11 +60,14 @@ const COMMUTE_ = {
   FROM_ISO: '2026-11-30', // the first day with geofence pings
   FLOOR_MIN: 270, // 4.5h study floor
   FAST_TRAIN_MAX_MIN: 90, // office -> home in 90 min or less (normal 120)
-  LEG_MAX_MIN: 300, // a leg outside 0..300 min is a bad ping
+  LEG_MAX_MIN: 720, // a leg outside 0..12h is a bad ping (a long leg in range is a detour, below)
+  DETOUR_LEG_MIN: 180, // any one leg over 3h (e.g. cricket after office, 18:00 -> 23:30) = a detour day, kept out of commute stats
+  OVERNIGHT_HOME_MAX_MIN: 300, // a home arrival before 5:00 AM, earlier than the office exit, is the same night (18:00 -> 00:30)
   TRAVEL_STEPS: 5000, // no ping but this many steps = left home (commute days 7.8k-12k steps, home days under 4.6k)
   RECENT_DAYS: 14, // commute days only (home days are left out of the list)
   STRETCH_MIN: 15, // travel this far over (or under) its own route's median = stretched (or fast)
-  STRETCH_SHOW_DAYS: 3 // the stretched-days study line needs at least this many stretched days
+  STRETCH_SHOW_DAYS: 3, // the stretched-days study line needs at least this many stretched days
+  NOTE_MAX: 80 // the day's Log-tab Notes text, one line, shown as context in Recent Days
 } as const;
 
 // v12.8.11 Office DLS ("Fair Target"): judges how a weekday went when office ran long or short.

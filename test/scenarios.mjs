@@ -36,6 +36,8 @@ export const SCENARIOS = [
   reads('A rev window', '2027-01-03T08:00', A),
   reads('A early oct', '2026-10-02T07:00', A),
   reads('A commute bench', '2026-12-09T21:00', Object.assign({}, A, { loggedThroughISO: '2026-12-08', lifeThroughISO: '2026-12-09' })),
+  // detour (18:00 -> 23:30 on 14 Dec), day notes, 2 stretched days (line hidden), Lib + Office under 3 days, today not logged
+  reads('A commute detour', '2026-12-16T21:00', Object.assign({}, A, { loggedThroughISO: '2026-12-15', lifeThroughISO: '2026-12-16' })),
   reads('A commute stretch', '2026-12-22T21:00', Object.assign({}, A, { loggedThroughISO: '2026-12-21', lifeThroughISO: '2026-12-22' })),
   reads('A commute stretch 3+', '2026-12-31T21:00', Object.assign({}, A, { loggedThroughISO: '2026-12-30', lifeThroughISO: '2026-12-31' })),
   reads('A no life', '2026-12-06T10:00', Object.assign({}, A, { lifeVariant: 'none' })),

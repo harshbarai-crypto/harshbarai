@@ -3932,29 +3932,33 @@
       const share = cmShare_(d.studyMin, d.commuteMin);
       const stretched = cmIsNum_(d.stretchMin) && Math.round(d.stretchMin) >= ctx.th;
       const hit = stretched && cmIsNum_(d.studyVsRouteMin) && Math.round(d.studyVsRouteMin) < 0 ? ` <span class="cm-warn">(${cmSigned_(d.studyVsRouteMin)})</span>` : '';
-      const travel = cmIsNum_(d.commuteMin) ? `${cmMins_(d.commuteMin)} travel` : 'travel unknown (pings missed)';
+      const travel = d.isDetour ? 'travel not counted (detour)' : (cmIsNum_(d.commuteMin) ? `${cmMins_(d.commuteMin)} travel` : 'travel unknown (pings missed)');
       const open = cmOpenDates_.has(d.date);
       return `<div class="cmr${open ? ' is-open' : ''}" role="button" tabindex="0" aria-expanded="${open}" data-date="${escapeHtml_(d.date)}"
           onclick="toggleCmRow(this)" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleCmRow(this); }">
         <div class="cmr-top">
-          <div class="cmr-left"><span class="cmr-date">${cmIsoLabel_(d.date)}</span><span class="cm-pill ${t.cls}">${t.short}</span>${d.isFastTrain ? '<span class="cmr-fast" title="Fast train" aria-label="Fast train">⚡</span>' : ''}${d.date === ctx.bench ? '<span class="cm-pill cm-pill-bench">Benchmark</span>' : ''}${cmStretchPill_(d, ctx.th)}</div>
-          <div class="cmr-right"><span class="cmr-pct${share !== null && share < 50 ? ' is-low' : ''}">${share === null ? '—' : share + '%'}</span><span class="cmr-chev" aria-hidden="true">›</span></div>
+          <div class="cmr-left"><span class="cmr-date">${cmIsoLabel_(d.date)}</span><span class="cm-pill ${t.cls}">${t.short}</span>${d.isFastTrain ? '<span class="cmr-fast" title="Fast train" aria-label="Fast train">⚡</span>' : ''}${d.date === ctx.bench ? '<span class="cm-pill cm-pill-bench">Benchmark</span>' : ''}${d.isDetour ? '<span class="cm-pill cm-pill-detour">Detour</span>' : cmStretchPill_(d, ctx.th)}</div>
+          <div class="cmr-right"><span class="cmr-pct${share === null ? ' is-none' : (share < 50 ? ' is-low' : '')}">${share === null ? '—' : share + '%'}</span><span class="cmr-chev" aria-hidden="true">›</span></div>
         </div>
         ${share !== null ? cmBar_(share, true) : ''}
         <div class="cmr-bot">${cmMins_(d.studyMin)} study${hit} · ${travel}</div>
+        ${d.note ? `<div class="cmr-sub">${escapeHtml_(d.note)}</div>` : ''}
         <div class="cmr-drawer">${cmDrawer_(d)}</div>
       </div>`;
     }
 
-    /** Travel and study vs this route's own median, then the AM / PM legs, then that day's RHR / HRV. */
+    /** Travel and study vs this route's own median, then the AM / PM legs, then that day's RHR / HRV.
+     *  A detour day (a leg over 3h) shows its raw legs and a quiet note instead of the comparison. */
     function cmDrawer_(d) {
       const t = CM_TYPES_[d.dayType] || CM_TYPES_.unknown;
+      const rhr = cmIsNum_(d.rhr) ? Math.round(d.rhr) : '—', hrv = cmIsNum_(d.hrv) ? Math.round(d.hrv) : '—';
+      const hr = `${d.note ? `<div class="cmr-dnote"><b>Note</b>${escapeHtml_(d.note)}</div>` : ''}<div class="cmr-hr">RHR / HRV ${rhr} / ${hrv}</div>`;
+      if (d.isDetour) return `${cmLegLines_(d)}<div class="cmr-note">(detour · excluded from commute stats)</div>${hr}`;
       const deltas = t.base
         ? `<div class="cmr-dl"><div><div class="cmr-k">Travel</div><div class="cmr-v">${cmSpan_(d.stretchMin, false)} vs ${t.base} base</div></div>
            <div><div class="cmr-k">Study</div><div class="cmr-v">${cmSpan_(d.studyVsRouteMin, true)} vs ${t.base} median</div></div></div>`
         : `<div class="cm-muted">${d.dayType === 'library_only' ? 'Library-only day: no route base to compare with.' : 'Travel unknown: the library / office pings were missed.'}</div>`;
-      const rhr = cmIsNum_(d.rhr) ? Math.round(d.rhr) : '—', hrv = cmIsNum_(d.hrv) ? Math.round(d.hrv) : '—';
-      return `${deltas}${cmLegLines_(d)}<div class="cmr-hr">RHR / HRV ${rhr} / ${hrv}</div>`;
+      return `${deltas}${cmLegLines_(d)}${hr}`;
     }
 
     function cmLegLines_(d) {

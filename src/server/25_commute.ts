@@ -54,6 +54,8 @@ interface CommuteDay {
   rhr: number | null; hrv: number | null; circuitStatus: CircuitStatus;
   leg1Min: number | null; leg2Min: number | null; leg3Min: number | null; isFastTrain: boolean;
   stretchMin: number | null; studyVsRouteMin: number | null; // vs the day's own route median (Office-Only / Lib + Office only)
+  isDetour: boolean; // a leg over 3h: legs kept for the drawer, travel not counted anywhere
+  note: string; // the Log tab's Notes for that day (cricket, holiday, mega-block...), one line, max 80 chars; '' when none
 }
 interface CommuteGroup {
   days: number; avgStudyMin: number | null; avgCommuteMin: number | null; studyToCommuteRatio: number | null;
@@ -68,10 +70,12 @@ interface CommuteAnalysis {
   unknownDays: number; libraryOnlyDays: number; stretch: CommuteStretch; recentDays: CommuteDay[];
 }
 
-/** Minutes between two 'HH:mm' pings, only when both exist and the gap is 0..300 min. */
-function legMin_(from: string, to: string): number | null {
-  const a = lifeClockMin_(from), b = lifeClockMin_(to);
-  if (a === null || b === null) return null;
+/** Minutes between two 'HH:mm' pings, only when both exist and the gap is 0..12h (a leg over 3h makes a detour day).
+ *  overnight: the evening leg may end after midnight (home before 5 AM), e.g. 18:00 -> 00:30 = 6h 30m. */
+function legMin_(from: string, to: string, overnight = false): number | null {
+  const a = lifeClockMin_(from), b0 = lifeClockMin_(to);
+  if (a === null || b0 === null) return null;
+  const b = overnight && b0 < a && b0 < COMMUTE_.OVERNIGHT_HOME_MAX_MIN ? b0 + 1440 : b0;
   return b - a >= 0 && b - a <= COMMUTE_.LEG_MAX_MIN ? b - a : null;
 }
 
@@ -81,7 +85,7 @@ function legsOf(h: LifeDay | undefined, hasLib: boolean, hasOff: boolean) {
   return {
     leg1Min: legMin_(h.homeDep, hasLib ? h.libArr : h.offArr),
     leg2Min: hasLib && hasOff ? legMin_(h.libDep, h.offArr) : null,
-    leg3Min: hasOff ? legMin_(h.offDep, h.homeArr) : null
+    leg3Min: hasOff ? legMin_(h.offDep, h.homeArr, true) : null
   };
 }
 
@@ -102,6 +106,12 @@ function commuteTypeOf(p: Presence, studyMin: number | null): CommuteDayType | n
   return studyMin === null ? null : 'home'; // no ping, no travel, no study logged: not a study day
 }
 
+/** The day's Notes as one plain line, at most 80 characters. */
+function noteOf(notes: string): string {
+  const one = notes.replace(/\s+/g, ' ').trim();
+  return one.length > COMMUTE_.NOTE_MAX ? one.slice(0, COMMUTE_.NOTE_MAX - 1).trimEnd() + '…' : one;
+}
+
 /** The day's study minutes as Form counts them; null when the day was never logged. */
 function studyMinOf(d: DayRow): number | null {
   if (!d.logged || d.dataTrust === 'unlogged' || d.dataTrust === 'error') return null;
@@ -111,11 +121,15 @@ function studyMinOf(d: DayRow): number | null {
 /** Home = no commute; unknown = commute not known; else the Analysis commute, or the legs when all of them exist. */
 function commuteMinOf(type: CommuteDayType, a: AnalysisDay | undefined, legs: ReturnType<typeof legsOf>): number | null {
   if (type === 'home') return 0;
-  if (type === 'unknown') return null;
+  if (type === 'unknown' || isDetourOf(legs)) return null; // a detour's total is not a commute
   if (positive(a?.commuteMin)) return Math.round(a?.commuteMin ?? 0);
   const need = type === 'lib_office' ? [legs.leg1Min, legs.leg2Min, legs.leg3Min] : [legs.leg1Min, legs.leg3Min];
   return need.every(isNum) ? sum(need.filter(isNum)) : null;
 }
+
+/** Any one leg over 3h (cricket, a hangout): the raw pings stay as they are, the day just isn't a commute sample. */
+const isDetourOf = (legs: ReturnType<typeof legsOf>): boolean =>
+  [legs.leg1Min, legs.leg2Min, legs.leg3Min].some((m) => m !== null && m > COMMUTE_.DETOUR_LEG_MIN);
 
 const ratioOf = (study: number | null, commute: number | null): number | null =>
   study !== null && commute !== null && commute > 0 ? r2(study / commute) : null;
@@ -149,7 +163,7 @@ function commuteDayOf({ d, a, h }: CommuteInputs): CommuteDay | null {
     date: d.iso, dayType: type, studyMin, commuteMin, ratio: ratioOf(studyMin, commuteMin), netYieldPct: yieldOf(studyMin, commuteMin),
     minSavedVsBenchmark: null, hitFloor: studyMin === null ? null : studyMin >= COMMUTE_.FLOOR_MIN, ...healthOf(a, h), ...legs,
     isFastTrain: legs.leg3Min !== null && legs.leg3Min > 0 && legs.leg3Min <= COMMUTE_.FAST_TRAIN_MAX_MIN,
-    stretchMin: null, studyVsRouteMin: null
+    stretchMin: null, studyVsRouteMin: null, isDetour: isDetourOf(legs), note: noteOf(d.notes)
   };
 }
 
@@ -162,10 +176,10 @@ const avgOrNull = (xs: readonly (number | null)[]): number | null => {
   return ok.length > 0 ? r1(sum(ok) / ok.length) : null;
 };
 
-/** Fastest commute over complete days only: the morning leg and the evening leg (home_arrival_time) both logged, so a
- *  day still in progress, or one with a missed ping, never sets the best. */
+/** Fastest commute over complete, non-detour days only: the morning leg and the evening leg (home_arrival_time) both
+ *  logged and no leg over 3h, so a day still in progress, a missed ping or a detour never sets the best. */
 function bestCommuteOf(days: readonly CommuteDay[]): number | null {
-  const done = days.filter((d) => d.leg1Min !== null && d.leg3Min !== null && positive(d.commuteMin)).map((d) => d.commuteMin ?? 0);
+  const done = days.filter((d) => !d.isDetour && d.leg1Min !== null && d.leg3Min !== null && positive(d.commuteMin)).map((d) => d.commuteMin ?? 0);
   return done.length > 0 ? Math.min(...done) : null;
 }
 
@@ -207,7 +221,7 @@ const minusOrNull = (a: number | null, b: number | null): number | null => (a !=
 /** Each Office-Only / Lib + Office day against its own route's median travel and study (other day types stay null). */
 function stampRouteDeltas(days: readonly CommuteDay[], groups: Record<CommuteGroupType, CommuteGroup>): void {
   for (const d of days) {
-    if (d.dayType !== 'lib_office' && d.dayType !== 'office_only') continue;
+    if (d.isDetour || (d.dayType !== 'lib_office' && d.dayType !== 'office_only')) continue;
     const g = groups[d.dayType];
     d.stretchMin = minusOrNull(d.commuteMin, g.medCommuteMin);
     d.studyVsRouteMin = minusOrNull(d.studyMin, g.medStudyMin);
@@ -230,7 +244,8 @@ function computeCommute_(facts: Facts, life: LifeData, todayISO: string): Commut
   const bc = benchmark.commuteMin;
   for (const d of days) d.minSavedVsBenchmark = bc !== null && d.commuteMin !== null ? bc - d.commuteMin : null;
   const ofType = (t: CommuteDayType): CommuteDay[] => days.filter((d) => d.dayType === t);
-  const byDayType = { lib_office: groupOf(ofType('lib_office')), office_only: groupOf(ofType('office_only')), home: groupOf(ofType('home')) };
+  const counted = (t: CommuteGroupType): CommuteDay[] => ofType(t).filter((d) => !d.isDetour); // detours: out of medians, best, verdict
+  const byDayType = { lib_office: groupOf(counted('lib_office')), office_only: groupOf(counted('office_only')), home: groupOf(counted('home')) };
   stampRouteDeltas(days, byDayType);
   return {
     fromISO: COMMUTE_.FROM_ISO, floorMin: COMMUTE_.FLOOR_MIN, benchmark, byDayType,
