@@ -55,6 +55,7 @@ interface CommuteDay {
   leg1Min: number | null; leg2Min: number | null; leg3Min: number | null; isFastTrain: boolean;
   stretchMin: number | null; studyVsRouteMin: number | null; // vs the day's own route median (Office-Only / Lib + Office only)
   isDetour: boolean; // a leg over 3h: legs kept for the drawer, travel not counted anywhere
+  isPartial: boolean; // Office-Only / Lib + Office day with a leg missing (no home arrival yet, a missed ping): not counted either
   note: string; // the Log tab's Notes for that day (cricket, holiday, mega-block...), one line, max 80 chars; '' when none
 }
 interface CommuteGroup {
@@ -121,7 +122,7 @@ function studyMinOf(d: DayRow): number | null {
 /** Home = no commute; unknown = commute not known; else the Analysis commute, or the legs when all of them exist. */
 function commuteMinOf(type: CommuteDayType, a: AnalysisDay | undefined, legs: ReturnType<typeof legsOf>): number | null {
   if (type === 'home') return 0;
-  if (type === 'unknown' || isDetourOf(legs)) return null; // a detour's total is not a commute
+  if (notACommute(type, legs)) return null;
   if (positive(a?.commuteMin)) return Math.round(a?.commuteMin ?? 0);
   const need = type === 'lib_office' ? [legs.leg1Min, legs.leg2Min, legs.leg3Min] : [legs.leg1Min, legs.leg3Min];
   return need.every(isNum) ? sum(need.filter(isNum)) : null;
@@ -130,6 +131,19 @@ function commuteMinOf(type: CommuteDayType, a: AnalysisDay | undefined, legs: Re
 /** Any one leg over 3h (cricket, a hangout): the raw pings stay as they are, the day just isn't a commute sample. */
 const isDetourOf = (legs: ReturnType<typeof legsOf>): boolean =>
   [legs.leg1Min, legs.leg2Min, legs.leg3Min].some((m) => m !== null && m > COMMUTE_.DETOUR_LEG_MIN);
+
+/** The legs a route needs for a full both-way total: morning, (Lib -> Office,) evening with home_arrival_time. */
+function routeLegs(type: CommuteDayType, legs: ReturnType<typeof legsOf>): (number | null)[] {
+  if (type === 'lib_office') return [legs.leg1Min, legs.leg2Min, legs.leg3Min];
+  return type === 'office_only' ? [legs.leg1Min, legs.leg3Min] : [];
+}
+/** A route day with a leg missing (home arrival not in yet, a missed ping): its total is only part of the trip. */
+const isPartialOf = (type: CommuteDayType, legs: ReturnType<typeof legsOf>): boolean =>
+  !isDetourOf(legs) && routeLegs(type, legs).some((m) => m === null);
+
+/** Unknown (pings missed), a detour or a partial day: there is no full commute total to count. */
+const notACommute = (type: CommuteDayType, legs: ReturnType<typeof legsOf>): boolean =>
+  type === 'unknown' || isDetourOf(legs) || isPartialOf(type, legs);
 
 const ratioOf = (study: number | null, commute: number | null): number | null =>
   study !== null && commute !== null && commute > 0 ? r2(study / commute) : null;
@@ -163,7 +177,7 @@ function commuteDayOf({ d, a, h }: CommuteInputs): CommuteDay | null {
     date: d.iso, dayType: type, studyMin, commuteMin, ratio: ratioOf(studyMin, commuteMin), netYieldPct: yieldOf(studyMin, commuteMin),
     minSavedVsBenchmark: null, hitFloor: studyMin === null ? null : studyMin >= COMMUTE_.FLOOR_MIN, ...healthOf(a, h), ...legs,
     isFastTrain: legs.leg3Min !== null && legs.leg3Min > 0 && legs.leg3Min <= COMMUTE_.FAST_TRAIN_MAX_MIN,
-    stretchMin: null, studyVsRouteMin: null, isDetour: isDetourOf(legs), note: noteOf(d.notes)
+    stretchMin: null, studyVsRouteMin: null, isDetour: isDetourOf(legs), isPartial: isPartialOf(type, legs), note: noteOf(d.notes)
   };
 }
 
@@ -176,10 +190,10 @@ const avgOrNull = (xs: readonly (number | null)[]): number | null => {
   return ok.length > 0 ? r1(sum(ok) / ok.length) : null;
 };
 
-/** Fastest commute over complete, non-detour days only: the morning leg and the evening leg (home_arrival_time) both
- *  logged and no leg over 3h, so a day still in progress, a missed ping or a detour never sets the best. */
+/** Fastest commute over complete, non-detour days only: every leg logged (home_arrival_time included) and no leg over
+ *  3h, so a day still in progress, a missed ping or a detour never sets the best. */
 function bestCommuteOf(days: readonly CommuteDay[]): number | null {
-  const done = days.filter((d) => !d.isDetour && d.leg1Min !== null && d.leg3Min !== null && positive(d.commuteMin)).map((d) => d.commuteMin ?? 0);
+  const done = days.filter((d) => !d.isDetour && !d.isPartial && d.leg1Min !== null && d.leg3Min !== null && positive(d.commuteMin)).map((d) => d.commuteMin ?? 0);
   return done.length > 0 ? Math.min(...done) : null;
 }
 
@@ -221,7 +235,7 @@ const minusOrNull = (a: number | null, b: number | null): number | null => (a !=
 /** Each Office-Only / Lib + Office day against its own route's median travel and study (other day types stay null). */
 function stampRouteDeltas(days: readonly CommuteDay[], groups: Record<CommuteGroupType, CommuteGroup>): void {
   for (const d of days) {
-    if (d.isDetour || (d.dayType !== 'lib_office' && d.dayType !== 'office_only')) continue;
+    if (d.isDetour || d.isPartial || (d.dayType !== 'lib_office' && d.dayType !== 'office_only')) continue;
     const g = groups[d.dayType];
     d.stretchMin = minusOrNull(d.commuteMin, g.medCommuteMin);
     d.studyVsRouteMin = minusOrNull(d.studyMin, g.medStudyMin);
@@ -244,7 +258,7 @@ function computeCommute_(facts: Facts, life: LifeData, todayISO: string): Commut
   const bc = benchmark.commuteMin;
   for (const d of days) d.minSavedVsBenchmark = bc !== null && d.commuteMin !== null ? bc - d.commuteMin : null;
   const ofType = (t: CommuteDayType): CommuteDay[] => days.filter((d) => d.dayType === t);
-  const counted = (t: CommuteGroupType): CommuteDay[] => ofType(t).filter((d) => !d.isDetour); // detours: out of medians, best, verdict
+  const counted = (t: CommuteGroupType): CommuteDay[] => ofType(t).filter((d) => !d.isDetour && !d.isPartial); // out of medians, best, verdict
   const byDayType = { lib_office: groupOf(counted('lib_office')), office_only: groupOf(counted('office_only')), home: groupOf(counted('home')) };
   stampRouteDeltas(days, byDayType);
   return {
