@@ -5493,8 +5493,16 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       nextItem(0);
     }
 
+    // v13.0.0: one automatic load at a time. Opening / returning to the app can fire onload, visibilitychange, pageshow
+    // and online back to back; an automatic load ({ auto: true }) is skipped while another load is on its way.
+    // Manual loads (pull-to-refresh, Sync, PIN save, after a save) always run. A request with no answer after 30 s
+    // stops counting, so a hung request never blocks later refreshes.
+    let loadsInFlight_ = 0, lastLoadStartTs_ = 0;
+
     function loadFromSheet(silent, opts) {
       const forceFresh = !!(opts && opts.forceFresh);
+      if (Date.now() - lastLoadStartTs_ >= 30 * 1000) loadsInFlight_ = 0;
+      if (opts && opts.auto && loadsInFlight_ > 0) return;
       const rBtn = document.getElementById('refreshBtn');
       if (!hasGasRun()) {
         if (rBtn) rBtn.classList.remove('is-syncing');
@@ -5508,8 +5516,13 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         if (ov) { ov.classList.remove('hidden'); ov.classList.remove('is-hidden'); }
       }
       const reqUiModeSeq = captureUiModeReadToken_();
+      loadsInFlight_++;
+      lastLoadStartTs_ = Date.now();
+      let settled = false;
+      const settle = () => { if (!settled) { settled = true; loadsInFlight_ = Math.max(0, loadsInFlight_ - 1); } };
       const __gasRpc = google.script.run
         .withSuccessHandler((data) => {
+          settle();
           applyIncomingAppState_(data, reqUiModeSeq);
           lastSyncTs = Date.now();
           saveLocalCache(appState);
@@ -5528,6 +5541,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
           flushOfflineQueue();
         })
         .withFailureHandler((err) => {
+          settle();
           const rBtn2 = document.getElementById('refreshBtn');
           if (rBtn2) rBtn2.classList.remove('is-syncing');
           const ov = document.getElementById('loadingOverlay');
@@ -5545,13 +5559,18 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       else __gasRpc.getAppState({ apiKey: getLocalApiKey() });
     }
 
-    // Smart Wake-Up Refresh (only if >15 min passed or 1 AM IST day rolled over)
+    // v13.0.0 Wake-up refresh: returning to the app (visibilitychange, or an iOS back-forward-cache restore via
+    // pageshow) fetches fresh Sheet + Life Data, skipping the server's 3-min cache, when the last sync is over 15 s
+    // old or the 1 AM IST study day rolled over. The 15 s gap stops a quick app switch from refetching.
+    function refreshIfStale_() {
+      const stale = (Date.now() - lastSyncTs) > 15 * 1000;
+      const rolled = appState && appState.todayISO && appState.todayISO !== getIstStudyDayISO();
+      if (stale || rolled) loadFromSheet(true, { forceFresh: true, auto: true });
+    }
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         flushOfflineQueue();
-        const stale = (Date.now() - lastSyncTs) > 5 * 60 * 1000;
-        const rolled = appState && appState.todayISO && appState.todayISO !== getIstStudyDayISO();
-        if (stale || rolled) loadFromSheet(true);
+        refreshIfStale_();
       }
     });
     window.addEventListener('online', () => {
@@ -5559,7 +5578,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       if (Object.keys(getOfflineQueueMap()).length) {
         flushOfflineQueue();
       } else {
-        loadFromSheet(true);
+        loadFromSheet(true, { auto: true });
       }
     });
 
@@ -11110,10 +11129,12 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         const autoDark = pref === '1' || (pref === null && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
         if (autoDark) applyDarkMode(true);
       } catch (e) {}
-      // iOS Safari scroll recovery after modal/focus transitions
-      window.addEventListener('pageshow', () => {
+      // iOS Safari scroll recovery after modal/focus transitions; v13.0.0: a back-forward-cache restore (e.persisted)
+      // runs the same fresh check as returning to the app
+      window.addEventListener('pageshow', (e) => {
         const scEl = document.getElementById('appScroll');
         if (scEl) scEl.style.overflowY = 'auto';
+        if (e && e.persisted) refreshIfStale_();
       });
       initV112Polish_();
       const bootDraft_ = readEodDraft_(); // v12.8.14: before any populateDropdowns() can clear it
@@ -11136,7 +11157,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         if (hadCache) restoreEodDraftIfValid_(bootDraft_);
       }
       if (typeof flushPendingUiModes_ === 'function') flushPendingUiModes_(true);
-      loadFromSheet(hadCache);
+      loadFromSheet(hadCache, { forceFresh: true, auto: true }); // v13.0.0: every open gets fresh Sheet + Life Data
     };
 
     window.showGuardrailInfo = function() {
