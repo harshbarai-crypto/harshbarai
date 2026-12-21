@@ -7739,8 +7739,12 @@ border: 1px solid rgba(255, 255, 255, 0.80);
           const nrrDaysEl = document.getElementById('nrrDaysInput');
           const nrrPctEl = document.getElementById('nrrPctInput');
           const nrrDateEl = document.getElementById('nrrDateInput');
-          if (fromEl && sc.bkFromIso) fromEl.value = sc.bkFromIso;
+          // A saved FROM before today is clamped to today (never divide the backlog over past days).
+          if (fromEl && sc.bkFromIso) fromEl.value = (todayISO && sc.bkFromIso < todayISO) ? todayISO : sc.bkFromIso;
           if (toEl && sc.bkToIso) toEl.value = sc.bkToIso;
+          if (fromEl && toEl && fromEl.value && toEl.value && toEl.value < fromEl.value) {
+            toEl.value = advanceStudyDaysIso(fromEl.value, 7);
+          }
           if (bufEl && sc.bkBufferPct !== undefined && sc.bkBufferPct !== null) bufEl.value = String(sc.bkBufferPct);
           if (wtWdEl && sc.bkWtWd != null) wtWdEl.value = String(sc.bkWtWd);
           if (wtSatEl && sc.bkWtSat != null) wtSatEl.value = String(sc.bkWtSat);
@@ -9762,12 +9766,17 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       const toEl = document.getElementById('bkToDateInput');
       if (!fromEl || !toEl || !appState) return;
       const tomorrowIso = toIsoLocal(getTomorrowDate());
+      const todayIso = (appState && appState.todayISO) ? appState.todayISO : toIsoLocal(new Date());
       const cutoffIso = getDeadlineISO();
+      fromEl.min = todayIso;
+      toEl.min = todayIso;
       if (cutoffIso) {
         fromEl.max = cutoffIso;
         toEl.max = cutoffIso;
       }
+      // A saved FROM in the past would spread today's backlog over days already gone: move it to today.
       if (!fromEl.value) fromEl.value = tomorrowIso;
+      else if (fromEl.value < todayIso) fromEl.value = todayIso;
       if (!toEl.value || toEl.value < fromEl.value) {
         toEl.value = advanceStudyDaysIso(fromEl.value, 7);
       }
@@ -9879,12 +9888,15 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         ? 'No eligible study days in selected window — widen From/To dates.'
         : `Extra hours across ${days} study ${days === 1 ? 'day' : 'days'}${bufferPct > 0 ? ` (+${Math.round(bufferPct)}% buffer)` : ''}`;
 
-      const wdBaseL = Math.max(0, parseFloat(document.getElementById('schWdLec')?.value) || 0);
-      const wdBaseR = Math.max(0, parseFloat(document.getElementById('schWdRev')?.value) || 0);
-      const satBaseL = Math.max(0, parseFloat(document.getElementById('schSatLec')?.value) || 0);
-      const satBaseR = Math.max(0, parseFloat(document.getElementById('schSatRev')?.value) || 0);
-      const sunBaseL = Math.max(0, parseFloat(document.getElementById('schSunLec')?.value) || 0);
-      const sunBaseR = Math.max(0, parseFloat(document.getElementById('schSunRev')?.value) || 0);
+      // Base = the Sheet's plan targets, never the Schedule Simulator inputs: LOAD ↑ writes
+      // base + backlog into those inputs, so reading them here would add the backlog twice.
+      const pcBase = getPlanConfig();
+      const wdBaseL = Math.max(0, parseFloat(pcBase.wdLec) || 0);
+      const wdBaseR = Math.max(0, parseFloat(pcBase.wdRev) || 0);
+      const satBaseL = Math.max(0, parseFloat(pcBase.satLec) || 0);
+      const satBaseR = Math.max(0, parseFloat(pcBase.satRev) || 0);
+      const sunBaseL = Math.max(0, parseFloat(pcBase.sunLec) || 0);
+      const sunBaseR = Math.max(0, parseFloat(pcBase.sunRev) || 0);
 
       let addWdL = 0, addWdR = 0, addSatL = 0, addSatR = 0, addSunL = 0, addSunR = 0;
       if (unschedulable || activeDays === 0) {
@@ -10321,7 +10333,8 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       document.getElementById('schWdRev').value = Math.round(lastBkCalc.newWdR * 4) / 4;
       document.getElementById('schSatRev').value = Math.round(lastBkCalc.newSatR * 4) / 4;
       document.getElementById('schSunRev').value = Math.round(lastBkCalc.newSunR * 4) / 4;
-      onScheduleEdited();
+      // Only the projected finish moves; Backlog Clearer, NRR and Live targets stay as they are.
+      updateScheduleSimulator();
       showToast('Backlog Clearer hours loaded into Schedule Simulator');
     }
 
@@ -10337,7 +10350,8 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         document.getElementById('schSatRev').value = Math.round(lastNrrCalc.reqSatR * 4) / 4;
         document.getElementById('schSunRev').value = Math.round(lastNrrCalc.reqSunR * 4) / 4;
       }
-      onScheduleEdited();
+      // Only the projected finish moves; Backlog Clearer, NRR and Live targets stay as they are.
+      updateScheduleSimulator();
       showToast('Loaded required sprint hours into Schedule Simulator!');
     }
 
