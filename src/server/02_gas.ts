@@ -1,4 +1,4 @@
-// AFM WC 27 · 02_gas.ts · v13.0.0
+// AFM WC 27 · 02_gas.ts · v13.1.0
 // Apps Script plumbing: script properties, cache, the script lock, the PIN check and the workbook.
 
 type Spreadsheet = GoogleAppsScript.Spreadsheet.Spreadsheet;
@@ -30,12 +30,12 @@ function recordOnEditError_(err: unknown, source = 'onEdit'): void {
   const message = errMsg(err);
   console.error(source + ' error:', message);
   Logger.log(source + ' error: ' + message);
-  props().setProperty('LAST_ONEDIT_ERROR', JSON.stringify({ ts: formatTimestampIST_(), source, message }));
+  props().setProperty(subjectKey('LAST_ONEDIT_ERROR'), JSON.stringify({ ts: formatTimestampIST_(), source, message }));
 }
 
 // ---- App state cache (3 min, so new phone pings show quickly) ----
 const APP_STATE_CACHE_TTL_SEC_ = 180;
-const appStateCacheKey = (studyISO: string): string => 'AFM_APPSTATE_' + CONFIG.VERSION + '_' + studyISO;
+const appStateCacheKey = (studyISO: string): string => subjectKey('AFM_APPSTATE_') + CONFIG.VERSION + '_' + studyISO;
 
 function invalidateAppStateCache_(): void {
   const now = Date.now();
@@ -91,16 +91,18 @@ function assertOwnerOnly_(): void {
   if (active === '' || active !== effective) throw new Error('Unauthorized: owner editor session required.');
 }
 
-/** The AFM workbook: Script Property AFM_SPREADSHEET_ID (no silent fallback when set), else the bound sheet. */
-function getAfmSpreadsheet_(): Spreadsheet {
-  const id = prop('AFM_SPREADSHEET_ID').trim();
+/** This subject's workbook, by its Script Property (no silent fallback when set). Only AFM may use the bound sheet. */
+function getSubjectSpreadsheet_(): Spreadsheet {
+  const { id: subject, sheetProp } = SUBJECT_;
+  const id = prop(sheetProp).trim();
   if (id !== '') {
     try {
       return SpreadsheetApp.openById(id);
     } catch (e) {
-      throw new Error(`Configured AFM_SPREADSHEET_ID "${id}" failed to open (refusing active-sheet fallback): ${errMsg(e)}`);
+      throw new Error(`Configured ${sheetProp} "${id}" failed to open (refusing active-sheet fallback): ${errMsg(e)}`);
     }
   }
+  if (subject !== 'AFM') throw new Error(`${subject} sheet not connected yet: set ${sheetProp} in Script Properties.`);
   const active = SpreadsheetApp.getActiveSpreadsheet() as Spreadsheet | null;
   if (!active) throw new Error('AFM spreadsheet unavailable: set AFM_SPREADSHEET_ID in Script Properties.');
   return active;

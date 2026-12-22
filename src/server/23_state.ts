@@ -1,4 +1,4 @@
-// AFM WC 27 · 23_state.ts · v13.0.0
+// AFM WC 27 · 23_state.ts · v13.1.0
 // App state: read the workbook once, compute every view, cache for 3 min. Friends (no PIN) get a whitelisted copy.
 
 function readHealthMeta_() {
@@ -8,7 +8,7 @@ function readHealthMeta_() {
   } catch {
     handlers = []; // no trigger scope in this context
   }
-  const raw = prop('LAST_ONEDIT_ERROR').trim();
+  const raw = prop(subjectKey('LAST_ONEDIT_ERROR')).trim();
   let lastOnEditError: unknown = null;
   if (raw !== '') {
     try {
@@ -21,23 +21,23 @@ function readHealthMeta_() {
     version: CONFIG.VERSION, lastOnEditError,
     autoCloseInstalled: handlers.some((f) => f === 'autoCloseDay' || f === 'autoCloseDay_'),
     weeklyBackupInstalled: handlers.some((f) => f === 'weeklyBackupCsv' || f === 'weeklyBackupCsv_'),
-    lastBackupISO: prop('LAST_BACKUP_ISO'), lastAutoCloseTs: prop('LAST_AUTOCLOSE_TS')
+    lastBackupISO: prop(subjectKey('LAST_BACKUP_ISO')), lastAutoCloseTs: prop(subjectKey('LAST_AUTOCLOSE_TS'))
   };
 }
 
 /** Lectures from the 6h cache, else the Lectures tab. */
 function readLectures_(ss: Spreadsheet): Lecture[] {
   try {
-    const cached = JSON.parse(firstStr(cache().get(CONFIG.CACHE_KEY_LECS), 'null')) as Lecture[] | null;
+    const cached = JSON.parse(firstStr(cache().get(subjectKey(CONFIG.CACHE_KEY_LECS)), 'null')) as Lecture[] | null;
     if (cached && cached.length > 0) return cached;
   } catch {
     // a broken cache entry is re-read below
   }
   const sheet = getSheet_(ss, SHEETS.LECTURES);
-  const rows = Math.min(sheet.getLastRow(), 220), cols = Math.min(sheet.getLastColumn(), 14);
+  const rows = Math.min(sheet.getLastRow(), CONFIG.MAX_LECTURE_ROWS), cols = Math.min(sheet.getLastColumn(), 14);
   const lectures = parseLectures_(rows > 0 && cols > 0 ? (sheet.getRange(1, 1, rows, cols).getValues() as Grid) : []);
   const json = JSON.stringify(lectures);
-  if (json.length < 95000) cache().put(CONFIG.CACHE_KEY_LECS, json, 21600);
+  if (json.length < 95000) cache().put(subjectKey(CONFIG.CACHE_KEY_LECS), json, 21600);
   return lectures;
 }
 
@@ -76,9 +76,10 @@ function computeAppState_(raw: SheetData, todayISO: string) {
   if (warn) facts.warnings.push(warn);
   const tv = todayView(facts, todayISO);
   return {
+    ...(SUBJECT_.id === 'AFM' ? {} : { subject: SUBJECT_.id }), // no subject = AFM, so AFM's reply is unchanged
     version: CONFIG.VERSION, todayISO,
     deadlineISO: firstStr(plan.deadlineISO, CONFIG.DEADLINE_ISO), revDeadlineISO: firstStr(plan.revDeadlineISO, CONFIG.REV_DEADLINE_ISO), planConfig: plan,
-    config: { version: CONFIG.VERSION, revRatio: CONFIG.REV_RATIO, plan, defaultMainSyllabusHrs: CONFIG.DEFAULT_MAIN_SYLLABUS_HRS },
+    config: { version: CONFIG.VERSION, revRatio: CONFIG.REV_RATIO, plan, defaultMainSyllabusHrs: SUBJECT_.defaultMainHrs },
     outOfPlanRange: facts.outOfPlanRange, warnings: facts.warnings, health: raw.healthMeta,
     todayLabel: tv.label, todayDayShort: tv.dayShort,
     todaySheetRow: facts.todayRowIdx, todayTargetMins: facts.todayTargetMins, todayWatchedMins: facts.todayWatchedMins,
@@ -164,7 +165,7 @@ type AppState = ReturnType<typeof computeAppState_>;
 // ----- Friend view = WHITELIST: a new field stays private until it is added to one of these lists -----
 // Never add: lifeData, todayNotes, guardrails, disciplineIndex, coachCards, or any sleep/wake/HR/HRV field.
 const PUBLIC_STATE_FIELDS_ = [
-  'version', 'todayISO', 'deadlineISO', 'revDeadlineISO', 'planConfig', 'config', 'outOfPlanRange',
+  'subject', 'version', 'todayISO', 'deadlineISO', 'revDeadlineISO', 'planConfig', 'config', 'outOfPlanRange',
   'todayLabel', 'todayDayShort', 'todaySheetRow', 'todayTargetMins', 'todayWatchedMins',
   'todayRevDoneMins', 'todayRevTargetMins', 'todayDone', 'todayIsRain', 'todayIsPlannedOff', 'todayWeekendMode',
   'todayStopLec', 'todayStopTimeHrs', 'todayRevTill', 'latestStopLec', 'latestStopTimeHrs',
@@ -214,6 +215,7 @@ function cachedAppState(key: string, studyISO: string): AppState | null {
 
 /** The app state for the caller: full with the PIN (forceFresh skips both caches), else the friend view. */
 function getAppState(authArg?: unknown) {
+  useSubject_(authArg);
   const studyISO = getCurrentStudyDayISO_();
   const reqKey = extractApiKey_(authArg);
   const isAuthed = reqKey !== '' && verifyApiKey_(reqKey);
@@ -223,7 +225,7 @@ function getAppState(authArg?: unknown) {
   const key = appStateCacheKey(studyISO);
   const hit = forceFresh ? null : cachedAppState(key, studyISO);
   if (hit) return view(hit);
-  const state = computeAppState_(readSheetData_(getAfmSpreadsheet_(), forceFresh), studyISO);
+  const state = computeAppState_(readSheetData_(getSubjectSpreadsheet_(), forceFresh), studyISO);
   const json = JSON.stringify(state);
   if (json.length <= 95000) cache().put(key, json, APP_STATE_CACHE_TTL_SEC_);
   return view(state);

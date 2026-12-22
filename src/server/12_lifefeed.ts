@@ -1,4 +1,4 @@
-// AFM WC 27 · 12_lifefeed.ts · v13.0.0
+// AFM WC 27 · 12_lifefeed.ts · v13.1.0
 // Read-only Life Data feed (separate workbook, Script Property LIFE_DATA_SPREADSHEET_ID):
 // 'WC27 Feed' (daily summary), 'Daily Raw' (sleep times + location pings), 'Settings', 'Health Baseline …'.
 

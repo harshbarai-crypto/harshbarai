@@ -1,4 +1,4 @@
-<!-- AFM WC 27 · Index.html · v13.0.0 -->
+<!-- AFM WC 27 · Index.html · v13.1.0 -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -43,7 +43,7 @@
       <div class="loader-crest flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1d63dc] to-[#0b1526] text-amber-300 border border-white/40">
         <svg aria-hidden="true" class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
       </div>
-      <div class="font-broadcast text-base font-semibold uppercase tracking-widest text-[#0b1526] mt-3.5">AFM WC 27</div>
+      <div class="font-broadcast text-base font-semibold uppercase tracking-widest text-[#0b1526] mt-3.5"><span data-subject-name>AFM</span> WC 27</div>
       <div class="glass-track relative mt-3 h-1.5 w-36 overflow-hidden rounded-full">
         <div class="loader-runner glass-bar-blue absolute inset-y-0 left-0 rounded-full"></div>
       </div>
@@ -62,7 +62,7 @@
             <span class="flex h-6 w-6 items-center justify-center rounded-xl bg-gradient-to-br from-[#1d63dc] to-[#0b1526] text-amber-300 shadow-sm border border-white/40 shrink-0">
               <svg aria-hidden="true" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
             </span>
-            <span class="font-broadcast text-base font-semibold uppercase tracking-wider text-[#0b1526] leading-none">AFM WC 27</span>
+            <span class="font-broadcast text-base font-semibold uppercase tracking-wider text-[#0b1526] leading-none"><span data-subject-name>AFM</span> WC 27</span>
             <span id="scenarioBtnLabel" class="hidden rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider"></span>
             <svg aria-hidden="true" id="scenarioChev" class="h-3.5 w-3.5 text-[#475569] transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
           </button>
@@ -101,6 +101,10 @@
           <button id="healthPillBtn" type="button" onclick="toggleHealthModal(true)" aria-label="System Health and Sync Status" class="health-hdr-pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold text-[#0b1526] shrink-0">
             <span id="healthPillDot" class="w-2 h-2 rounded-full bg-emerald-500 inline-block shrink-0" aria-hidden="true"></span>
             <span id="healthPillText">Synced</span>
+          </button>
+          <!-- v13.1.0: opens the subject side bar (AFM WC 27 / FR WC 27) -->
+          <button id="subjectBtn" type="button" onclick="toggleSubjectPanel(true)" aria-label="Choose subject" aria-haspopup="dialog" aria-expanded="false" class="health-hdr-pill subj-btn inline-flex items-center justify-center rounded-full text-[#0b1526] shrink-0">
+            <svg aria-hidden="true" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M14.5 4v16"/></svg>
           </button>
         </div>
       </div>
@@ -790,7 +794,7 @@
         <!-- 3. What Moves Your AFM (your own history: medians, n, prelim until n >= 40) -->
         <div id="leversCard" class="paper-card p-3.5 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
-            <button type="button" onclick="showStatTip('lifeLevers')" class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] cursor-pointer text-left whitespace-nowrap">What Moves Your AFM&nbsp;<span class="normal-case">ⓘ</span></button>
+            <button type="button" onclick="showStatTip('lifeLevers')" class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] cursor-pointer text-left whitespace-nowrap">What Moves Your <span data-subject-name>AFM</span>&nbsp;<span class="normal-case">ⓘ</span></button>
             <span id="leversBadge" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums whitespace-nowrap">—</span>
           </div>
           <div id="leversList" class="space-y-2"></div>
@@ -1465,6 +1469,28 @@
   <?!= include('AppScript'); ?>
 
   <!-- System Health & Sync Status Modal -->
+  <!-- v13.1.0 SUBJECT SIDE BAR (right): one app, two tournaments. Each has its own sheet, score and logs. -->
+  <div id="subjectPanel" class="subj-panel hidden" onclick="if (event.target === this) toggleSubjectPanel(false)">
+    <aside class="subj-drawer" role="dialog" aria-modal="true" aria-labelledby="subjectPanelTitle">
+      <div class="subj-head">
+        <h3 id="subjectPanelTitle" class="font-broadcast">Subject</h3>
+        <button type="button" class="subj-close" aria-label="Close" onclick="toggleSubjectPanel(false)">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div role="radiogroup" aria-labelledby="subjectPanelTitle" class="subj-list">
+        <button id="subjectOptAFM" type="button" role="radio" aria-checked="false" onclick="switchSubject('AFM')" class="subj-opt">
+          <span class="subj-text"><span class="subj-name font-broadcast">AFM WC 27</span><span class="subj-sub"></span><span class="subj-prog"></span></span>
+          <svg aria-hidden="true" class="subj-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+        </button>
+        <button id="subjectOptFR" type="button" role="radio" aria-checked="false" onclick="switchSubject('FR')" class="subj-opt">
+          <span class="subj-text"><span class="subj-name font-broadcast">FR WC 27</span><span class="subj-sub"></span><span class="subj-prog"></span></span>
+          <svg aria-hidden="true" class="subj-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+        </button>
+      </div>
+    </aside>
+  </div>
+
   <div id="healthModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-sm p-3" onclick="onHealthBackdropClick(event)">
     <div class="health-sheet w-full max-w-md p-4 space-y-3 text-[#0b1526]">
       <div class="sheet-grabber-wrap" data-sheet-grabber="healthModal"><span class="sheet-grabber"></span></div>

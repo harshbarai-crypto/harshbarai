@@ -1,4 +1,4 @@
-// AFM WC 27 · 21_modes.ts · v13.0.0
+// AFM WC 27 · 21_modes.ts · v13.1.0
 // Saved UI modes (today's day mode + the planner scenario) and the weekend mode switch.
 
 const DAY_MODES = ['commute', 'home', 'recovery'] as const;
@@ -56,7 +56,7 @@ type UiModes = ReturnType<typeof normalizeUiModes_>;
 
 function readUiModes_(todayISO: string): UiModes {
   try {
-    return normalizeUiModes_(readJsonProp('UI_MODES_JSON'), todayISO);
+    return normalizeUiModes_(readJsonProp(subjectKey('UI_MODES_JSON')), todayISO);
   } catch {
     return normalizeUiModes_(null, todayISO);
   }
@@ -76,13 +76,14 @@ function postedDayMode(p: Record<string, unknown>, todayISO: string): { stale: t
 
 function saveUiModes(payload: unknown) {
   if (!isObj(payload)) throw new Error('Invalid mode payload.');
+  useSubject_(payload);
   assertClientAuthorized_(payload);
   invalidateAppStateCache_();
   return withScriptLock('Busy saving modes — please retry in a moment.', () => {
     const todayISO = getCurrentStudyDayISO_();
     let existing: UiModes;
     try {
-      existing = normalizeUiModes_(readJsonProp('UI_MODES_JSON'), todayISO);
+      existing = normalizeUiModes_(readJsonProp(subjectKey('UI_MODES_JSON')), todayISO);
     } catch (e) {
       recordOnEditError_(e, 'saveUiModes');
       throw new Error('Stored UI_MODES_JSON is corrupted (refusing silent overwrite).');
@@ -95,7 +96,7 @@ function saveUiModes(payload: unknown) {
     const stale = posted?.stale === true;
     if (stale && !scenario) return { ok: true, todayISO, staleDayModeIgnored: true, uiModes: existing };
     const uiModes = normalizeUiModes_(next, todayISO);
-    props().setProperty('UI_MODES_JSON', JSON.stringify(uiModes));
+    props().setProperty(subjectKey('UI_MODES_JSON'), JSON.stringify(uiModes));
     return { ok: true, todayISO, staleDayModeIgnored: stale, uiModes };
   });
 }
@@ -127,6 +128,7 @@ function weekendPayload(a1: unknown, a2: unknown, a3: unknown): Record<string, u
 
 function setDayMode(a1: unknown, a2?: unknown, a3?: unknown) {
   const p = weekendPayload(a1, a2, a3);
+  useSubject_(p);
   assertClientAuthorized_(p);
   const mode = optionOf(p.mode, ['normal', 'wfh', 'off'] as const);
   if (mode === undefined) throw new Error('Invalid weekend mode: ' + str(p.mode).trim().toLowerCase());
@@ -136,7 +138,7 @@ function setDayMode(a1: unknown, a2?: unknown, a3?: unknown) {
   if (isWeekdayDow(isoDow_(targetISO))) throw new Error(notWeekend);
   invalidateAppStateCache_();
   return withScriptLock(null, () => {
-    const g = readDaily(getAfmSpreadsheet_());
+    const g = readDaily(getSubjectSpreadsheet_());
     const hit = datedRows(g).find((x) => x.iso === targetISO);
     if (!hit) throw new Error(`No row for ${targetISO} in Daily Plan — add the date row first.`);
     const day = txt(cellAt(hit.row, g.col.day)).toLowerCase();

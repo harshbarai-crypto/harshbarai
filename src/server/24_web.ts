@@ -1,4 +1,4 @@
-// AFM WC 27 · 24_web.ts · v13.0.0
+// AFM WC 27 · 24_web.ts · v13.1.0
 // Web entry points (page, widget JSON, RPC) and the installed triggers / editor-only audits.
 
 const ALLOWED_INCLUDES_ = ['Styles', 'AppScript'];
@@ -63,7 +63,7 @@ function doGet(e?: { parameter?: Record<string, string | undefined> }) {
   if (q?.api === '1') {
     const reqKey = firstStr(q.k, q.key).trim();
     const isAuthed = reqKey !== '' && verifyApiKey_(reqKey);
-    const state = getAppState({ apiKey: isAuthed ? reqKey : '' });
+    const state = getAppState({ apiKey: isAuthed ? reqKey : '', subject: str(q.subject) });
     return ContentService.createTextOutput(JSON.stringify(widgetPayload(state, isAuthed))).setMimeType(ContentService.MimeType.JSON);
   }
   return HtmlService.createTemplateFromFile('Index')
@@ -124,10 +124,10 @@ function tryScriptLock(onBusy: () => void, fn: () => void): void {
 
 /** A stale day mode (set on an earlier study day) is pruned at the rollover. */
 function pruneStaleDayMode(todayISO: string): void {
-  const parsed = readJsonProp('UI_MODES_JSON');
+  const parsed = readJsonProp(subjectKey('UI_MODES_JSON'));
   if (parsed === null) return;
   const clean = normalizeUiModes_(parsed, todayISO);
-  if (isObj(parsed) && Boolean(parsed.dayMode) && !clean.dayMode) props().setProperty('UI_MODES_JSON', JSON.stringify({ ...clean, rev: clean.rev + 1 }));
+  if (isObj(parsed) && Boolean(parsed.dayMode) && !clean.dayMode) props().setProperty(subjectKey('UI_MODES_JSON'), JSON.stringify({ ...clean, rev: clean.rev + 1 }));
 }
 
 /** Yesterday is closed as Done only if a lecture or revision was logged (and it was not an off day). */
@@ -154,19 +154,23 @@ function loggedButOpen(row: Cell[], col: Record<DailyCol, number>, noTarget: boo
   return !isOff && hasLog && txt(cellAt(row, col.done)) === '';
 }
 
-/** 1:00 AM IST: lock past targets, stamp the run, prune a stale day mode, auto-close yesterday. */
+/** 1:00 AM IST, for each subject: lock past targets, stamp the run, prune a stale day mode, auto-close yesterday. */
 function autoCloseDay_(): void {
+  runForSubjects_('1 AM run', closeSubjectDay);
+}
+
+function closeSubjectDay(): void {
   invalidateAppStateCache_();
-  const ss = getAfmSpreadsheet_();
+  const ss = getSubjectSpreadsheet_();
   const todayISO = getCurrentStudyDayISO_();
   try {
     lockPastPlanTargets_(ss, todayISO, { caller: 'autoCloseDay' });
-    props().deleteProperty('LAST_ONEDIT_ERROR');
+    props().deleteProperty(subjectKey('LAST_ONEDIT_ERROR'));
   } catch (err) {
     recordOnEditError_(err, '1 AM run');
   }
   try {
-    props().setProperty('LAST_AUTOCLOSE_TS', new Date().toISOString());
+    props().setProperty(subjectKey('LAST_AUTOCLOSE_TS'), new Date().toISOString());
   } catch {
     // only a health note: a failed write must not stop the prune and the Done check below
   }
@@ -189,15 +193,19 @@ const csvCell = (s: string): string => {
   return /[,"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
-/** Monday 2 AM: the Daily Plan as CSV into Drive. */
+/** Monday 2 AM: each subject's Daily Plan as CSV into Drive. */
 function weeklyBackupCsv_() {
-  const daily = getSheet_(getAfmSpreadsheet_(), SHEETS.DAILY);
+  return runForSubjects_('weekly backup', backupSubjectCsv);
+}
+
+function backupSubjectCsv() {
+  const daily = getSheet_(getSubjectSpreadsheet_(), SHEETS.DAILY);
   const csv = daily.getDataRange().getDisplayValues().map((row) => row.map(csvCell).join(',')).join('\n');
   const todayISO = getCurrentStudyDayISO_();
   const folders = DriveApp.getFoldersByName(CONFIG.BACKUP_FOLDER);
   const folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(CONFIG.BACKUP_FOLDER);
-  folder.createFile('AFM_Daily_Plan_' + todayISO + '.csv', csv, MimeType.CSV);
-  props().setProperty('LAST_BACKUP_ISO', todayISO);
+  folder.createFile(SUBJECT_.id + '_Daily_Plan_' + todayISO + '.csv', csv, MimeType.CSV);
+  props().setProperty(subjectKey('LAST_BACKUP_ISO'), todayISO);
   return { ok: true, backupISO: todayISO };
 }
 
@@ -213,7 +221,7 @@ function setupTriggers_(): void {
 function auditErrorSweep_() {
   const errRe = /^#(VALUE!|REF!|N\/A|DIV\/0!|NAME\?|NUM!|NULL!|ERROR!|LOADING\.\.\.)/i;
   const hits: string[] = [];
-  for (const sh of getAfmSpreadsheet_().getSheets()) {
+  for (const sh of getSubjectSpreadsheet_().getSheets()) {
     sh.getDataRange().getDisplayValues().forEach((row, r) => {
       row.forEach((cell, c) => {
         const s = cell.trim();
@@ -228,7 +236,7 @@ function auditErrorSweep_() {
 
 /** Editor only, read-only: Daily Plan invariants (I1 one row per date, no gaps; I3/I4 types; I5 D + E + AC = F). */
 function auditInvariants_() {
-  const sh = getSheet_(getAfmSpreadsheet_(), SHEETS.DAILY);
+  const sh = getSheet_(getSubjectSpreadsheet_(), SHEETS.DAILY);
   const n = Math.max(0, sh.getLastRow() - 4);
   const vals = n > 0 ? (sh.getRange(5, 1, n, Math.min(sh.getLastColumn(), 33)).getValues() as Grid) : [];
   const seen = new Set<string>();

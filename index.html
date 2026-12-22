@@ -1,4 +1,4 @@
-<!-- AFM WC 27 · Index.html · v13.0.0 -->
+<!-- AFM WC 27 · Index.html · v13.1.0 -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -34,7 +34,7 @@
   <link rel="preconnect" href="https://script.google.com" crossorigin />
   <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin />
 <style>
-/* AFM WC 27 · Styles.html · v13.0.0 */
+/* AFM WC 27 · Styles.html · v13.1.0 */
 /* Prebuilt Utility CSS (v12.2 — Zero Tailwind CDN, <1s phone first paint) */
 *,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}
 button,input,select,textarea{font-family:inherit;font-size:100%;margin:0;padding:0}
@@ -631,6 +631,44 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     }
 
     /* Smooth iOS spring dropdown for AFM WC 27 menu */
+    /* v13.1.0 Subject side bar */
+    .subj-btn { position: relative; width: 28px; height: 28px; }
+    .subj-btn::before { content: ''; position: absolute; inset: -8px -10px -8px -3px; } /* 44px tap height */
+    .subj-panel { position: fixed; inset: 0; z-index: 60; background: rgba(11, 21, 38, 0); transition: background 0.24s ease; }
+    .subj-panel.open { background: rgba(11, 21, 38, 0.42); }
+    .subj-drawer {
+      position: absolute; top: 0; right: 0; bottom: 0; width: min(296px, 82vw); overflow-y: auto; box-sizing: border-box;
+      padding: calc(max(12px, env(safe-area-inset-top, 0px)) + 12px) 16px calc(env(safe-area-inset-bottom, 0px) + 16px);
+      background: #f4f7fc; color: #0b1526; border-left: 1px solid rgba(148, 163, 184, 0.35); box-shadow: -18px 0 44px rgba(11, 21, 38, 0.18);
+      transform: translateX(102%); transition: transform 0.26s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .subj-panel.open .subj-drawer { transform: translateX(0); }
+    .subj-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .subj-head h3 { margin: 0; font-size: 18px; font-weight: 600; }
+    .subj-close { width: 44px; height: 44px; margin-right: -12px; display: inline-flex; align-items: center; justify-content: center; color: #475569; }
+    .subj-close svg { width: 18px; height: 18px; }
+    .subj-list { display: grid; gap: 10px; }
+    .subj-opt {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 84px; padding: 14px;
+      text-align: left; border-radius: 16px; background: #ffffff; border: 1.5px solid rgba(148, 163, 184, 0.4); color: #0b1526;
+    }
+    .subj-opt:active { transform: scale(0.985); }
+    .subj-opt[aria-checked="true"] { border-color: #1d63dc; background: #eaf2ff; }
+    .subj-text { display: grid; gap: 3px; min-width: 0; }
+    .subj-name { font-size: 17px; font-weight: 600; letter-spacing: 0.04em; line-height: 1.15; }
+    .subj-sub { font-size: 13px; color: #334155; }
+    .subj-prog { font-size: 12px; color: #475569; font-variant-numeric: tabular-nums; }
+    .subj-check { width: 20px; height: 20px; flex: none; color: #1d63dc; visibility: hidden; }
+    .subj-opt[aria-checked="true"] .subj-check { visibility: visible; }
+    .subj-opt:focus-visible, .subj-close:focus-visible, .subj-btn:focus-visible { outline: 2px solid #1d63dc; outline-offset: 2px; }
+    body.dark-mode .subj-drawer { background: #0b1220; color: #f1f5f9; border-left-color: rgba(148, 163, 184, 0.2); }
+    body.dark-mode .subj-opt { background: #131d30; border-color: rgba(148, 163, 184, 0.24); color: #f1f5f9; }
+    body.dark-mode .subj-opt[aria-checked="true"] { border-color: #60a5fa; background: #14284a; }
+    body.dark-mode .subj-sub { color: #cbd5e1; }
+    body.dark-mode .subj-prog, body.dark-mode .subj-close { color: #a3b2c7; }
+    body.dark-mode .subj-check { color: #60a5fa; }
+    @media (prefers-reduced-motion: reduce) { .subj-panel, .subj-drawer { transition: none; } }
+
     .sc-menu {
       opacity: 0;
       transform: translateY(-6px) scale(0.96);
@@ -3281,7 +3319,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       <div class="loader-crest flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1d63dc] to-[#0b1526] text-amber-300 border border-white/40">
         <svg aria-hidden="true" class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
       </div>
-      <div class="font-broadcast text-base font-semibold uppercase tracking-widest text-[#0b1526] mt-3.5">AFM WC 27</div>
+      <div class="font-broadcast text-base font-semibold uppercase tracking-widest text-[#0b1526] mt-3.5"><span data-subject-name>AFM</span> WC 27</div>
       <div class="glass-track relative mt-3 h-1.5 w-36 overflow-hidden rounded-full">
         <div class="loader-runner glass-bar-blue absolute inset-y-0 left-0 rounded-full"></div>
       </div>
@@ -3300,7 +3338,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
             <span class="flex h-6 w-6 items-center justify-center rounded-xl bg-gradient-to-br from-[#1d63dc] to-[#0b1526] text-amber-300 shadow-sm border border-white/40 shrink-0">
               <svg aria-hidden="true" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
             </span>
-            <span class="font-broadcast text-base font-semibold uppercase tracking-wider text-[#0b1526] leading-none">AFM WC 27</span>
+            <span class="font-broadcast text-base font-semibold uppercase tracking-wider text-[#0b1526] leading-none"><span data-subject-name>AFM</span> WC 27</span>
             <span id="scenarioBtnLabel" class="hidden rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider"></span>
             <svg aria-hidden="true" id="scenarioChev" class="h-3.5 w-3.5 text-[#475569] transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
           </button>
@@ -3339,6 +3377,10 @@ border: 1px solid rgba(255, 255, 255, 0.80);
           <button id="healthPillBtn" type="button" onclick="toggleHealthModal(true)" aria-label="System Health and Sync Status" class="health-hdr-pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold text-[#0b1526] shrink-0">
             <span id="healthPillDot" class="w-2 h-2 rounded-full bg-emerald-500 inline-block shrink-0" aria-hidden="true"></span>
             <span id="healthPillText">Synced</span>
+          </button>
+          <!-- v13.1.0: opens the subject side bar (AFM WC 27 / FR WC 27) -->
+          <button id="subjectBtn" type="button" onclick="toggleSubjectPanel(true)" aria-label="Choose subject" aria-haspopup="dialog" aria-expanded="false" class="health-hdr-pill subj-btn inline-flex items-center justify-center rounded-full text-[#0b1526] shrink-0">
+            <svg aria-hidden="true" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M14.5 4v16"/></svg>
           </button>
         </div>
       </div>
@@ -4028,7 +4070,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         <!-- 3. What Moves Your AFM (your own history: medians, n, prelim until n >= 40) -->
         <div id="leversCard" class="paper-card p-3.5 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
-            <button type="button" onclick="showStatTip('lifeLevers')" class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] cursor-pointer text-left whitespace-nowrap">What Moves Your AFM&nbsp;<span class="normal-case">ⓘ</span></button>
+            <button type="button" onclick="showStatTip('lifeLevers')" class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] cursor-pointer text-left whitespace-nowrap">What Moves Your <span data-subject-name>AFM</span>&nbsp;<span class="normal-case">ⓘ</span></button>
             <span id="leversBadge" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums whitespace-nowrap">—</span>
           </div>
           <div id="leversList" class="space-y-2"></div>
@@ -4701,6 +4743,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
   </footer>
 
   <script>
+    window.__WC27_PWA__ = true; // the installed app: a page reload is safe here
     (function () {
       var API_KEY_STORAGE = 'afm_wc27_api_key_v1';
       try {
@@ -4846,7 +4889,17 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     })();
   </script>
   <script>
-// AFM WC 27 · AppScript.html · v13.0.0
+// AFM WC 27 · AppScript.html · v13.1.0
+    // v13.1.0: two tournaments, AFM WC 27 and FR WC 27. The pick is read once per page load; switching reloads the page,
+    // so nothing in memory carries over. AFM keeps its old storage keys, FR's end in _fr. PIN and dark mode are shared.
+    const SUBJECT_KEY = 'wc27_subject_v1';
+    const SUBJECT_NAMES_ = { AFM: 'Advanced Financial Management', FR: 'Financial Reporting' };
+    const SUBJECT_ = (function() {
+      try { return localStorage.getItem(SUBJECT_KEY) === 'FR' ? 'FR' : 'AFM'; } catch (e) { return 'AFM'; }
+    })();
+    function subjectStoreKey_(base, id) { return (id || SUBJECT_) === 'FR' ? base + '_fr' : base; }
+    // FR writes wait until this server has answered as FR, so a server without FR can never put an FR log in the AFM sheet.
+    let serverSubjectOk_ = SUBJECT_ === 'AFM';
     let appState = null;
     let toastTimer = null;
     let nrrMode = 'both';
@@ -4856,7 +4909,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     let isLogDirty = false;
     let isTimeUnlocked = false;
     let lastSavedSnapshot = null;
-    const UNDO_SNAP_KEY = 'afm_wc27_undo_snap_v1';
+    const UNDO_SNAP_KEY = subjectStoreKey_('afm_wc27_undo_snap_v1');
 
     function hasGasRun() {
       return !!(typeof google !== 'undefined' && google && google.script && google.script.run);
@@ -5184,8 +5237,8 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       if (tab === 'guide') requestAnimationFrame(() => renderGuideTab());
     }
 
-    const CACHE_KEY = 'afm_wc27_cache_v7';
-    const OFFLINE_Q_KEY = 'afm_wc27_offline_q_v1';
+    const CACHE_KEY = subjectStoreKey_('afm_wc27_cache_v7');
+    const OFFLINE_Q_KEY = subjectStoreKey_('afm_wc27_offline_q_v1');
     let lastSyncTs = 0;
 
     function getIstStudyDayISO() {
@@ -5415,7 +5468,8 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     }
 
     function applyIncomingAppState_(data, reqToken) {
-      if (!data) return;
+      if (!data || !isMySubject_(data)) return;
+      serverSubjectOk_ = true;
       const incomingRev = (data.uiModes && typeof data.uiModes.rev === 'number') ? data.uiModes.rev : 0;
       const staleBySeq = (typeof hasPendingUiModeSync_ === 'function' && hasPendingUiModeSync_(reqToken));
       const staleByRev = (typeof lastAckedUiModeRev === 'number' && lastAckedUiModeRev > 0 && incomingRev < lastAckedUiModeRev);
@@ -5427,9 +5481,12 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       appState = data;
     }
 
+    // AFM replies carry no subject (as before FR existed)
+    function isMySubject_(data) { return (data.subject || 'AFM') === SUBJECT_; }
+
     let offlineFlushInFlight = false;
     function flushOfflineQueue() {
-      if (!hasGasRun()) return;
+      if (!hasGasRun() || !serverSubjectOk_) return; // the first good load flushes the queue
       if (typeof flushPendingUiModes_ === 'function') flushPendingUiModes_(true);
       if (offlineFlushInFlight) return;
       const qMap = getOfflineQueueMap();
@@ -5449,7 +5506,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
           setOfflineQueueMap(latestMap);
         }
         const reqUiModeSeq = captureUiModeReadToken_();
-        const payload = Object.assign({}, entry, { clientMutationId: sentMutId, apiKey: getLocalApiKey() });
+        const payload = Object.assign({}, entry, { subject: SUBJECT_, clientMutationId: sentMutId, apiKey: getLocalApiKey() });
         google.script.run
           .withSuccessHandler(function(fresh) {
             applyIncomingAppState_(fresh, reqUiModeSeq);
@@ -5523,6 +5580,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       const __gasRpc = google.script.run
         .withSuccessHandler((data) => {
           settle();
+          if (data && !isMySubject_(data)) { subjectUnavailable_(); return; }
           applyIncomingAppState_(data, reqUiModeSeq);
           lastSyncTs = Date.now();
           saveLocalCache(appState);
@@ -5547,6 +5605,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
           const ov = document.getElementById('loadingOverlay');
           if (ov) ov.classList.add('hidden');
           const msg = String(err && err.message ? err.message : err);
+          if (SUBJECT_ !== 'AFM' && /not connected yet|Unknown subject/i.test(msg)) { subjectUnavailable_(); return; }
           if (/Unauthorized|Read-only mode/i.test(msg)) {
             showToast('Enter API Key in System Health to unlock');
             if (typeof toggleHealthModal === 'function') toggleHealthModal(true);
@@ -5555,8 +5614,8 @@ border: 1px solid rgba(255, 255, 255, 0.80);
           }
         })
         ;
-      if (forceFresh) __gasRpc.getAppState({ apiKey: getLocalApiKey(), forceFresh: true });
-      else __gasRpc.getAppState({ apiKey: getLocalApiKey() });
+      if (forceFresh) __gasRpc.getAppState({ subject: SUBJECT_, apiKey: getLocalApiKey(), forceFresh: true });
+      else __gasRpc.getAppState({ subject: SUBJECT_, apiKey: getLocalApiKey() });
     }
 
     // v13.0.0 Wake-up refresh: returning to the app (visibilitychange, or an iOS back-forward-cache restore via
@@ -5575,7 +5634,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     });
     window.addEventListener('online', () => {
       if (typeof flushPendingUiModes_ === 'function') flushPendingUiModes_(true);
-      if (Object.keys(getOfflineQueueMap()).length) {
+      if (Object.keys(getOfflineQueueMap()).length && serverSubjectOk_) {
         flushOfflineQueue();
       } else {
         loadFromSheet(true, { auto: true });
@@ -5674,7 +5733,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       return String(Math.floor(t / 3600)).padStart(2, '0') + ':' + String(Math.floor((t % 3600) / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
     }
 
-    const REJECTED_Q_KEY = 'afm_wc27_rejected_q_v1';
+    const REJECTED_Q_KEY = subjectStoreKey_('afm_wc27_rejected_q_v1');
     function getRejectedQueueMap() {
       try { return JSON.parse(localStorage.getItem(REJECTED_Q_KEY) || '{}') || {}; } catch (e) { return {}; }
     }
@@ -5707,7 +5766,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       const rMap = getRejectedQueueMap();
       const item = rMap[isoKey];
       if (!item || !item.payload) return;
-      const p = Object.assign({}, item.payload, { clientTs: Date.now(), apiKey: getLocalApiKey() });
+      const p = Object.assign({}, item.payload, { subject: SUBJECT_, clientTs: Date.now(), apiKey: getLocalApiKey() });
       delete rMap[isoKey]; setRejectedQueueMap(rMap);
       const qMap = getOfflineQueueMap(); qMap[isoKey] = p; setOfflineQueueMap(qMap);
       flushOfflineQueue();
@@ -6113,7 +6172,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
           act: 'Protect bedtime before ' + sleepPlanLbl_('paceCapMin') + ' first; screen time and library arrival naturally fall in line.'
         },
         lifeLevers: {
-          title: 'What Moves Your AFM',
+          title: `What Moves Your ${SUBJECT_}`,
           bullets: [
             'How it works\nYour finished study days (no day-offs, no test days) joined with Life Data, compared by median lectures + revision hours per day.',
             `Crash\nA day under ${50}% of that day's target (lectures + revision).`,
@@ -6126,17 +6185,17 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         lifeLast7: {
           title: 'Last 5 Days: Life vs Study',
           bullets: [
-            'Rows\nBed = when you fell asleep the night before · Wake time · Sleep last night · iPhone total for that day · Travel from location pings · AFM = lectures + revision logged. One column per day, today in bold.',
-            'Tints\nRed wake after 5:00 AM · red sleep under 5h · amber travel over 1.5h · AFM green at target, red under half. Everything else stays plain.',
+            'Rows\nBed = when you fell asleep the night before · Wake time · Sleep last night · iPhone total for that day · Travel from location pings · ' + SUBJECT_ + ' = lectures + revision logged. One column per day, today in bold.',
+            'Tints\nRed wake after 5:00 AM · red sleep under 5h · amber travel over 1.5h · ' + SUBJECT_ + ' green at target, red under half. Everything else stays plain.',
             'Phone\nEach day\'s iPhone total lands on the next morning\'s row, so today shows — until tomorrow.'
           ],
-          act: 'Look for days where a red wake and a red AFM line up: that is the pattern to break first.'
+          act: 'Look for days where a red wake and a red ' + SUBJECT_ + ' line up: that is the pattern to break first.'
         },
         worm: {
           title: 'Scoring Comparison (Cricket Worm)',
           bullets: [
             'How to read\nRed = your running total. Blue = the sheet plan as it stood each day. Dashed = the pace the goal needs from your last logged day.',
-            `What counts\nMain lectures (${((appState && appState.overall && appState.overall.mainSyllabusHrs) || 246.07)}h, no Theory + AI Qs) + revision at 3:1 = ${((appState && appState.studyStats && appState.studyStats.worm && appState.studyStats.worm.target) || '—')}h target.`,
+            `What counts\nMain lectures (${((appState && appState.overall && appState.overall.mainSyllabusHrs) || 246.07)}h${SUBJECT_ === 'AFM' ? ', no Theory + AI Qs' : ''}) + revision at 3:1 = ${((appState && appState.studyStats && appState.studyStats.worm && appState.studyStats.worm.target) || '—')}h target.`,
             `Two finish lines\nThe dashed line bends at ${fmtIsoDayMon(getDeadlineISO())} (lectures done) and ends at ${fmtIsoDayMon(getRevDeadlineISO())} (revision done).`,
             'Gap vs Ahead/Behind\nThe plan point for today includes today\'s full target (lectures + revision), so this gap can be bigger than Ahead/Behind on Live, which compares lectures with yesterday\'s plan.'
           ],
@@ -7481,9 +7540,9 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     }
 
 
-    const DAY_MODE_KEY = 'afm_wc27_day_mode_v1';
-    const SCENARIO_MODE_KEY = 'afm_wc27_scenario_mode_v1';
-    const UI_MODES_PENDING_KEY = 'afm_wc27_ui_modes_pending_v1';
+    const DAY_MODE_KEY = subjectStoreKey_('afm_wc27_day_mode_v1');
+    const SCENARIO_MODE_KEY = subjectStoreKey_('afm_wc27_scenario_mode_v1');
+    const UI_MODES_PENDING_KEY = subjectStoreKey_('afm_wc27_ui_modes_pending_v1');
     let manualDayMode = null;
     let uiModesHydratedSig = '';
     let uiModeSaveTimer = null;
@@ -7558,6 +7617,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       }
       if (!pendingUiModePatch || !Object.keys(pendingUiModePatch).length) return;
       if (typeof google === 'undefined' || !google || !google.script || !google.script.run) return;
+      if (!serverSubjectOk_) return; // kept on the phone until the first good load
 
       const patchToSend = pendingUiModePatch;
       const toastOnAck = pendingUiModeToast;
@@ -7568,7 +7628,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       uiModeInFlight = true;
       persistCombinedPendingUiModes_();
 
-      const payload = Object.assign({}, patchToSend, { apiKey: getLocalApiKey() });
+      const payload = Object.assign({}, patchToSend, { subject: SUBJECT_, apiKey: getLocalApiKey() });
       try {
         google.script.run
           .withSuccessHandler(function(res) {
@@ -8596,7 +8656,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       const info = getActiveWeekendInfo_();
       if (!info.isWeekend || !info.iso) return;
       if (wkndModeInFlight_ || info.mode === mode) return;
-      if (!hasGasRun()) {
+      if (!hasGasRun() || !serverSubjectOk_) {
         showToast('Offline / preview mode — cannot update sheet');
         return;
       }
@@ -8621,7 +8681,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
             showToast('Weekend mode failed: ' + msg);
           }
         })
-        .setDayMode({ targetISO: info.iso, mode: mode, apiKey: getLocalApiKey() });
+        .setDayMode({ subject: SUBJECT_, targetISO: info.iso, mode: mode, apiKey: getLocalApiKey() });
     }
 
     function fmtLifeMins(m) {
@@ -9300,7 +9360,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         line('Sleep', r => [hrs(r.sleepMin), (r.sleepMin != null && r.sleepMin < 300) ? 'tint-red' : '']),
         line('Phone', r => [hrs(r.phoneMin), '']),
         line('Travel', r => [hrs(r.travelMin), (r.travelMin != null && r.travelMin > 90) ? 'tint-amber' : '']),
-        line('AFM', afm)
+        line(SUBJECT_, afm)
       ].join('');
     }
 
@@ -9664,6 +9724,77 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       if (m) m.classList.remove('open');
       if (c) c.style.transform = 'rotate(0deg)';
       showToast(next ? 'Dark Mode on' : 'Light Mode on');
+    }
+
+    // ----- v13.1.0 Subject side bar (right): AFM WC 27 / FR WC 27 -----
+    function paintSubjectNames_() {
+      document.title = SUBJECT_ + ' WC 27';
+      document.querySelectorAll('[data-subject-name]').forEach(el => { el.textContent = SUBJECT_; });
+    }
+
+    // Each subject's last known progress and unsent logs, from this phone's storage (no server call)
+    function subjectSummary_(id) {
+      let done = null, waiting = 0;
+      try {
+        const o = (JSON.parse(localStorage.getItem(subjectStoreKey_('afm_wc27_cache_v7', id)) || 'null') || {}).data;
+        if (o && o.overall && o.overall.mainSyllabusHrs > 0) done = Math.min(100, Math.floor(o.overall.watchedHrs / o.overall.mainSyllabusHrs * 100));
+        const q = JSON.parse(localStorage.getItem(subjectStoreKey_('afm_wc27_offline_q_v1', id)) || 'null');
+        waiting = q && q._map ? Object.keys(q._map).length : 0;
+      } catch (e) {}
+      const parts = [done === null ? 'Not opened yet' : done + '% of lectures watched'];
+      if (waiting > 0) parts.push(waiting + (waiting === 1 ? ' log' : ' logs') + ' waiting to sync');
+      return parts.join(' · ');
+    }
+
+    function renderSubjectPanel_() {
+      ['AFM', 'FR'].forEach(id => {
+        const b = document.getElementById('subjectOpt' + id);
+        if (!b) return;
+        b.setAttribute('aria-checked', String(id === SUBJECT_));
+        b.querySelector('.subj-sub').textContent = SUBJECT_NAMES_[id];
+        b.querySelector('.subj-prog').textContent = subjectSummary_(id);
+      });
+    }
+
+    function toggleSubjectPanel(open) {
+      const p = document.getElementById('subjectPanel');
+      const btn = document.getElementById('subjectBtn');
+      if (!p) return;
+      if (open) { renderSubjectPanel_(); p.classList.remove('hidden'); void p.offsetWidth; }
+      p.classList.toggle('open', !!open);
+      if (btn) btn.setAttribute('aria-expanded', String(!!open));
+      setModalScrollLock_(!!open);
+      if (open) document.getElementById('subjectOpt' + SUBJECT_).focus({ preventScroll: true });
+      else { setTimeout(() => { if (!p.classList.contains('open')) p.classList.add('hidden'); }, 260); if (btn) btn.focus({ preventScroll: true }); }
+    }
+    document.addEventListener('keydown', (e) => {
+      const p = document.getElementById('subjectPanel');
+      if (e.key === 'Escape' && p && p.classList.contains('open')) toggleSubjectPanel(false);
+    });
+
+    function isWriteInFlight_() {
+      const save = document.getElementById('saveEodBtn'), undo = document.getElementById('undoSaveBtn');
+      return !!(save && save.disabled) || !!(undo && undo.disabled) || offlineFlushInFlight || uiModeInFlight || wkndModeInFlight_;
+    }
+
+    function reloadAs_(id) {
+      try { localStorage.setItem(SUBJECT_KEY, id); } catch (e) { showToast('This phone is blocking storage, so the subject can\'t switch'); return; }
+      if (window.__WC27_PWA__) window.location.reload();
+      else showToast('Close and reopen the app to see ' + id + ' WC 27'); // inside Google's own page a reload goes blank
+    }
+
+    function switchSubject(id) {
+      if (id === SUBJECT_) { toggleSubjectPanel(false); return; }
+      if (isWriteInFlight_()) { showToast('Saving… try again in a moment'); return; }
+      if (isLogDirty && typeof saveEodDraft_ === 'function') saveEodDraft_(); // a half-typed log is still there on the way back
+      reloadAs_(id);
+    }
+
+    // The server has no FR yet (not deployed, or its sheet isn't connected): say so and go back to AFM
+    function subjectUnavailable_() {
+      ['loadingOverlay'].forEach(x => { const el = document.getElementById(x); if (el) el.classList.add('hidden'); });
+      showToast(SUBJECT_ + ' WC 27 isn\'t connected yet. Going back to AFM…');
+      setTimeout(() => reloadAs_('AFM'), 2200);
     }
 
     function toggleScenarioMenu() {
@@ -10489,7 +10620,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         btn.disabled = false; btn.classList.remove('opacity-60', 'is-syncing'); return;
       }
       const payload = {
-        targetISO: liveISO, sheetRow: sameDay ? appState.todaySheetRow : -1,
+        subject: SUBJECT_, targetISO: liveISO, sheetRow: sameDay ? appState.todaySheetRow : -1,
         isRain: document.getElementById('eodRainToggle').checked, isDone: document.getElementById('eodDoneToggle').checked,
         stopLec: document.getElementById('eodLectureSelect').value, stopTime: (function() {
           const sc = document.getElementById('eodLectureSelect').value;
@@ -10549,6 +10680,13 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         btn.disabled = false;
         btn.classList.remove('opacity-60', 'is-syncing');
         showToast('Preview mode — deploy in Apps Script to save');
+        return;
+      }
+      if (!serverSubjectOk_) {
+        const qWait = getOfflineQueueMap(); qWait[payload.targetISO] = payload; setOfflineQueueMap(qWait);
+        btn.disabled = false; btn.classList.remove('opacity-60', 'is-syncing');
+        updateHealthUI(); showToast('Kept on this phone — syncing ' + SUBJECT_ + ' first ✓');
+        loadFromSheet(true);
         return;
       }
       const reqUiModeSeqSave = captureUiModeReadToken_();
@@ -10651,7 +10789,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         showToast('Nothing to undo');
         return;
       }
-      const snap = Object.assign({}, lastSavedSnapshot, { isUndo: true, apiKey: getLocalApiKey() });
+      const snap = Object.assign({}, lastSavedSnapshot, { subject: SUBJECT_, isUndo: true, apiKey: getLocalApiKey() });
       const uKey = snap.targetISO || getIstStudyDayISO();
       const qAtStart = getOfflineQueueMap();
       const undoStartMutId = (qAtStart[uKey] && qAtStart[uKey].clientMutationId) ? qAtStart[uKey].clientMutationId : null;
@@ -10681,9 +10819,9 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       const uBtn = document.getElementById('undoSaveBtn');
       if (uBtn) uBtn.disabled = true;
       showToast('Undoing last save…');
-      if (!hasGasRun()) {
+      if (!hasGasRun() || !serverSubjectOk_) {
         if (uBtn) uBtn.disabled = false;
-        showToast('Preview mode — deploy in Apps Script to undo');
+        showToast(hasGasRun() ? 'Undo needs a connection — try again in a moment' : 'Preview mode — deploy in Apps Script to undo');
         return;
       }
       google.script.run
@@ -10723,7 +10861,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         Steppers, Long-Press Scorebar Copy, Debounced PLAN, Ambient Aura,
         Rolling Numbers, Keyboard Dismiss, Hidden-Timer Pause, Bootstrap Hydration)
        ======================================================================== */
-    const EOD_DRAFT_KEY_ = 'afm_wc27_eod_draft_v1';
+    const EOD_DRAFT_KEY_ = subjectStoreKey_('afm_wc27_eod_draft_v1');
     let lastRenderFp_ = '';
 
     function computeRenderFingerprint_() {
@@ -11143,6 +11281,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         const autoDark = pref === '1' || (pref === null && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
         if (autoDark) applyDarkMode(true);
       } catch (e) {}
+      paintSubjectNames_();
       // iOS Safari scroll recovery after modal/focus transitions; v13.0.0: a back-forward-cache restore (e.persisted)
       // runs the same fresh check as returning to the app
       window.addEventListener('pageshow', (e) => {
@@ -11348,6 +11487,28 @@ border: 1px solid rgba(255, 255, 255, 0.80);
   </script>
 
   <!-- System Health & Sync Status Modal -->
+  <!-- v13.1.0 SUBJECT SIDE BAR (right): one app, two tournaments. Each has its own sheet, score and logs. -->
+  <div id="subjectPanel" class="subj-panel hidden" onclick="if (event.target === this) toggleSubjectPanel(false)">
+    <aside class="subj-drawer" role="dialog" aria-modal="true" aria-labelledby="subjectPanelTitle">
+      <div class="subj-head">
+        <h3 id="subjectPanelTitle" class="font-broadcast">Subject</h3>
+        <button type="button" class="subj-close" aria-label="Close" onclick="toggleSubjectPanel(false)">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div role="radiogroup" aria-labelledby="subjectPanelTitle" class="subj-list">
+        <button id="subjectOptAFM" type="button" role="radio" aria-checked="false" onclick="switchSubject('AFM')" class="subj-opt">
+          <span class="subj-text"><span class="subj-name font-broadcast">AFM WC 27</span><span class="subj-sub"></span><span class="subj-prog"></span></span>
+          <svg aria-hidden="true" class="subj-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+        </button>
+        <button id="subjectOptFR" type="button" role="radio" aria-checked="false" onclick="switchSubject('FR')" class="subj-opt">
+          <span class="subj-text"><span class="subj-name font-broadcast">FR WC 27</span><span class="subj-sub"></span><span class="subj-prog"></span></span>
+          <svg aria-hidden="true" class="subj-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+        </button>
+      </div>
+    </aside>
+  </div>
+
   <div id="healthModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-sm p-3" onclick="onHealthBackdropClick(event)">
     <div class="health-sheet w-full max-w-md p-4 space-y-3 text-[#0b1526]">
       <div class="sheet-grabber-wrap" data-sheet-grabber="healthModal"><span class="sheet-grabber"></span></div>

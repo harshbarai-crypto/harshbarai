@@ -1,4 +1,4 @@
-// AFM WC 27 · 22_save.ts · v13.0.0
+// AFM WC 27 · 22_save.ts · v13.1.0
 // End-of-day save (also Rain Day and Undo). Guarded by: the PIN, a yesterday..today write window, per-row revision
 // numbers (Undo never erases another device's newer save), a 10-ID mutation log (lost-ack retries) and a clock check.
 
@@ -170,7 +170,8 @@ function cellRuns(cells: readonly { col: number; v: string }[]): CellRun[] {
 
 /** Per-row bookkeeping in Script Properties: client time, row revision and the last 10 mutation IDs. */
 function saveKeys(iso: string) {
-  return { ts: 'LAST_SAVE_TS_' + iso, rev: 'LAST_SAVE_REV_' + iso, mut: 'LAST_MUT_ID_' + iso, mutList: 'LAST_MUT_IDS_' + iso };
+  const key = (name: string): string => subjectKey(name) + iso;
+  return { ts: key('LAST_SAVE_TS_'), rev: key('LAST_SAVE_REV_'), mut: key('LAST_MUT_ID_'), mutList: key('LAST_MUT_IDS_') };
 }
 function committedMutIds(k: ReturnType<typeof saveKeys>): string[] {
   let ids: string[] = [];
@@ -189,11 +190,12 @@ interface SaveCtx { s: SaveInput; iso: string; k: SaveKeys; currentRev: string }
 
 function saveEndOfDay(payload: unknown) {
   if (!isObj(payload)) throw new Error('Invalid payload.');
+  useSubject_(payload);
   assertClientAuthorized_(payload);
   invalidateAppStateCache_();
   return withScriptLock(null, () => {
     const s = parseSave(payload);
-    const ss = getAfmSpreadsheet_();
+    const ss = getSubjectSpreadsheet_();
     const g = readDaily(ss);
     const ref = resolveSaveRow(g, s);
     assertSaveWindow(ref.iso, Boolean(payload.allowHistoricalEdit));

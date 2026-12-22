@@ -1,4 +1,4 @@
-// AFM WC 27 · 04_locks.ts · v13.0.0
+// AFM WC 27 · 04_locks.ts · v13.1.0
 // Past-day target locks (Daily Plan W/X + Summary!B10), their audit tab, and the onEdit trigger.
 
 const LOCK_BACKUP_HEADERS = ['Timestamp (IST)', 'Function', 'Row date', 'Old W', 'Old X', 'Old B10', 'New W', 'New X', 'New B10'];
@@ -123,7 +123,7 @@ function repairLockedTargets_(dryRun?: boolean | { dryRun?: boolean }): { dryRun
   invalidateAppStateCache_();
   const isDry = !(dryRun === false || (typeof dryRun === 'object' && dryRun.dryRun === false));
   const scan = (): ReturnType<typeof repairLockedTargets_> => {
-    const ss = getAfmSpreadsheet_();
+    const ss = getSubjectSpreadsheet_();
     const { plan } = readSummary(ss);
     const g = readDaily(ss);
     const issues = findDoubleDeductedTestDays(g, plan);
@@ -149,7 +149,7 @@ function onEdit(e: GoogleAppsScript.Events.SheetsOnEdit | null): void {
     invalidateAppStateCache_();
     const name = sh.getName().toLowerCase();
     if (name.includes(SHEETS.LECTURES.toLowerCase())) {
-      cache().remove(CONFIG.CACHE_KEY_LECS);
+      cache().remove(subjectKey(CONFIG.CACHE_KEY_LECS));
       return;
     }
     if (name.includes(SHEETS.SUMMARY.toLowerCase()) && touchesRateCells(e.range)) lockAfterRateEdit(e.range, e.oldValue);
@@ -172,5 +172,5 @@ function lockAfterRateEdit(range: Range, old: string | undefined): void {
   }
   const oldValue = hasOld && !isNaN(Number(old)) ? Number(old) : null;
   lockPastPlanTargets_(range.getSheet().getParent(), getCurrentStudyDayISO_(), { editedRow: range.getRow(), oldValue, caller: 'onEdit' });
-  props().deleteProperty('LAST_ONEDIT_ERROR');
+  props().deleteProperty(subjectKey('LAST_ONEDIT_ERROR'));
 }

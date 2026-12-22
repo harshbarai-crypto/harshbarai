@@ -1,5 +1,5 @@
 <style>
-/* AFM WC 27 · Styles.html · v13.0.0 */
+/* AFM WC 27 · Styles.html · v13.1.0 */
 /* Prebuilt Utility CSS (v12.2 — Zero Tailwind CDN, <1s phone first paint) */
 *,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}
 button,input,select,textarea{font-family:inherit;font-size:100%;margin:0;padding:0}
@@ -596,6 +596,44 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     }
 
     /* Smooth iOS spring dropdown for AFM WC 27 menu */
+    /* v13.1.0 Subject side bar */
+    .subj-btn { position: relative; width: 28px; height: 28px; }
+    .subj-btn::before { content: ''; position: absolute; inset: -8px -10px -8px -3px; } /* 44px tap height */
+    .subj-panel { position: fixed; inset: 0; z-index: 60; background: rgba(11, 21, 38, 0); transition: background 0.24s ease; }
+    .subj-panel.open { background: rgba(11, 21, 38, 0.42); }
+    .subj-drawer {
+      position: absolute; top: 0; right: 0; bottom: 0; width: min(296px, 82vw); overflow-y: auto; box-sizing: border-box;
+      padding: calc(max(12px, env(safe-area-inset-top, 0px)) + 12px) 16px calc(env(safe-area-inset-bottom, 0px) + 16px);
+      background: #f4f7fc; color: #0b1526; border-left: 1px solid rgba(148, 163, 184, 0.35); box-shadow: -18px 0 44px rgba(11, 21, 38, 0.18);
+      transform: translateX(102%); transition: transform 0.26s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .subj-panel.open .subj-drawer { transform: translateX(0); }
+    .subj-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .subj-head h3 { margin: 0; font-size: 18px; font-weight: 600; }
+    .subj-close { width: 44px; height: 44px; margin-right: -12px; display: inline-flex; align-items: center; justify-content: center; color: #475569; }
+    .subj-close svg { width: 18px; height: 18px; }
+    .subj-list { display: grid; gap: 10px; }
+    .subj-opt {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 84px; padding: 14px;
+      text-align: left; border-radius: 16px; background: #ffffff; border: 1.5px solid rgba(148, 163, 184, 0.4); color: #0b1526;
+    }
+    .subj-opt:active { transform: scale(0.985); }
+    .subj-opt[aria-checked="true"] { border-color: #1d63dc; background: #eaf2ff; }
+    .subj-text { display: grid; gap: 3px; min-width: 0; }
+    .subj-name { font-size: 17px; font-weight: 600; letter-spacing: 0.04em; line-height: 1.15; }
+    .subj-sub { font-size: 13px; color: #334155; }
+    .subj-prog { font-size: 12px; color: #475569; font-variant-numeric: tabular-nums; }
+    .subj-check { width: 20px; height: 20px; flex: none; color: #1d63dc; visibility: hidden; }
+    .subj-opt[aria-checked="true"] .subj-check { visibility: visible; }
+    .subj-opt:focus-visible, .subj-close:focus-visible, .subj-btn:focus-visible { outline: 2px solid #1d63dc; outline-offset: 2px; }
+    body.dark-mode .subj-drawer { background: #0b1220; color: #f1f5f9; border-left-color: rgba(148, 163, 184, 0.2); }
+    body.dark-mode .subj-opt { background: #131d30; border-color: rgba(148, 163, 184, 0.24); color: #f1f5f9; }
+    body.dark-mode .subj-opt[aria-checked="true"] { border-color: #60a5fa; background: #14284a; }
+    body.dark-mode .subj-sub { color: #cbd5e1; }
+    body.dark-mode .subj-prog, body.dark-mode .subj-close { color: #a3b2c7; }
+    body.dark-mode .subj-check { color: #60a5fa; }
+    @media (prefers-reduced-motion: reduce) { .subj-panel, .subj-drawer { transition: none; } }
+
     .sc-menu {
       opacity: 0;
       transform: translateY(-6px) scale(0.96);

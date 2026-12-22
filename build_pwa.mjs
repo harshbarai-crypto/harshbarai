@@ -116,6 +116,7 @@ const pwaStatusBarCss = [
 ].join('\n');
 
 const gasRpcShim = `<script>
+    window.__WC27_PWA__ = true; // the installed app: a page reload is safe here
     (function () {
       var API_KEY_STORAGE = 'afm_wc27_api_key_v1';
       try {

@@ -1,4 +1,4 @@
-// AFM WC 27 · 10_facts.ts · v13.0.0
+// AFM WC 27 · 10_facts.ts · v13.1.0
 // Daily Plan rows -> per-day facts (watched, revised, trust) and the running syllabus position.
 
 const SHEET_ERROR_FIELDS: readonly [DailyCol, string, string][] = [
@@ -65,7 +65,7 @@ function weekendModeOf(dayType: DayType, dayOffY: boolean, wfh: boolean): Weeken
 
 function buildChapters(lecByCode: Facts['lecByCode']): Chapter[] {
   let prevEnd = 0;
-  return OPPONENTS.map((o) => {
+  return SUBJECT_.opponents.map((o) => {
     const endHrs = lecByCode[o.lastLec]?.endHrs ?? prevEnd + 15;
     const hrs = Math.max(0.5, endHrs - prevEnd);
     const ch = { ...o, startHrs: prevEnd, endHrs, hrs: r1(hrs), target: Math.round(hrs * 6) };
@@ -92,7 +92,7 @@ interface DayCalc extends DayIn {
 
 function buildDailyFacts_(lectures: Lecture[], dailyVals: Grid, todayISO: string, plan: PlanConfig): Facts {
   const lecByCode: Facts['lecByCode'] = indexBy(lectures, (l) => l.code);
-  const ctx: FactsCtx = { lecByCode, mainSyllabusHrs: lecByCode[MAIN_SYLLABUS_END_LEC]?.endHrs ?? CONFIG.DEFAULT_MAIN_SYLLABUS_HRS, todayISO, warnings: [] };
+  const ctx: FactsCtx = { lecByCode, mainSyllabusHrs: lecByCode[SUBJECT_.mainEndLec]?.endHrs ?? SUBJECT_.defaultMainHrs, todayISO, warnings: [] };
   const layout = dailyLayout(dailyVals);
   const w: DayWalk = {
     todayRowIdx: -1, prevCumHrs: 0, latestCumHrs: 0, latestPlanPosAsOfYest: 0,

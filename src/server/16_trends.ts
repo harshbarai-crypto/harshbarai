@@ -1,4 +1,4 @@
-// AFM WC 27 · 16_trends.ts · v13.0.0
+// AFM WC 27 · 16_trends.ts · v13.1.0
 // Trends tab ("v1146"): day-by-day backlog ledger, EWMA load ratio, crash risk, sleep debt, 14-day forecast.
 
 interface LedgerDay {
@@ -13,7 +13,7 @@ interface LedgerWalk { cumLecT: number; cumLecA: number; runRevVideoHrs: number;
 function buildLedger(facts: Facts, todayISO: string): LedgerDay[] {
   const w: LedgerWalk = {
     cumLecT: 0, cumLecA: 0, runRevVideoHrs: 0, todayISO, lecByCode: facts.lecByCode,
-    mainCapH: numOrDefault(facts.mainSyllabusHrs, CONFIG.DEFAULT_MAIN_SYLLABUS_HRS)
+    mainCapH: numOrDefault(facts.mainSyllabusHrs, SUBJECT_.defaultMainHrs)
   };
   const ledger: LedgerDay[] = [];
   for (const r of facts.dailyRows.filter((d) => d.iso <= todayISO)) ledger.push(ledgerDay(w, r, ledger[ledger.length - 1]));
