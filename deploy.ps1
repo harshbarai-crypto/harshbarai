@@ -1,6 +1,6 @@
-# AFM WC 27 · deploy.ps1 · v13.1.0
+# AFM WC 27 · deploy.ps1 · v13.1.1
 param(
-  [string]$Message = "v13.1.0 update",
+  [string]$Message = "v13.1.1 update",
   [string]$DeploymentId = ""
 )
 

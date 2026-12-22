@@ -117,6 +117,36 @@ const tests = {
     assert.deepEqual(w.book('AFM_BOOK'), afm);
     assert.deepEqual(w.props(), p0);
   },
+  'not connected: a friend without the PIN is told so, other errors stay hidden': () => {
+    const w = world({ now: '2027-01-05T10:00', fr: null });
+    const post = (body) => JSON.parse(w.run(`doPost({ postData: { contents: ${JSON.stringify(JSON.stringify(body))} } }).text`));
+    assert.match(post({ fn: 'getAppState', args: [{ subject: 'FR' }] }).error, /^FR sheet not connected yet/);
+    assert.equal(post({ fn: 'getAppState', args: [{ subject: 'DT' }] }).error, 'Request failed.');
+  },
+  'an edited FR lecture shows on the next open; AFM keeps its cache': () => {
+    const w = world({ now: '2027-01-18T10:00', fr: { days: '2027-01-17' } });
+    w.call('getAppState', { subject: 'FR' });
+    w.run(`(__books.FR_BOOK.getSheetByName('Lectures').values[3][6] = __timeCell(3), 1)`);
+    assert.equal(w.call('getAppState', { subject: 'FR', forceFresh: true }).lectures[0].durHrs, 3);
+  },
+  'a new FR daily rate never changes past days: the 1 AM job has locked them': () => {
+    const w = world({ now: '2027-01-20T01:10', fr: { days: '2027-01-19' }, afmThrough: '2027-01-04' });
+    const locked = () => w.run(`__books.FR_BOOK.getSheetByName('Daily Plan').values.slice(4, 8).map((r) => [r[22], r[23]])`);
+    w.run('autoCloseDay_()');
+    assert.deepEqual(locked(), [[3.5, 5.5], [3, 5], [5, 0], [5, 0]]);
+    w.run(`(__books.FR_BOOK.getSheetByName('Summary').values[3][1] = 6, 1)`);
+    w.setNow('2027-01-21T01:10');
+    w.run('autoCloseDay_()');
+    assert.deepEqual(locked(), [[3.5, 5.5], [3, 5], [5, 0], [5, 0]]);
+  },
+  'the sheet audit covers both subjects': () => {
+    const w = world({ now: '2027-01-18T10:00', fr: { days: '2027-01-17' } });
+    w.run(`(__activeEmail = __ownerEmail, 1)`);
+    w.run(`(__books.FR_BOOK.getSheetByName('Summary').values[12][1] = '#REF!', 1)`);
+    w.run('runLiveAudits()');
+    assert.match(w.props().FR_LAST_ONEDIT_ERROR, /Error sweep FAILED/);
+    assert.equal(w.props().LAST_ONEDIT_ERROR, undefined);
+  },
   'an unknown subject is refused before anything is written': () => {
     const w = world({ now: '2026-12-07T21:00' });
     const afm = w.book('AFM_BOOK');

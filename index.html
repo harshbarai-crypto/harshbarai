@@ -1,4 +1,4 @@
-<!-- AFM WC 27 · Index.html · v13.1.0 -->
+<!-- AFM WC 27 · Index.html · v13.1.1 -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -34,7 +34,7 @@
   <link rel="preconnect" href="https://script.google.com" crossorigin />
   <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin />
 <style>
-/* AFM WC 27 · Styles.html · v13.1.0 */
+/* AFM WC 27 · Styles.html · v13.1.1 */
 /* Prebuilt Utility CSS (v12.2 — Zero Tailwind CDN, <1s phone first paint) */
 *,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}
 button,input,select,textarea{font-family:inherit;font-size:100%;margin:0;padding:0}
@@ -4889,8 +4889,8 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     })();
   </script>
   <script>
-// AFM WC 27 · AppScript.html · v13.1.0
-    // v13.1.0: two tournaments, AFM WC 27 and FR WC 27. The pick is read once per page load; switching reloads the page,
+// AFM WC 27 · AppScript.html · v13.1.1
+    // v13.1.1: two tournaments, AFM WC 27 and FR WC 27. The pick is read once per page load; switching reloads the page,
     // so nothing in memory carries over. AFM keeps its old storage keys, FR's end in _fr. PIN and dark mode are shared.
     const SUBJECT_KEY = 'wc27_subject_v1';
     const SUBJECT_NAMES_ = { AFM: 'Advanced Financial Management', FR: 'Financial Reporting' };
@@ -9780,7 +9780,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     function reloadAs_(id) {
       try { localStorage.setItem(SUBJECT_KEY, id); } catch (e) { showToast('This phone is blocking storage, so the subject can\'t switch'); return; }
       if (window.__WC27_PWA__) window.location.reload();
-      else showToast('Close and reopen the app to see ' + id + ' WC 27'); // inside Google's own page a reload goes blank
+      else { toggleSubjectPanel(false); showToast('Close and reopen the app to see ' + id + ' WC 27'); } // inside Google's own page a reload goes blank
     }
 
     function switchSubject(id) {

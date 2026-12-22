@@ -1,4 +1,4 @@
-// AFM WC 27 · 15_quant.ts · v13.1.0
+// AFM WC 27 · 15_quant.ts · v13.1.1
 // Forecasts: Monte Carlo finish dates (replaying real past days), SPI/TCPI, XmR, Markov hit odds, Bayes weekends.
 
 function mulberry32_(seed: number): () => number {

@@ -1,4 +1,4 @@
-// AFM WC 27 · 23_state.ts · v13.1.0
+// AFM WC 27 · 23_state.ts · v13.1.1
 // App state: read the workbook once, compute every view, cache for 3 min. Friends (no PIN) get a whitelisted copy.
 
 function readHealthMeta_() {
@@ -26,10 +26,11 @@ function readHealthMeta_() {
 }
 
 /** Lectures from the 6h cache, else the Lectures tab. */
-function readLectures_(ss: Spreadsheet): Lecture[] {
+/** Cached 6 h. An edit in the AFM sheet clears it (onEdit); FR's sheet can't, so a fresh load re-reads FR's list. */
+function readLectures_(ss: Spreadsheet, forceFresh = false): Lecture[] {
   try {
     const cached = JSON.parse(firstStr(cache().get(subjectKey(CONFIG.CACHE_KEY_LECS)), 'null')) as Lecture[] | null;
-    if (cached && cached.length > 0) return cached;
+    if (cached && cached.length > 0 && !(forceFresh && SUBJECT_.id === 'FR')) return cached;
   } catch {
     // a broken cache entry is re-read below
   }
@@ -48,7 +49,7 @@ function readSheetData_(ss: Spreadsheet, forceFresh = false) {
   } catch (e) {
     recordOnEditError_(e, 'readSheetData Summary');
   }
-  const lectures = readLectures_(ss);
+  const lectures = readLectures_(ss, forceFresh);
   const todayISO = getCurrentStudyDayISO_();
   return {
     plan, lectures, dailyVals: readDaily(ss).vals, healthMeta: readHealthMeta_(),

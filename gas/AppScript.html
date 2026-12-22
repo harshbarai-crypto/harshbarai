@@ -1,6 +1,6 @@
 <script>
-// AFM WC 27 · AppScript.html · v13.1.0
-    // v13.1.0: two tournaments, AFM WC 27 and FR WC 27. The pick is read once per page load; switching reloads the page,
+// AFM WC 27 · AppScript.html · v13.1.1
+    // v13.1.1: two tournaments, AFM WC 27 and FR WC 27. The pick is read once per page load; switching reloads the page,
     // so nothing in memory carries over. AFM keeps its old storage keys, FR's end in _fr. PIN and dark mode are shared.
     const SUBJECT_KEY = 'wc27_subject_v1';
     const SUBJECT_NAMES_ = { AFM: 'Advanced Financial Management', FR: 'Financial Reporting' };
@@ -4890,7 +4890,7 @@
     function reloadAs_(id) {
       try { localStorage.setItem(SUBJECT_KEY, id); } catch (e) { showToast('This phone is blocking storage, so the subject can\'t switch'); return; }
       if (window.__WC27_PWA__) window.location.reload();
-      else showToast('Close and reopen the app to see ' + id + ' WC 27'); // inside Google's own page a reload goes blank
+      else { toggleSubjectPanel(false); showToast('Close and reopen the app to see ' + id + ' WC 27'); } // inside Google's own page a reload goes blank
     }
 
     function switchSubject(id) {

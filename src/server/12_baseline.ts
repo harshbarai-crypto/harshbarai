@@ -1,4 +1,4 @@
-// AFM WC 27 · 12_baseline.ts · v13.1.0
+// AFM WC 27 · 12_baseline.ts · v13.1.1
 // Life workbook side tabs: the 6-month Health Baseline (RHR, HRV, social jetlag) and the Settings row in force.
 
 /** Social jetlag = mean sleep midpoint on free mornings (Sat/Sun) minus work mornings (Mon-Fri), in hours. */

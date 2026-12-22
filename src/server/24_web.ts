@@ -1,4 +1,4 @@
-// AFM WC 27 · 24_web.ts · v13.1.0
+// AFM WC 27 · 24_web.ts · v13.1.1
 // Web entry points (page, widget JSON, RPC) and the installed triggers / editor-only audits.
 
 const ALLOWED_INCLUDES_ = ['Styles', 'AppScript'];
@@ -77,6 +77,9 @@ const RPC_: Record<string, (...args: unknown[]) => unknown> = {
   getAppState, saveEndOfDay, saveUiModes, setDayMode
 };
 
+/** Errors anyone may read. The page needs the last one to send a friend back to AFM. */
+const PUBLIC_ERRORS_ = ['Read-only mode: owner PIN required.', 'Too many failed PIN attempts', 'FR sheet not connected yet'];
+
 /** POST {fn, args}: the allowlisted RPCs. Errors are masked as 'Request failed.' unless the caller holds the PIN. */
 function doPost(e?: { postData?: { contents?: unknown } }) {
   const reply = (body: object) => ContentService.createTextOutput(JSON.stringify(body)).setMimeType(ContentService.MimeType.JSON);
@@ -87,7 +90,7 @@ function doPost(e?: { postData?: { contents?: unknown } }) {
   } catch (err) {
     console.error(err);
     const msg = errMsg(err);
-    const shown = msg.startsWith('Read-only mode: owner PIN required.') || msg.startsWith('Too many failed PIN attempts') || REQUEST_AUTHED_;
+    const shown = REQUEST_AUTHED_ || PUBLIC_ERRORS_.some((start) => msg.startsWith(start));
     return reply({ ok: false, error: shown ? msg : 'Request failed.' });
   }
 }
@@ -269,6 +272,8 @@ function sumIssue(row: Cell[], rowNo: number): string | null {
 
 function runLiveAudits(): void {
   assertOwnerOnly_();
-  auditErrorSweep_();
-  auditInvariants_();
+  runForSubjects_('audit', () => {
+    auditErrorSweep_();
+    auditInvariants_();
+  });
 }
