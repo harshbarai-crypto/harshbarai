@@ -723,10 +723,10 @@
       updateHealthUI(); // "Updating…"
       const __gasRpc = google.script.run
         .withSuccessHandler((data) => {
-          if (forceFresh) freshWanted_ = false;
           if (seq === loadSeq_) loadEnded_('');
           if (data && !isMySubject_(data)) { subjectUnavailable_(); return; }
           if (seq < shownSeq_) { updateHealthUI(); flushOfflineQueue(); return; } // a newer load or a save is already on screen
+          if (forceFresh) freshWanted_ = false;
           applyIncomingAppState_(data, reqUiModeSeq);
           shownSeq_ = seq;
           lastSyncTs = Date.now();
