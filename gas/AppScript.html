@@ -1,5 +1,5 @@
 <script>
-// AFM WC 27 · AppScript.html · v13.3.0
+// AFM WC 27 · AppScript.html · v13.3.1
     // v13.1.1: two tournaments, AFM WC 27 and FR WC 27. The pick is read once per page load; switching reloads the page,
     // so nothing in memory carries over. AFM keeps its old storage keys, FR's end in _fr. PIN and dark mode are shared.
     const SUBJECT_KEY = 'wc27_subject_v1';
@@ -1321,7 +1321,7 @@
       const pc = getPlanConfig();
       const dlShort = fmtIsoDayMon(getDeadlineISO()) || 'your cutoff';
       const planWkLec = Math.round((5 * (pc.wdLec || 0) + (pc.satLec || 0) + (pc.sunLec || 0)) * 10) / 10;
-      const mc = q.monteCarlo || {}, cf = q.counterfactuals || {}, mk = q.markov || {}, bw = q.bayesianWknd || {}, ll = q.littlesLaw || {}, xm = q.xmr || {};
+      const mc = q.monteCarlo || {}, mk = q.markov || {}, bw = q.bayesianWknd || {}, ll = q.littlesLaw || {}, xm = q.xmr || {};
       const gl = st.goal || {};
       const goalShort = goalShortLabel_();
       const revShort = fmtIsoDayMon(getRevDeadlineISO()) || dlShort;
@@ -1453,15 +1453,6 @@
             `Goal odds\n${mc.probByDeadlinePct || 0}% of futures hit both: lectures by ${dlShort} and revision by ${revShort}.`
           ],
           act: mcAct
-        },
-        whatif: {
-          title: 'What-If Counterfactual Levers',
-          bullets: [
-            `Weekend lever\nHitting 85% of weekend targets (lectures + revision) pulls your finish of everything ${cf.fixedWkndDaysEarlier || 0} days earlier (to ${cf.fixedWkndLabel || fmtIsoHuman(cf.fixedWkndISO)}).`,
-            `Bad-day floor lever\nNever dropping below 50% on rough days would have saved +${cf.halfDayFloorSavedHrs || 0}h.`,
-            'Source\nCalculated from your logged calendar history.'
-          ],
-          act: 'Protect a 50% floor on low-energy days instead of dropping to zero.'
         },
         spi: {
           title: 'Pace Ratio & Needed Pace',
@@ -1848,18 +1839,14 @@
       }
       const fs = document.getElementById('v9ForecastStrip');
       if (fs && q) {
-        const mc = q.monteCarlo || {}, cf = q.counterfactuals || {};
+        const mc = q.monteCarlo || {};
         fs.innerHTML = `
-          <div onclick="showStatTip('mc')" class="glass-sub cursor-pointer rounded-xl p-2.5 space-y-0.5">
-            <div class="text-[10px] font-bold uppercase tracking-wide text-[#556070] whitespace-nowrap">Monte Carlo\u00a0<span class="normal-case">ⓘ</span></div>
+          <div onclick="showStatTip('mc')" class="glass-sub cursor-pointer rounded-xl px-3 py-2.5 space-y-1">
+            <div class="flex items-center justify-between gap-2 whitespace-nowrap">
+              <span class="text-[10px] font-bold uppercase tracking-wide text-[#556070]">Monte Carlo\u00a0<span class="normal-case">ⓘ</span></span>
+              <span class="text-[10px] text-[#475569] tabular-nums">${mc.probByDeadlinePct || 0}% on goal</span>
+            </div>
             ${mcTableHtml_(mc)}
-            <div class="text-[10px] text-[#475569] pt-0.5">${mc.probByDeadlinePct || 0}% on goal</div>
-          </div>
-          <div onclick="showStatTip('whatif')" class="glass-sub cursor-pointer rounded-xl p-2.5 space-y-0.5">
-            <div class="text-[10px] font-bold uppercase tracking-wide text-[#556070] whitespace-nowrap">What-If Levers\u00a0<span class="normal-case">ⓘ</span></div>
-            <div class="font-bold text-[#0f172a] tabular-nums leading-snug pt-0.5">85% weekends</div>
-            <div class="font-bold text-[#0f172a] tabular-nums leading-snug">→ ${cf.fixedWkndDaysEarlier || 0}d earlier</div>
-            <div class="text-[10px] text-[#475569] whitespace-nowrap">50% floor: +${cf.halfDayFloorSavedHrs || 0}h saved</div>
           </div>`;
       }
       const qg = document.getElementById('v9QuantGrid');
@@ -1989,12 +1976,11 @@
       return isNaN(d.getTime()) ? '—' : fmtShortCal(d).replace(/^\S+ /, '').replace(' ', '\u00a0');
     }
 
-    /** P50 / P80 / P95 for lectures and for everything. A server from before v13.3.0 sends only some of them: those show "—". */
+    /** Two rows (lectures, everything) by P50 / P80 / P95. A server from before v13.3.0 sends only some dates: the others show "—". */
     function mcTableHtml_(mc) {
-      const cell = (iso, isDone, known) => `<td class="text-right font-bold text-[#0f172a] whitespace-nowrap">${known ? mcDate_(iso, isDone) : '—'}</td>`;
-      const has = (k) => Object.prototype.hasOwnProperty.call(mc, k);
-      const row = (p, lecKey, allKey) => `<tr><th scope="row" class="text-left font-semibold text-[#475569]">${p}</th>${cell(mc[lecKey], mc.lecDone, has(lecKey))}${cell(mc[allKey], mc.allDone, has(allKey))}</tr>`;
-      return `<table class="mc-table w-full tabular-nums leading-snug"><thead><tr class="text-[9px] text-[#556070]"><th></th><th scope="col" class="text-right font-semibold">Lectures</th><th scope="col" class="text-right font-semibold">All done</th></tr></thead><tbody>${row('P50', 'lecP50ISO', 'p50ISO')}${row('P80', 'lecP80ISO', 'p80ISO')}${row('P95', 'lecP95ISO', 'p95ISO')}</tbody></table>`;
+      const cell = (key, isDone) => `<td>${Object.prototype.hasOwnProperty.call(mc, key) ? mcDate_(mc[key], isDone) : '—'}</td>`;
+      const row = (name, isDone, keys) => `<tr><th scope="row">${name}</th>${keys.map(k => cell(k, isDone)).join('')}</tr>`;
+      return `<table class="mc-table w-full tabular-nums"><thead><tr><th></th>${['P50', 'P80', 'P95'].map(p => `<th scope="col">${p}</th>`).join('')}</tr></thead><tbody>${row('Lectures', mc.lecDone, ['lecP50ISO', 'lecP80ISO', 'lecP95ISO'])}${row('All done', mc.allDone, ['p50ISO', 'p80ISO', 'p95ISO'])}</tbody></table>`;
     }
 
     function renderAll() {
@@ -2303,7 +2289,7 @@
 
       // Leak by Weekday
       const hmWin = document.getElementById('dowHeatmapWindow');
-      if (hmWin && st.overall && st.overall.n) hmWin.textContent = `Lec % · Rev % · ${st.overall.n}d`;
+      if (hmWin && st.overall && st.overall.n) hmWin.textContent = `Average a day · ${st.overall.n}d`;
       const hm = st.dowHeatmap || [];
       document.getElementById('dowHeatmapBody').innerHTML = hm.map(r => {
         const lCls = r.lecPct == null ? 'text-[#556070]' : (r.lecPct >= 90 ? 'text-emerald-800 font-semibold' : 'text-rose-700 font-semibold');
@@ -2313,6 +2299,7 @@
             <td class="py-1.5 pl-3 font-medium text-[#0f172a]">${r.day} <span class="text-[10px] text-[#556070]">(${r.n})</span></td>
             <td class="py-1.5 text-right text-[#334155]">${r.n ? r.lecAvg.toFixed(1) + 'h' : '—'}</td>
             <td class="py-1.5 text-right ${lCls}">${r.lecPct != null ? r.lecPct + '%' : '—'}</td>
+            <td class="py-1.5 text-right text-[#334155]">${r.n && r.revAvg != null ? r.revAvg.toFixed(1) + 'h' : '—'}</td>
             <td class="py-1.5 pr-3 text-right ${rCls}">${r.revPct != null ? r.revPct + '%' : '—'}</td>
           </tr>
         `;

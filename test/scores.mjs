@@ -57,6 +57,14 @@ const tests = {
     assert.ok(m.lecP50ISO <= m.lecP80ISO && m.lecP80ISO <= m.lecP95ISO);
     assert.ok(m.lecP50ISO <= m.p50ISO && m.lecP80ISO <= m.p80ISO && m.lecP95ISO <= m.p95ISO);
   },
+  'Leak by Weekday: lecture + revision hours a day add up to the overall average': () => {
+    const st = state().studyStats, days = st.dowHeatmap;
+    assert.equal(days.length, 7);
+    assert.ok(days.every((d) => typeof d.revAvg === 'number' && d.revAvg >= 0) && days.some((d) => d.revAvg > 0));
+    const lec = days.reduce((a, d) => a + d.lecAvg * d.n, 0), rev = days.reduce((a, d) => a + d.revAvg * d.n, 0), n = days.reduce((a, d) => a + d.n, 0);
+    assert.ok(lec > rev, 'lecture hours are the bigger part'); // rounding: 0.05h a day at most
+    assert.ok(Math.abs((lec + rev) / n - st.overall.avg) < 0.15, `${(lec + rev) / n} vs ${st.overall.avg}`);
+  },
   'Forecast: the same day always gives the same dates': () => {
     assert.deepEqual(state().quantStats.monteCarlo, state().quantStats.monteCarlo);
   }

@@ -1,4 +1,4 @@
-// AFM WC 27 · 23_state.ts · v13.3.0
+// AFM WC 27 · 23_state.ts · v13.3.1
 // App state: read the workbook once, compute every view, cache for 3 min. Friends (no PIN) get a whitelisted copy.
 
 function readHealthMeta_() {

@@ -1,4 +1,4 @@
-// AFM WC 27 · 14_stats.ts · v13.3.0
+// AFM WC 27 · 14_stats.ts · v13.3.1
 // Study stats: the goal (two finish lines), recent form, Performance Index, streaks, hours lost.
 
 function calcStats_(arr: readonly number[]) {
@@ -106,7 +106,7 @@ function perDayOrNull(left: number, days: number): number | null {
 type Goal = ReturnType<typeof computeGoal_>;
 
 const DOW_KEYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
-interface DowAcc { n: number; lA: number; lT: number; rA: number; rT: number }
+interface DowAcc { n: number; lA: number; lT: number; rN: number; rA: number; rT: number }
 interface EvalDay { iso: string; h: number; sH: number; tL: number; fT: number; pct: number; rawPct: number; isHit: boolean; isUnderHalf: boolean; isUnderHalfPlan: boolean; rH: number; dataTrust: DataTrust }
 interface Last7Day {
   label: string; hrs: number; target: number; revHrs: number; revTarget: number; fairTarget?: number; isToday: boolean; isRest?: true;
@@ -164,7 +164,7 @@ const typeAcc = (): TypeAcc => ({ vals: [], tot: [], act: 0, tgt: 0 });
 function newStatsAcc(): StatsAcc {
   return {
     byType: { wd: typeAcc(), sat: typeAcc(), sun: typeAcc() }, allVals: [], totAll: [], lecVals: [],
-    evalList: [], last7: [], underHalfPcts: [], dowMap: new Map(DOW_KEYS.map((k) => [k, { n: 0, lA: 0, lT: 0, rA: 0, rT: 0 }])),
+    evalList: [], last7: [], underHalfPcts: [], dowMap: new Map(DOW_KEYS.map((k) => [k, { n: 0, lA: 0, lT: 0, rN: 0, rA: 0, rT: 0 }])),
     hitDays: 0, evalDays: 0, curStreak: 0, maxStreak: 0, curMissStreak: 0, maxMissStreak: 0,
     bounceOpps: 0, bounceHits: 0, prevWasMiss: false, lossLib: 0, lossOffHome: 0, lossWknd: 0,
     combAct: 0, combTgt: 0, chapHrsSum: 0, chapDaysCnt: 0
@@ -192,7 +192,7 @@ function statDay(a: StatsAcc, d: DayRow, ctx: StatsCtx): void {
   if (d.testHrs > 0 && !d.isDayOff) {
     // Y3: revision on a test day still counts in the heatmap and combined totals
     const dow = a.dowMap.get(d.dayShort.slice(0, 3)), rH = pos(d.revDoneHrs);
-    if (dow) { dow.rA += rH; dow.rT += d.revTargetHrs; }
+    if (dow) { dow.rN++; dow.rA += rH; dow.rT += d.revTargetHrs; }
     a.combAct += rH; a.combTgt += d.revTargetHrs;
   } else if (d.isDayOff || dayTotTgtHrs_(d) <= 0) {
     restStudy(a, d, tag);
@@ -219,7 +219,7 @@ function studyDay(a: StatsAcc, d: DayRow, tag: DayTag, ctx: StatsCtx): void {
   a.allVals.push(hT); a.lecVals.push(h);
   a.evalList.push({ iso: d.iso, h: hT, sH: sT, tL: tT, fT, pct: Math.min(100, (sT / tT) * 100), rawPct, isHit, isUnderHalf: underHalf(rawPct), isUnderHalfPlan: underHalf((sT / tT) * 100), rH, dataTrust: d.dataTrust });
   a.combAct += h + rH; a.combTgt += tL + tR;
-  if (dow) { dow.n++; dow.lA += h; dow.lT += tL; dow.rA += rH; dow.rT += tR; }
+  if (dow) { dow.n++; dow.lA += h; dow.lT += tL; dow.rN++; dow.rA += rH; dow.rT += tR; }
   const t = a.byType[d.dayType];
   t.vals.push(hT); t.act += hT; t.tgt += tT; t.tot.push(h + rH);
   a.totAll.push(h + rH);
@@ -305,7 +305,7 @@ function habitStats(a: StatsAcc, facts: Facts, out: StatsOut) {
     chapPaceHrs: a.chapDaysCnt > 0 ? r1(a.chapHrsSum / a.chapDaysCnt) : lecOvStats.avg, lecAvgHrs: r1(lecOvStats.avg), combinedEffPct: pctOf(a.combAct, a.combTgt),
     hoursLost: { lib: r1(a.lossLib), offHome: r1(a.lossOffHome), wknd: r1(a.lossWknd), total: r1(a.lossLib + a.lossOffHome + a.lossWknd) },
     dowHeatmap: [...a.dowMap].map(([day, m]) => {
-      return { day, n: m.n, lecPct: m.lT > 0 ? Math.round((m.lA / m.lT) * 100) : null, revPct: m.rT > 0 ? Math.round((m.rA / m.rT) * 100) : null, lecAvg: m.n > 0 ? r1(m.lA / m.n) : 0 };
+      return { day, n: m.n, lecPct: m.lT > 0 ? Math.round((m.lA / m.lT) * 100) : null, revPct: m.rT > 0 ? Math.round((m.rA / m.rT) * 100) : null, lecAvg: m.n > 0 ? r1(m.lA / m.n) : 0, revAvg: m.rN > 0 ? r1(m.rA / m.rN) : 0 };
     }),
     sharpe: ovStats.sd > 0.05 ? r2((ovStats.avg - 3.0) / ovStats.sd) : flatSharpe,
     eff: { weekday: pctOf(wd.act, wd.tgt), sat: pctOf(sat.act, sat.tgt), sun: pctOf(sun.act, sun.tgt) }
