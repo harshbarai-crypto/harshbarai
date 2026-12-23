@@ -1,4 +1,4 @@
-// AFM WC 27 · 23_state.ts · v13.2.0
+// AFM WC 27 · 23_state.ts · v13.2.1
 // App state: read the workbook once, compute every view, cache for 3 min. Friends (no PIN) get a whitelisted copy.
 
 function readHealthMeta_() {
@@ -213,8 +213,20 @@ function cachedAppState(key: string, studyISO: string): AppState | null {
   }
 }
 
+/** gen = the stamp from before the Sheets were read. If it changed, something was saved meanwhile and this result may miss it. */
+function storeQuickCopy(key: string, json: string, gen: string): void {
+  if (json.length > 95000 || appStateGen() !== gen) return;
+  cache().put(key, json, APP_STATE_CACHE_TTL_SEC_);
+  if (appStateGen() !== gen) cache().remove(key); // saved in the moment between the check and the put
+}
+
 /** The app state for the caller: full with the PIN (forceFresh skips both caches), else the friend view. */
 function getAppState(authArg?: unknown) {
+  return appStateFor(authArg, false);
+}
+
+/** afterSave: never answer a save from the quick copy, which a load running at the same time may just have written. */
+function appStateFor(authArg: unknown, afterSave: boolean) {
   useSubject_(authArg);
   const studyISO = getCurrentStudyDayISO_();
   const reqKey = extractApiKey_(authArg);
@@ -223,12 +235,10 @@ function getAppState(authArg?: unknown) {
   const view = (s: AppState) => (isAuthed ? s : sanitizePublicAppState_(s));
   const forceFresh = isAuthed && isObj(authArg) && Boolean(authArg.forceFresh);
   const key = appStateCacheKey(studyISO);
-  const hit = forceFresh ? null : cachedAppState(key, studyISO);
+  const hit = forceFresh || afterSave ? null : cachedAppState(key, studyISO);
   if (hit) return view(hit);
   const gen = appStateGen();
   const state = computeAppState_(readSheetData_(getSubjectSpreadsheet_(), forceFresh), studyISO);
-  const json = JSON.stringify(state);
-  // gen changed = something was saved while this was being read: the reply may miss it, so don't keep it as the quick copy
-  if (json.length <= 95000 && appStateGen() === gen) cache().put(key, json, APP_STATE_CACHE_TTL_SEC_);
+  storeQuickCopy(key, JSON.stringify(state), gen);
   return view(state);
 }

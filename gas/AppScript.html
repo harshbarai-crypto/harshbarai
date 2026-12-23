@@ -1,5 +1,5 @@
 <script>
-// AFM WC 27 · AppScript.html · v13.2.0
+// AFM WC 27 · AppScript.html · v13.2.1
     // v13.1.1: two tournaments, AFM WC 27 and FR WC 27. The pick is read once per page load; switching reloads the page,
     // so nothing in memory carries over. AFM keeps its old storage keys, FR's end in _fr. PIN and dark mode are shared.
     const SUBJECT_KEY = 'wc27_subject_v1';
@@ -593,6 +593,7 @@
       // v13.2.0: a load that started before this reply is older than it, so it can't undo a save on screen
       shownSeq_ = loadSeq_ + 1;
       loadProblem_ = '';
+      if (loadRetryTimer_ && !freshWanted_) loadEnded_(''); // this reply is what the waiting retry was for
     }
 
     // AFM replies carry no subject (as before FR existed)
@@ -670,14 +671,16 @@
     // Automatic loads ({ auto: true }) never pile up: one is skipped while another is on its way.
     // A failed load tries again by itself. "Offline" is said only when the phone reports no connection.
     const LOAD_RETRY_WAITS_MS_ = [1500, 5000];   // then it gives up until the next open, return, reconnect or pull
+    const OFFLINE_RETRY_WAITS_MS_ = [2000];      // an iPhone can report no connection for a moment after waking up
     const RETURN_RELOAD_MS_ = 5 * 60 * 1000;
     const CUT_OFF_GRACE_MS_ = 3000;              // a load that was running while the app was away gets this long to answer
-    const LOAD_ANSWER_MAX_MS_ = 30 * 1000;       // no answer after this: it no longer counts as running
+    const LOAD_ANSWER_MAX_MS_ = 30 * 1000;       // no answer after this: it counts as failed
     let loadSeq_ = 0;                            // number of the newest load
     let shownSeq_ = 0;                           // loads numbered below this are older than what is on screen
     let activeLoad_ = null;                      // the newest load while it has no answer: { seq, startedAt }
     let loadRetries_ = 0, loadRetryTimer_ = 0;
     let loadProblem_ = '';                       // '' | 'failed' | 'offline': the last load ended without data
+    let freshWanted_ = false;                    // a full re-read was asked for and hasn't arrived: every takeover or retry stays one
 
     function isLoadRunning_() { return !!activeLoad_ && (Date.now() - activeLoad_.startedAt) < LOAD_ANSWER_MAX_MS_; }
     function isPhoneOffline_() { return typeof navigator !== 'undefined' && navigator.onLine === false; }
@@ -700,6 +703,8 @@
       clearTimeout(loadRetryTimer_);
       loadRetryTimer_ = 0;
       if (!o.retry) loadRetries_ = 0;
+      if (o.forceFresh) freshWanted_ = true;
+      const forceFresh = freshWanted_;
       const rBtn = document.getElementById('refreshBtn');
       if (!hasGasRun()) {
         if (rBtn) rBtn.classList.remove('is-syncing');
@@ -718,8 +723,8 @@
       updateHealthUI(); // "Updating…"
       const __gasRpc = google.script.run
         .withSuccessHandler((data) => {
-          const isNewest = seq === loadSeq_;
-          if (isNewest) loadEnded_('');
+          if (forceFresh) freshWanted_ = false;
+          if (seq === loadSeq_) loadEnded_('');
           if (data && !isMySubject_(data)) { subjectUnavailable_(); return; }
           if (seq < shownSeq_) { updateHealthUI(); flushOfflineQueue(); return; } // a newer load or a save is already on screen
           applyIncomingAppState_(data, reqUiModeSeq);
@@ -739,24 +744,32 @@
           flushOfflineQueue();
         })
         .withFailureHandler((err) => {
-          if (seq === loadSeq_) onLoadFailed_(err, silent, !!o.forceFresh); // an older load's failure doesn't matter any more
+          if (activeLoad_ && activeLoad_.seq === seq) onLoadFailed_(err, silent); // an older load's failure doesn't matter any more
         });
       const auth = { subject: SUBJECT_, apiKey: getLocalApiKey() };
-      if (o.forceFresh) auth.forceFresh = true;
+      if (forceFresh) auth.forceFresh = true;
       __gasRpc.getAppState(auth);
+      // The installed app cuts a request off after 25 s; Google's own page never does, so this ends the wait there
+      setTimeout(() => {
+        if (activeLoad_ && activeLoad_.seq === seq) onLoadFailed_({ name: 'AbortError', message: 'No answer from the server' }, silent);
+      }, LOAD_ANSWER_MAX_MS_);
     }
 
     /** The newest load has its final answer. problem: '' | 'failed' | 'offline' */
     function loadEnded_(problem) {
       activeLoad_ = null;
+      clearTimeout(loadRetryTimer_);
+      loadRetryTimer_ = 0;
       loadRetries_ = 0;
       loadProblem_ = problem;
       const rBtn = document.getElementById('refreshBtn');
       if (rBtn) rBtn.classList.remove('is-syncing');
     }
 
-    function onLoadFailed_(err, silent, forceFresh) {
+    function onLoadFailed_(err, silent) {
       activeLoad_ = null;
+      // Gave up waiting: the server usually still finishes and keeps the result as its quick copy, so ask for that next
+      if (err && err.name === 'AbortError') freshWanted_ = false;
       const msg = String(err && err.message ? err.message : err);
       const notConnected = SUBJECT_ !== 'AFM' && /not connected yet|Unknown subject/i.test(msg);
       const needsPin = /Unauthorized|Read-only mode/i.test(msg);
@@ -766,16 +779,15 @@
         updateHealthUI();
         return;
       }
-      const canRetry = !notConnected && !needsPin && !offline && !/Too many failed PIN/i.test(msg);
-      if (canRetry && loadRetries_ < LOAD_RETRY_WAITS_MS_.length) {
-        const wait = LOAD_RETRY_WAITS_MS_[loadRetries_++];
-        // Gave up waiting: the server usually still finishes and keeps the result as its quick copy, so ask for that
-        const again = { retry: true, forceFresh: forceFresh && !(err && err.name === 'AbortError') };
-        loadRetryTimer_ = setTimeout(() => loadFromSheet(silent, again), wait);
+      const canRetry = !notConnected && !needsPin && !/Too many failed PIN/i.test(msg);
+      const waits = offline ? OFFLINE_RETRY_WAITS_MS_ : LOAD_RETRY_WAITS_MS_;
+      if (canRetry && loadRetries_ < waits.length) {
+        loadRetryTimer_ = setTimeout(() => loadFromSheet(silent, { retry: true }), waits[loadRetries_++]);
         updateHealthUI(); // still "Updating…"
         return;
       }
       loadEnded_(offline ? 'offline' : 'failed');
+      freshWanted_ = false;
       hideLoadingOverlay_();
       updateHealthUI();
       if (notConnected) { subjectUnavailable_(); return; }

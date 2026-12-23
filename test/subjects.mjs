@@ -153,6 +153,21 @@ const tests = {
       assert.equal(w.call('getAppState', { subject: 'FR' }).todayStopLec, '35_1', force ? 'full re-read' : 'ordinary load');
     }
   },
+  'a save in the split second while a load stores its quick copy: neither the reply nor the next open shows old numbers': () => {
+    const save = `saveEndOfDay({ subject: 'FR', apiKey: __props.API_KEY, targetISO: '2027-01-18', stopLec: '35_1', stopTime: '0:20:00', clientTs: Date.now(), clientMutationId: 'm1' })`;
+    const isCopy = String.raw`/APPSTATE_\d/.test(k)`;
+    const a = world({ now: '2027-01-18T21:00', fr: { days: '2027-01-17' } });
+    a.run(`(function () { const get = CacheService.getScriptCache; let armed = true; // the whole save lands between the check and the put
+      CacheService.getScriptCache = function () { const c = get(), put = c.put; c.put = function (k, v, s) { if (armed && ${isCopy}) { armed = false; ${save}; } return put.call(c, k, v, s); }; return c; }; return 1; })()`);
+    a.call('getAppState', { subject: 'FR' });
+    assert.equal(a.call('getAppState', { subject: 'FR' }).todayStopLec, '35_1', 'next open');
+    const b = world({ now: '2027-01-18T21:00', fr: { days: '2027-01-17' } });
+    b.run(`(function () { const old = JSON.stringify(getAppState({ subject: 'FR', apiKey: __props.API_KEY })); // an old copy appears right after the write
+      const get = CacheService.getScriptCache, flush = SpreadsheetApp.flush; let step = 0;
+      SpreadsheetApp.flush = function () { step = 1; return flush(); };
+      CacheService.getScriptCache = function () { const c = get(), g = c.get; c.get = function (k) { if (step === 1 && ${isCopy}) { step = 2; return old; } return g.call(c, k); }; return c; }; return 1; })()`);
+    assert.equal(b.run(save).todayStopLec, '35_1', 'reply to the save');
+  },
   'a new FR daily rate never changes past days: the 1 AM job has locked them': () => {
     const w = world({ now: '2027-01-20T01:10', fr: { days: '2027-01-19' }, afmThrough: '2027-01-04' });
     const locked = () => w.run(`__books.FR_BOOK.getSheetByName('Daily Plan').values.slice(4, 8).map((r) => [r[22], r[23]])`);
