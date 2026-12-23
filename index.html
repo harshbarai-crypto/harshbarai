@@ -6348,8 +6348,8 @@ border: 1px solid rgba(255, 255, 255, 0.80);
           bullets: [
             `How it works\nPlays out ${Number(mc.runs || 0).toLocaleString('en-US')} possible futures from your real past days, each with its lecture and revision hours (${(mc.poolN && mc.poolN.wd) || 0} weekdays, ${(mc.poolN && mc.poolN.wknd) || 0} weekend days). Once lectures are done, every hour goes to revision.`,
             'P50, P80, P95\nP50: half the futures finish by this date, a coin flip. P80: 8 in 10 do. P95: 95 in 100 do, so it is the safe date.',
-            `Lectures\nP50 ${mc.lecP50Label || '—'}, P80 ${mc.lecP80Label || '—'}, P95 ${mc.lecP95Label || '—'}. ${mc.probLecPct || 0}% make ${dlShort}.`,
-            `Everything (lectures + revision)\nP50 ${mc.p50Label || '—'}, P80 ${mc.p80Label || '—'}, P95 ${mc.p95Label || '—'}.`,
+            mc.lecDone ? 'Lectures\nDone ✓' : `Lectures\nP50 ${mc.lecP50Label || '—'}, P80 ${mc.lecP80Label || '—'}, P95 ${mc.lecP95Label || '—'}. ${mc.probLecPct || 0}% make ${dlShort}.`,
+            mc.allDone ? 'Everything (lectures + revision)\nDone ✓' : `Everything (lectures + revision)\nP50 ${mc.p50Label || '—'}, P80 ${mc.p80Label || '—'}, P95 ${mc.p95Label || '—'}.`,
             `Goal odds\n${mc.probByDeadlinePct || 0}% of futures hit both: lectures by ${dlShort} and revision by ${revShort}.`
           ],
           act: mcAct
