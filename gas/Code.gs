@@ -1,9 +1,9 @@
 "use strict";
-// AFM WC 27 · Code.gs · v13.1.1
+// AFM WC 27 · Code.gs · v13.2.0
 // GENERATED from src/server/*.ts by `npm run build`. Do not edit here: edit the .ts files.
 const APP_ = (function () {
 // ---- 00_config.ts ----
-// AFM WC 27 · 00_config.ts · v13.1.1
+// AFM WC 27 · 00_config.ts · v13.2.0
 // AFM World Cup Tracker: the Apps Script server. Settings and the shapes every other file shares.
 const OPPONENTS = [
     { id: 1, chapter: 'Portfolio Mgmt', opp: 'New Zealand', code: 'NZL', color: '#111827', lastLec: 'Amend_PM', specialist: false, tier: 'A' },
@@ -21,7 +21,7 @@ const OPPONENTS = [
 const SHEETS = { SUMMARY: 'Summary', DAILY: 'Daily Plan', LECTURES: 'Lectures', LOCK_BACKUP: 'Lock backup' };
 const MAIN_SYLLABUS_END_LEC = 'Amend_IRRM';
 const CONFIG = {
-    VERSION: '13.1.1',
+    VERSION: '13.2.0',
     DEADLINE_ISO: '2026-12-31', // lectures finish line (Summary "Hard deadline" wins)
     REV_DEADLINE_ISO: '2027-01-05', // 3:1 revision finish line (Summary "Revision deadline" wins)
     DEFAULT_MAIN_SYLLABUS_HRS: 246.07,
@@ -68,7 +68,7 @@ const OFFICE_DLS_ = {
 };
 
 // ---- 00_subjects.ts ----
-// AFM WC 27 · 00_subjects.ts · v13.1.1
+// AFM WC 27 · 00_subjects.ts · v13.2.0
 // The two tournaments: AFM WC 27 and FR WC 27. Each has its own workbook, matches, finish line and saved data.
 // AFM is the default everywhere (widget, triggers, older clients), and its keys carry no prefix.
 /** FR 10 Regular (Bhavik Chokshi): 35 chapters in teaching order, grouped into 11 matches. */
@@ -126,7 +126,7 @@ function runFrJob(source, job) {
 }
 
 // ---- 01_util.ts ----
-// AFM WC 27 · 01_util.ts · v13.1.1
+// AFM WC 27 · 01_util.ts · v13.2.0
 // Small pure helpers: text, numbers, dates. IST dates are 'yyyy-MM-dd' strings everywhere.
 const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -290,7 +290,7 @@ function numOrDefault(v, d) {
 }
 
 // ---- 02_gas.ts ----
-// AFM WC 27 · 02_gas.ts · v13.1.1
+// AFM WC 27 · 02_gas.ts · v13.2.0
 // Apps Script plumbing: script properties, cache, the script lock, the PIN check and the workbook.
 const props = () => PropertiesService.getScriptProperties();
 const cache = () => CacheService.getScriptCache();
@@ -322,8 +322,13 @@ function recordOnEditError_(err, source = 'onEdit') {
 // ---- App state cache (3 min, so new phone pings show quickly) ----
 const APP_STATE_CACHE_TTL_SEC_ = 180;
 const appStateCacheKey = (studyISO) => subjectKey('AFM_APPSTATE_') + CONFIG.VERSION + '_' + studyISO;
+// Changes on every invalidation. A load that began before a save must not store its older result after it (getAppState).
+const appStateGenKey = () => subjectKey('AFM_APPSTATE_GEN');
+const appStateGen = () => str(cache().get(appStateGenKey()));
+/** Call after a write too: a load that ran during the write may have stored the old numbers. */
 function invalidateAppStateCache_() {
     const now = Date.now();
+    cache().put(appStateGenKey(), `${now}_${Math.random()}`, 21600);
     cache().remove(appStateCacheKey(getCurrentStudyDayISO_(now)));
     cache().remove(appStateCacheKey(getCurrentStudyDayISO_(now - 86400000)));
 }
@@ -406,7 +411,7 @@ function getSheet_(ss, name) {
 }
 
 // ---- 03_sheets.ts ----
-// AFM WC 27 · 03_sheets.ts · v13.1.1
+// AFM WC 27 · 03_sheets.ts · v13.2.0
 // Reading the workbook: header lookup, the Daily Plan grid, the Summary plan and the Lectures list.
 /** First row (of the top 15) holding a cell equal to header, else row 0. */
 function findHeaderRow_(values, header) {
@@ -558,7 +563,7 @@ function parseLectures_(lecVals) {
 }
 
 // ---- 04_locks.ts ----
-// AFM WC 27 · 04_locks.ts · v13.1.1
+// AFM WC 27 · 04_locks.ts · v13.2.0
 // Past-day target locks (Daily Plan W/X + Summary!B10), their audit tab, and the onEdit trigger.
 const LOCK_BACKUP_HEADERS = ['Timestamp (IST)', 'Function', 'Row date', 'Old W', 'Old X', 'Old B10', 'New W', 'New X', 'New B10'];
 /** Audit rows go to the hidden "Lock backup" tab BEFORE any W/X/B10 write; a failure here aborts the write. */
@@ -737,7 +742,7 @@ function lockAfterRateEdit(range, old) {
 }
 
 // ---- 10_facts.ts ----
-// AFM WC 27 · 10_facts.ts · v13.1.1
+// AFM WC 27 · 10_facts.ts · v13.2.0
 // Daily Plan rows -> per-day facts (watched, revised, trust) and the running syllabus position.
 const SHEET_ERROR_FIELDS = [
     ['lecHrs', 'lecTargetHrs', 'Lecture hrs'], ['revHrs', 'revTargetHrs', 'Revision hrs'], ['planPos', 'planPos', 'Plan position'],
@@ -994,7 +999,7 @@ function todayMins(t, plan) {
 }
 
 // ---- 11_fair.ts ----
-// AFM WC 27 · 11_fair.ts · v13.1.1
+// AFM WC 27 · 11_fair.ts · v13.2.0
 // How a day is judged. Plan Target = lectures + revision target (syllabus truth). Fair Target (office DLS)
 // lowers it when office ran late and raises it when office ended early; it judges hits, streaks and crashes only.
 const dayTotTgtHrs_ = (d) => pos(d.lecTargetHrs) + pos(d.revTargetHrs);
@@ -1099,7 +1104,7 @@ function settleCapMode(d, capped, planT) {
 }
 
 // ---- 12_baseline.ts ----
-// AFM WC 27 · 12_baseline.ts · v13.1.1
+// AFM WC 27 · 12_baseline.ts · v13.2.0
 // Life workbook side tabs: the 6-month Health Baseline (RHR, HRV, social jetlag) and the Settings row in force.
 /** Social jetlag = mean sleep midpoint on free mornings (Sat/Sun) minus work mornings (Mon-Fri), in hours. */
 function socialJetlagFromMids_(mids) {
@@ -1191,7 +1196,7 @@ function parseLifeSettings_(values, todayISO) {
 }
 
 // ---- 12_lifefeed.ts ----
-// AFM WC 27 · 12_lifefeed.ts · v13.1.1
+// AFM WC 27 · 12_lifefeed.ts · v13.2.0
 // Read-only Life Data feed (separate workbook, Script Property LIFE_DATA_SPREADSHEET_ID):
 // 'WC27 Feed' (daily summary), 'Daily Raw' (sleep times + location pings), 'Settings', 'Health Baseline …'.
 const SHEET_ERROR_RE_ = /^#(?:N\/A|VALUE!|REF!|DIV\/0!|NAME\?|NUM!|NULL!|ERROR!|LOADING\.\.\.)$/i;
@@ -1577,7 +1582,7 @@ function readLifeDataFeed_(todayISO, forceFresh) {
 }
 
 // ---- 13_match.ts ----
-// AFM WC 27 · 13_match.ts · v13.1.1
+// AFM WC 27 · 13_match.ts · v13.2.0
 // The live match: each chapter is a match (6 runs per lecture hour); each study day is an innings.
 /** How a finished day bats: badge, dismissal text and wickets lost (0-2). */
 function judgeDay(d) {
@@ -1693,7 +1698,7 @@ function ballOf(d, todayISO) {
 }
 
 // ---- 14_stats.ts ----
-// AFM WC 27 · 14_stats.ts · v13.1.1
+// AFM WC 27 · 14_stats.ts · v13.2.0
 // Study stats: the goal (two finish lines), recent form, Performance Index, streaks, hours lost.
 function calcStats_(arr) {
     var _a;
@@ -2033,7 +2038,7 @@ function paceStats(a, facts, out) {
 }
 
 // ---- 15_quant.ts ----
-// AFM WC 27 · 15_quant.ts · v13.1.1
+// AFM WC 27 · 15_quant.ts · v13.2.0
 // Forecasts: Monte Carlo finish dates (replaying real past days), SPI/TCPI, XmR, Markov hit odds, Bayes weekends.
 function mulberry32_(seed) {
     let a = seed >>> 0;
@@ -2375,7 +2380,7 @@ function littlesLawOf(facts, todayISO) {
 }
 
 // ---- 16_trends.ts ----
-// AFM WC 27 · 16_trends.ts · v13.1.1
+// AFM WC 27 · 16_trends.ts · v13.2.0
 // Trends tab ("v1146"): day-by-day backlog ledger, EWMA load ratio, crash risk, sleep debt, 14-day forecast.
 /** Backlog = plan position minus syllabus position, plus unrevised lecture hours / 3. An open, unlogged today holds yesterday's. */
 function buildLedger(facts, todayISO) {
@@ -2626,7 +2631,7 @@ function forecastStats(facts, todayISO, ledger, subs) {
 }
 
 // ---- 17_guardrails.ts ----
-// AFM WC 27 · 17_guardrails.ts · v13.1.1
+// AFM WC 27 · 17_guardrails.ts · v13.2.0
 // Sleep plan and the guardrail ladder: Recovery > Chain-Breaker > Boom-Bust > Monday Guard > always-on pace cap.
 // Tonight's hard cap is the earliest active cutoff, so a higher guardrail never relaxes a stricter one.
 /** v12.8.5: pace cap = wake target − sleep target − 15m wind-down (8 PM..11:59 PM); Boom-Bust −15m, Chain-Breaker −30m, Recovery −45m. */
@@ -2801,7 +2806,7 @@ function kobeTodayOrder_(left) {
 }
 
 // ---- 18_coach.ts ----
-// AFM WC 27 · 18_coach.ts · v13.1.1
+// AFM WC 27 · 18_coach.ts · v13.2.0
 // Coach: up to 4 cards, most urgent first. Sleep guardrails override hero-marathon orders.
 const card = (c) => { var _a; return ({ ...c, tapeLine: (_a = c.tapeLine) !== null && _a !== void 0 ? _a : c.copy }); };
 function crashRiskLine_(v) {
@@ -3144,7 +3149,7 @@ function computeCoach_(i) {
 }
 
 // ---- 19_discipline.ts ----
-// AFM WC 27 · 19_discipline.ts · v13.1.1
+// AFM WC 27 · 19_discipline.ts · v13.2.0
 // Discipline Index.
 /** Hours actually done on a day: shared gap lecture hours + revision (an unlogged gap day counts its share). */
 function disciplineActual(d) {
@@ -3230,7 +3235,7 @@ function computeDisciplineIndex_(facts, todayISO) {
 }
 
 // ---- 20_life.ts ----
-// AFM WC 27 · 20_life.ts · v13.1.1
+// AFM WC 27 · 20_life.ts · v13.2.0
 // v12.8.7 Life tab (owner only): Time Audit, What Moves Your AFM (levers), Last 7 Days, Body & Focus. Plus the worm chart.
 /** Commute minutes from one day's pings: Home -> (Library ->) Office -> Home. Only legs with both ends (≤ 4h) count. */
 function lifeTravelMin_(h) {
@@ -3505,7 +3510,7 @@ function computeWorm_(facts, goal, todayISO) {
 }
 
 // ---- 21_modes.ts ----
-// AFM WC 27 · 21_modes.ts · v13.1.1
+// AFM WC 27 · 21_modes.ts · v13.2.0
 // Saved UI modes (today's day mode + the planner scenario) and the weekend mode switch.
 const DAY_MODES = ['commute', 'home', 'recovery'];
 const SCENARIOS = ['normal', 'backlog', 'nrr'];
@@ -3606,6 +3611,7 @@ function saveUiModes(payload) {
             return { ok: true, todayISO, staleDayModeIgnored: true, uiModes: existing };
         const uiModes = normalizeUiModes_(next, todayISO);
         props().setProperty(subjectKey('UI_MODES_JSON'), JSON.stringify(uiModes));
+        invalidateAppStateCache_();
         return { ok: true, todayISO, staleDayModeIgnored: stale, uiModes };
     });
 }
@@ -3672,7 +3678,7 @@ function setDayMode(a1, a2, a3) {
 }
 
 // ---- 22_save.ts ----
-// AFM WC 27 · 22_save.ts · v13.1.1
+// AFM WC 27 · 22_save.ts · v13.2.0
 // End-of-day save (also Rain Day and Undo). Guarded by: the PIN, a yesterday..today write window, per-row revision
 // numbers (Undo never erases another device's newer save), a 10-ID mutation log (lost-ack retries) and a clock check.
 function parseSave(p) {
@@ -3877,6 +3883,7 @@ function saveEndOfDay(payload) {
         writeSaveCells(g, ref.r + 1, saveWrites(s, prior));
         SpreadsheetApp.flush();
         const nextRev = recordSave(c, mutIds);
+        invalidateAppStateCache_();
         return { ...getAppState(payload), lastWriteMeta: { targetISO: ref.iso, rowRevision: nextRev, clientMutationId: s.clientMutId, priorSnapshot: prior } };
     });
 }
@@ -3923,7 +3930,7 @@ function recordSave(c, mutIds) {
 }
 
 // ---- 23_state.ts ----
-// AFM WC 27 · 23_state.ts · v13.1.1
+// AFM WC 27 · 23_state.ts · v13.2.0
 // App state: read the workbook once, compute every view, cache for 3 min. Friends (no PIN) get a whitelisted copy.
 function readHealthMeta_() {
     let handlers = [];
@@ -3950,12 +3957,11 @@ function readHealthMeta_() {
         lastBackupISO: prop(subjectKey('LAST_BACKUP_ISO')), lastAutoCloseTs: prop(subjectKey('LAST_AUTOCLOSE_TS'))
     };
 }
-/** Lectures from the 6h cache, else the Lectures tab. */
-/** Cached 6 h. An edit in the AFM sheet clears it (onEdit); FR's sheet can't, so a fresh load re-reads FR's list. */
-function readLectures_(ss, forceFresh = false) {
+/** Cached 6 h. An edit in the AFM sheet clears it (onEdit); FR's sheet can't, so building FR's app state re-reads its list. */
+function readLectures_(ss, forAppState = false) {
     try {
         const cached = JSON.parse(firstStr(cache().get(subjectKey(CONFIG.CACHE_KEY_LECS)), 'null'));
-        if (cached && cached.length > 0 && !(forceFresh && SUBJECT_.id === 'FR'))
+        if (cached && cached.length > 0 && !(forAppState && SUBJECT_.id === 'FR'))
             return cached;
     }
     catch {
@@ -3977,7 +3983,7 @@ function readSheetData_(ss, forceFresh = false) {
     catch (e) {
         recordOnEditError_(e, 'readSheetData Summary');
     }
-    const lectures = readLectures_(ss, forceFresh);
+    const lectures = readLectures_(ss, true);
     const todayISO = getCurrentStudyDayISO_();
     return {
         plan, lectures, dailyVals: readDaily(ss).vals, healthMeta: readHealthMeta_(),
@@ -4150,15 +4156,17 @@ function getAppState(authArg) {
     const hit = forceFresh ? null : cachedAppState(key, studyISO);
     if (hit)
         return view(hit);
+    const gen = appStateGen();
     const state = computeAppState_(readSheetData_(getSubjectSpreadsheet_(), forceFresh), studyISO);
     const json = JSON.stringify(state);
-    if (json.length <= 95000)
+    // gen changed = something was saved while this was being read: the reply may miss it, so don't keep it as the quick copy
+    if (json.length <= 95000 && appStateGen() === gen)
         cache().put(key, json, APP_STATE_CACHE_TTL_SEC_);
     return view(state);
 }
 
 // ---- 24_web.ts ----
-// AFM WC 27 · 24_web.ts · v13.1.1
+// AFM WC 27 · 24_web.ts · v13.2.0
 // Web entry points (page, widget JSON, RPC) and the installed triggers / editor-only audits.
 const ALLOWED_INCLUDES_ = ['Styles', 'AppScript'];
 function include(filename) {
@@ -4433,7 +4441,7 @@ function runLiveAudits() {
 }
 
 // ---- 25_commute.ts ----
-// AFM WC 27 · 25_commute.ts · v13.1.1
+// AFM WC 27 · 25_commute.ts · v13.2.0
 // v13.1.1 Commute tab (owner only): study vs commute by day type, every day benchmarked on Mon 7 Dec.
 // Study = the app's own logged lectures + revision (the same numbers as Form and Stats). Commute, steps and health come
 // from the Life Data 'Analysis' tab; the legs come from the Daily Raw pings. A missing number is null, never 0.

@@ -1,4 +1,4 @@
-// AFM WC 27 · 14_stats.ts · v13.1.1
+// AFM WC 27 · 14_stats.ts · v13.2.0
 // Study stats: the goal (two finish lines), recent form, Performance Index, streaks, hours lost.
 
 function calcStats_(arr: readonly number[]) {

@@ -1,4 +1,4 @@
-// AFM WC 27 · 21_modes.ts · v13.1.1
+// AFM WC 27 · 21_modes.ts · v13.2.0
 // Saved UI modes (today's day mode + the planner scenario) and the weekend mode switch.
 
 const DAY_MODES = ['commute', 'home', 'recovery'] as const;
@@ -97,6 +97,7 @@ function saveUiModes(payload: unknown) {
     if (stale && !scenario) return { ok: true, todayISO, staleDayModeIgnored: true, uiModes: existing };
     const uiModes = normalizeUiModes_(next, todayISO);
     props().setProperty(subjectKey('UI_MODES_JSON'), JSON.stringify(uiModes));
+    invalidateAppStateCache_();
     return { ok: true, todayISO, staleDayModeIgnored: stale, uiModes };
   });
 }

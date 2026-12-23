@@ -1,4 +1,4 @@
-// AFM WC 27 · 22_save.ts · v13.1.1
+// AFM WC 27 · 22_save.ts · v13.2.0
 // End-of-day save (also Rain Day and Undo). Guarded by: the PIN, a yesterday..today write window, per-row revision
 // numbers (Undo never erases another device's newer save), a 10-ID mutation log (lost-ack retries) and a clock check.
 
@@ -209,6 +209,7 @@ function saveEndOfDay(payload: unknown) {
     writeSaveCells(g, ref.r + 1, saveWrites(s, prior));
     SpreadsheetApp.flush();
     const nextRev = recordSave(c, mutIds);
+    invalidateAppStateCache_();
     return { ...getAppState(payload), lastWriteMeta: { targetISO: ref.iso, rowRevision: nextRev, clientMutationId: s.clientMutId, priorSnapshot: prior } };
   });
 }

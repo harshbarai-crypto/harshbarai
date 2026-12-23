@@ -1,5 +1,5 @@
 <script>
-// AFM WC 27 · AppScript.html · v13.1.1
+// AFM WC 27 · AppScript.html · v13.2.0
     // v13.1.1: two tournaments, AFM WC 27 and FR WC 27. The pick is read once per page load; switching reloads the page,
     // so nothing in memory carries over. AFM keeps its old storage keys, FR's end in _fr. PIN and dark mode are shared.
     const SUBJECT_KEY = 'wc27_subject_v1';
@@ -357,7 +357,8 @@
     }
 
     function saveLocalCache(data) {
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data })); } catch (e) {}
+      // v13.2.0: ts = the last real sync, so "data from 7:41 PM" stays true after a change made on the phone
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: lastSyncTs || Date.now(), data })); } catch (e) {}
     }
 
     function hydrateFromCache() {
@@ -589,6 +590,9 @@
         lastAckedUiModeRev = incomingRev;
       }
       appState = data;
+      // v13.2.0: a load that started before this reply is older than it, so it can't undo a save on screen
+      shownSeq_ = loadSeq_ + 1;
+      loadProblem_ = '';
     }
 
     // AFM replies carry no subject (as before FR existed)
@@ -660,21 +664,46 @@
       nextItem(0);
     }
 
-    // v13.0.0: one automatic load at a time. Opening / returning to the app can fire onload, visibilitychange, pageshow
-    // and online back to back; an automatic load ({ auto: true }) is skipped while another load is on its way.
-    // Manual loads (pull-to-refresh, Sync, PIN save, after a save) always run. A request with no answer after 30 s
-    // stops counting, so a hung request never blocks later refreshes.
-    let loadsInFlight_ = 0, lastLoadStartTs_ = 0;
+    // ---- Loading (v13.2.0) ----
+    // Opening and returning use the server's quick copy (3 min). Only pull-to-refresh, Sync, a new PIN and a weekend mode
+    // change ask for a full re-read of the Sheets (forceFresh).
+    // Automatic loads ({ auto: true }) never pile up: one is skipped while another is on its way.
+    // A failed load tries again by itself. "Offline" is said only when the phone reports no connection.
+    const LOAD_RETRY_WAITS_MS_ = [1500, 5000];   // then it gives up until the next open, return, reconnect or pull
+    const RETURN_RELOAD_MS_ = 5 * 60 * 1000;
+    const CUT_OFF_GRACE_MS_ = 3000;              // a load that was running while the app was away gets this long to answer
+    const LOAD_ANSWER_MAX_MS_ = 30 * 1000;       // no answer after this: it no longer counts as running
+    let loadSeq_ = 0;                            // number of the newest load
+    let shownSeq_ = 0;                           // loads numbered below this are older than what is on screen
+    let activeLoad_ = null;                      // the newest load while it has no answer: { seq, startedAt }
+    let loadRetries_ = 0, loadRetryTimer_ = 0;
+    let loadProblem_ = '';                       // '' | 'failed' | 'offline': the last load ended without data
+
+    function isLoadRunning_() { return !!activeLoad_ && (Date.now() - activeLoad_.startedAt) < LOAD_ANSWER_MAX_MS_; }
+    function isPhoneOffline_() { return typeof navigator !== 'undefined' && navigator.onLine === false; }
+
+    function lastSyncLabel_() {
+      if (!lastSyncTs) return '';
+      const d = new Date(lastSyncTs);
+      return d.toDateString() === new Date().toDateString()
+        ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : fmtShortCal(d);
+    }
+
+    function hideLoadingOverlay_() {
+      const ov = document.getElementById('loadingOverlay');
+      if (ov) ov.classList.add('hidden');
+    }
 
     function loadFromSheet(silent, opts) {
-      const forceFresh = !!(opts && opts.forceFresh);
-      if (Date.now() - lastLoadStartTs_ >= 30 * 1000) loadsInFlight_ = 0;
-      if (opts && opts.auto && loadsInFlight_ > 0) return;
+      const o = opts || {};
+      if (o.auto && isLoadRunning_()) return;
+      clearTimeout(loadRetryTimer_);
+      loadRetryTimer_ = 0;
+      if (!o.retry) loadRetries_ = 0;
       const rBtn = document.getElementById('refreshBtn');
       if (!hasGasRun()) {
         if (rBtn) rBtn.classList.remove('is-syncing');
-        const ov = document.getElementById('loadingOverlay');
-        if (ov) ov.classList.add('hidden');
+        hideLoadingOverlay_();
         return;
       }
       if (rBtn) rBtn.classList.add('is-syncing');
@@ -683,15 +712,18 @@
         if (ov) { ov.classList.remove('hidden'); ov.classList.remove('is-hidden'); }
       }
       const reqUiModeSeq = captureUiModeReadToken_();
-      loadsInFlight_++;
-      lastLoadStartTs_ = Date.now();
-      let settled = false;
-      const settle = () => { if (!settled) { settled = true; loadsInFlight_ = Math.max(0, loadsInFlight_ - 1); } };
+      const seq = ++loadSeq_;
+      activeLoad_ = { seq: seq, startedAt: Date.now() };
+      loadProblem_ = '';
+      updateHealthUI(); // "Updating…"
       const __gasRpc = google.script.run
         .withSuccessHandler((data) => {
-          settle();
+          const isNewest = seq === loadSeq_;
+          if (isNewest) loadEnded_('');
           if (data && !isMySubject_(data)) { subjectUnavailable_(); return; }
+          if (seq < shownSeq_) { updateHealthUI(); flushOfflineQueue(); return; } // a newer load or a save is already on screen
           applyIncomingAppState_(data, reqUiModeSeq);
+          shownSeq_ = seq;
           lastSyncTs = Date.now();
           saveLocalCache(appState);
           try {
@@ -704,37 +736,73 @@
             const ov = document.getElementById('loadingOverlay');
             if (ov) { ov.classList.add('is-hidden'); setTimeout(() => ov.classList.add('hidden'), 320); }
           }
-          const rBtn2 = document.getElementById('refreshBtn');
-          if (rBtn2) rBtn2.classList.remove('is-syncing');
           flushOfflineQueue();
         })
         .withFailureHandler((err) => {
-          settle();
-          const rBtn2 = document.getElementById('refreshBtn');
-          if (rBtn2) rBtn2.classList.remove('is-syncing');
-          const ov = document.getElementById('loadingOverlay');
-          if (ov) ov.classList.add('hidden');
-          const msg = String(err && err.message ? err.message : err);
-          if (SUBJECT_ !== 'AFM' && /not connected yet|Unknown subject/i.test(msg)) { subjectUnavailable_(); return; }
-          if (/Unauthorized|Read-only mode/i.test(msg)) {
-            showToast('Enter API Key in System Health to unlock');
-            if (typeof toggleHealthModal === 'function') toggleHealthModal(true);
-          } else {
-            showToast(appState ? 'Offline — showing cached data' : ('Sync failed: ' + msg));
-          }
-        })
-        ;
-      if (forceFresh) __gasRpc.getAppState({ subject: SUBJECT_, apiKey: getLocalApiKey(), forceFresh: true });
-      else __gasRpc.getAppState({ subject: SUBJECT_, apiKey: getLocalApiKey() });
+          if (seq === loadSeq_) onLoadFailed_(err, silent, !!o.forceFresh); // an older load's failure doesn't matter any more
+        });
+      const auth = { subject: SUBJECT_, apiKey: getLocalApiKey() };
+      if (o.forceFresh) auth.forceFresh = true;
+      __gasRpc.getAppState(auth);
     }
 
-    // v13.0.0 Wake-up refresh: returning to the app (visibilitychange, or an iOS back-forward-cache restore via
-    // pageshow) fetches fresh Sheet + Life Data, skipping the server's 3-min cache, when the last sync is over 15 s
-    // old or the 1 AM IST study day rolled over. The 15 s gap stops a quick app switch from refetching.
+    /** The newest load has its final answer. problem: '' | 'failed' | 'offline' */
+    function loadEnded_(problem) {
+      activeLoad_ = null;
+      loadRetries_ = 0;
+      loadProblem_ = problem;
+      const rBtn = document.getElementById('refreshBtn');
+      if (rBtn) rBtn.classList.remove('is-syncing');
+    }
+
+    function onLoadFailed_(err, silent, forceFresh) {
+      activeLoad_ = null;
+      const msg = String(err && err.message ? err.message : err);
+      const notConnected = SUBJECT_ !== 'AFM' && /not connected yet|Unknown subject/i.test(msg);
+      const needsPin = /Unauthorized|Read-only mode/i.test(msg);
+      const offline = isPhoneOffline_();
+      if (document.hidden && !notConnected && !needsPin) { // nobody is looking: coming back loads again (refreshIfStale_)
+        loadEnded_(offline ? 'offline' : 'failed');
+        updateHealthUI();
+        return;
+      }
+      const canRetry = !notConnected && !needsPin && !offline && !/Too many failed PIN/i.test(msg);
+      if (canRetry && loadRetries_ < LOAD_RETRY_WAITS_MS_.length) {
+        const wait = LOAD_RETRY_WAITS_MS_[loadRetries_++];
+        // Gave up waiting: the server usually still finishes and keeps the result as its quick copy, so ask for that
+        const again = { retry: true, forceFresh: forceFresh && !(err && err.name === 'AbortError') };
+        loadRetryTimer_ = setTimeout(() => loadFromSheet(silent, again), wait);
+        updateHealthUI(); // still "Updating…"
+        return;
+      }
+      loadEnded_(offline ? 'offline' : 'failed');
+      hideLoadingOverlay_();
+      updateHealthUI();
+      if (notConnected) { subjectUnavailable_(); return; }
+      if (needsPin) {
+        showToast('Enter API Key in System Health to unlock');
+        if (typeof toggleHealthModal === 'function') toggleHealthModal(true);
+      } else if (!appState) {
+        showToast(offline ? 'Offline — connect once to load your data' : 'Sync failed: ' + msg);
+      } else {
+        const at = lastSyncLabel_();
+        showToast((offline ? 'Offline' : 'Couldn\'t update') + ' — showing ' + (at ? 'data from ' + at : 'saved data'));
+      }
+    }
+
+    // Back in the app (visibilitychange, or an iOS back-forward-cache restore via pageshow), or back on a network.
+    // The phone may have cut off a load that was running meanwhile: if it doesn't answer soon, a new one takes over.
     function refreshIfStale_() {
-      const stale = (Date.now() - lastSyncTs) > 15 * 1000;
+      if (activeLoad_) {
+        const { seq, startedAt } = activeLoad_;
+        const restart = () => { if (activeLoad_ && activeLoad_.seq === seq) loadFromSheet(true); };
+        if (Date.now() - startedAt >= LOAD_ANSWER_MAX_MS_) restart();
+        else setTimeout(restart, CUT_OFF_GRACE_MS_);
+        return;
+      }
+      const stale = (Date.now() - lastSyncTs) > RETURN_RELOAD_MS_;
       const rolled = appState && appState.todayISO && appState.todayISO !== getIstStudyDayISO();
-      if (stale || rolled) loadFromSheet(true, { forceFresh: true, auto: true });
+      if (loadRetryTimer_ || loadProblem_ || stale || rolled) loadFromSheet(true, { auto: true });
     }
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
@@ -744,11 +812,9 @@
     });
     window.addEventListener('online', () => {
       if (typeof flushPendingUiModes_ === 'function') flushPendingUiModes_(true);
-      if (Object.keys(getOfflineQueueMap()).length && serverSubjectOk_) {
-        flushOfflineQueue();
-      } else {
-        loadFromSheet(true, { auto: true });
-      }
+      if (Object.keys(getOfflineQueueMap()).length && serverSubjectOk_) flushOfflineQueue();
+      else if (activeLoad_) refreshIfStale_();
+      else loadFromSheet(true, { auto: true });
     });
 
     function isNoRevLec(l) {
@@ -988,9 +1054,13 @@
       const hasOnEditErr = !!(h && h.lastOnEditError && h.lastOnEditError.message);
       const dot = document.getElementById('healthPillDot'), txt = document.getElementById('healthPillText');
       if (dot && txt) {
+        const fps = document.getElementById('perfFpsPill');
+        if (fps) fps.classList.toggle('is-squeezed', !!(activeLoad_ || loadRetryTimer_ || loadProblem_));
         // v12.6.8: never hide friend view silently. If the PIN is missing or wrong, the pill says so.
         if (appState && appState.readOnly === true) { dot.className = 'w-2 h-2 rounded-full bg-amber-500 inline-block'; txt.textContent = '🔒 Enter PIN'; }
         else if (qCount > 0) { dot.className = 'w-2 h-2 rounded-full bg-rose-500 inline-block'; txt.textContent = 'Not synced · ' + qCount; }
+        else if (activeLoad_ || loadRetryTimer_) { dot.className = 'w-2 h-2 rounded-full bg-sky-500 inline-block'; txt.textContent = 'Updating…'; }
+        else if (loadProblem_) { dot.className = 'w-2 h-2 rounded-full bg-amber-500 inline-block'; txt.textContent = loadProblem_ === 'offline' ? 'Offline' : 'Not updated'; }
         else if (hasOnEditErr) { dot.className = 'w-2 h-2 rounded-full bg-rose-500 inline-block'; txt.textContent = 'Lock err'; }
         else if (warns.length > 0) { dot.className = 'w-2 h-2 rounded-full bg-amber-500 inline-block'; txt.textContent = warns.length + ' warn'; }
         else { dot.className = 'w-2 h-2 rounded-full bg-emerald-500 inline-block'; txt.textContent = 'Synced'; }
@@ -6393,7 +6463,7 @@
       } catch (e) {}
       paintSubjectNames_();
       // iOS Safari scroll recovery after modal/focus transitions; v13.0.0: a back-forward-cache restore (e.persisted)
-      // runs the same fresh check as returning to the app
+      // runs the same check as returning to the app
       window.addEventListener('pageshow', (e) => {
         const scEl = document.getElementById('appScroll');
         if (scEl) scEl.style.overflowY = 'auto';
@@ -6420,7 +6490,7 @@
         if (hadCache) restoreEodDraftIfValid_(bootDraft_);
       }
       if (typeof flushPendingUiModes_ === 'function') flushPendingUiModes_(true);
-      loadFromSheet(hadCache, { forceFresh: true, auto: true }); // v13.0.0: every open gets fresh Sheet + Life Data
+      loadFromSheet(hadCache, { auto: true }); // v13.2.0: saved data is on screen already; the server's quick copy is enough
     };
 
     window.showGuardrailInfo = function() {

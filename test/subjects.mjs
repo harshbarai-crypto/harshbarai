@@ -129,6 +129,30 @@ const tests = {
     w.run(`(__books.FR_BOOK.getSheetByName('Lectures').values[3][6] = __timeCell(3), 1)`);
     assert.equal(w.call('getAppState', { subject: 'FR', forceFresh: true }).lectures[0].durHrs, 3);
   },
+  'an edited FR lecture also shows on an ordinary open, once the 3-minute quick copy is gone': () => {
+    const w = world({ now: '2027-01-18T10:00', fr: { days: '2027-01-17' } });
+    w.call('getAppState', { subject: 'FR' });
+    w.run(`(__books.FR_BOOK.getSheetByName('Lectures').values[3][6] = __timeCell(3), 1)`);
+    w.run(`(Object.keys(__cache).filter((k) => /APPSTATE_\\d/.test(k)).forEach((k) => { delete __cache[k]; }), 1)`); // 3 minutes later
+    assert.equal(w.call('getAppState', { subject: 'FR' }).lectures[0].durHrs, 3);
+  },
+  'a save made while a load is reading the sheet is never hidden by an old quick copy': () => {
+    for (const force of [false, true]) {
+      const w = world({ now: '2027-01-18T21:00', fr: { days: '2027-01-17' } });
+      w.run(`(function () { // the save lands right after the load has read the Daily Plan
+        const real = __Range.prototype.getValues; let armed = true;
+        __Range.prototype.getValues = function () {
+          const v = real.call(this);
+          if (armed && this.sheet.name === 'Daily Plan') { armed = false; __Range.prototype.getValues = real;
+            saveEndOfDay({ subject: 'FR', apiKey: __props.API_KEY, targetISO: '2027-01-18', stopLec: '35_1', stopTime: '0:20:00', clientTs: Date.now(), clientMutationId: 'm1' }); }
+          return v;
+        };
+        return 1;
+      })()`);
+      w.call('getAppState', { subject: 'FR', forceFresh: force });
+      assert.equal(w.call('getAppState', { subject: 'FR' }).todayStopLec, '35_1', force ? 'full re-read' : 'ordinary load');
+    }
+  },
   'a new FR daily rate never changes past days: the 1 AM job has locked them': () => {
     const w = world({ now: '2027-01-20T01:10', fr: { days: '2027-01-19' }, afmThrough: '2027-01-04' });
     const locked = () => w.run(`__books.FR_BOOK.getSheetByName('Daily Plan').values.slice(4, 8).map((r) => [r[22], r[23]])`);

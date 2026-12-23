@@ -1,4 +1,4 @@
-// AFM WC 27 · 02_gas.ts · v13.1.1
+// AFM WC 27 · 02_gas.ts · v13.2.0
 // Apps Script plumbing: script properties, cache, the script lock, the PIN check and the workbook.
 
 type Spreadsheet = GoogleAppsScript.Spreadsheet.Spreadsheet;
@@ -37,8 +37,14 @@ function recordOnEditError_(err: unknown, source = 'onEdit'): void {
 const APP_STATE_CACHE_TTL_SEC_ = 180;
 const appStateCacheKey = (studyISO: string): string => subjectKey('AFM_APPSTATE_') + CONFIG.VERSION + '_' + studyISO;
 
+// Changes on every invalidation. A load that began before a save must not store its older result after it (getAppState).
+const appStateGenKey = (): string => subjectKey('AFM_APPSTATE_GEN');
+const appStateGen = (): string => str(cache().get(appStateGenKey()));
+
+/** Call after a write too: a load that ran during the write may have stored the old numbers. */
 function invalidateAppStateCache_(): void {
   const now = Date.now();
+  cache().put(appStateGenKey(), `${now}_${Math.random()}`, 21600);
   cache().remove(appStateCacheKey(getCurrentStudyDayISO_(now)));
   cache().remove(appStateCacheKey(getCurrentStudyDayISO_(now - 86400000)));
 }

@@ -43,7 +43,7 @@ function __world() {
   const books = {};
   for (const id of Object.keys(__books)) books[id] = __books[id].sheets.map((s) => ({ name: s.name, hidden: s.hidden, values: __snap(s.values) }));
   const cache = {};
-  for (const k of Object.keys(__cache)) { try { cache[k] = JSON.parse(__cache[k]); } catch (e) { cache[k] = __cache[k]; } }
+  for (const k of Object.keys(__cache)) { if (k.endsWith('AFM_APPSTATE_GEN')) continue; /* a random stamp */ try { cache[k] = JSON.parse(__cache[k]); } catch (e) { cache[k] = __cache[k]; } }
   const props = {};
   for (const k of Object.keys(__props)) { try { props[k] = JSON.parse(__props[k]); } catch (e) { props[k] = __props[k]; } }
   return { books, props, cache, triggers: __triggers.slice(), files: __files.slice() };
