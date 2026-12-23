@@ -1,9 +1,9 @@
 "use strict";
-// AFM WC 27 · Code.gs · v13.2.1
+// AFM WC 27 · Code.gs · v13.3.0
 // GENERATED from src/server/*.ts by `npm run build`. Do not edit here: edit the .ts files.
 const APP_ = (function () {
 // ---- 00_config.ts ----
-// AFM WC 27 · 00_config.ts · v13.2.1
+// AFM WC 27 · 00_config.ts · v13.3.0
 // AFM World Cup Tracker: the Apps Script server. Settings and the shapes every other file shares.
 const OPPONENTS = [
     { id: 1, chapter: 'Portfolio Mgmt', opp: 'New Zealand', code: 'NZL', color: '#111827', lastLec: 'Amend_PM', specialist: false, tier: 'A' },
@@ -21,7 +21,7 @@ const OPPONENTS = [
 const SHEETS = { SUMMARY: 'Summary', DAILY: 'Daily Plan', LECTURES: 'Lectures', LOCK_BACKUP: 'Lock backup' };
 const MAIN_SYLLABUS_END_LEC = 'Amend_IRRM';
 const CONFIG = {
-    VERSION: '13.2.1',
+    VERSION: '13.3.0',
     DEADLINE_ISO: '2026-12-31', // lectures finish line (Summary "Hard deadline" wins)
     REV_DEADLINE_ISO: '2027-01-05', // 3:1 revision finish line (Summary "Revision deadline" wins)
     DEFAULT_MAIN_SYLLABUS_HRS: 246.07,
@@ -33,6 +33,7 @@ const CONFIG = {
     HIT_THRESHOLD_PCT: 90,
     COLLAPSE_THRESHOLD_PCT: 50,
     WEIGHTS: { lec: 35, sched: 25, rev: 20, nmt: 20 },
+    BEHIND_DECAY_DAYS: 7, // k: Schedule and Lagging keep exp(-days behind / 7) of their points (5 days = 49%, 10 days = 24%)
     MAX_DAILY_ROWS: 300,
     MAX_LECTURE_ROWS: 400, // FR's list is 273 lectures long
     CACHE_KEY_LECS: 'afm_lecs_v5',
@@ -68,7 +69,7 @@ const OFFICE_DLS_ = {
 };
 
 // ---- 00_subjects.ts ----
-// AFM WC 27 · 00_subjects.ts · v13.2.1
+// AFM WC 27 · 00_subjects.ts · v13.3.0
 // The two tournaments: AFM WC 27 and FR WC 27. Each has its own workbook, matches, finish line and saved data.
 // AFM is the default everywhere (widget, triggers, older clients), and its keys carry no prefix.
 /** FR 10 Regular (Bhavik Chokshi): 35 chapters in teaching order, grouped into 11 matches. */
@@ -126,7 +127,7 @@ function runFrJob(source, job) {
 }
 
 // ---- 01_util.ts ----
-// AFM WC 27 · 01_util.ts · v13.2.1
+// AFM WC 27 · 01_util.ts · v13.3.0
 // Small pure helpers: text, numbers, dates. IST dates are 'yyyy-MM-dd' strings everywhere.
 const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -290,7 +291,7 @@ function numOrDefault(v, d) {
 }
 
 // ---- 02_gas.ts ----
-// AFM WC 27 · 02_gas.ts · v13.2.1
+// AFM WC 27 · 02_gas.ts · v13.3.0
 // Apps Script plumbing: script properties, cache, the script lock, the PIN check and the workbook.
 const props = () => PropertiesService.getScriptProperties();
 const cache = () => CacheService.getScriptCache();
@@ -411,7 +412,7 @@ function getSheet_(ss, name) {
 }
 
 // ---- 03_sheets.ts ----
-// AFM WC 27 · 03_sheets.ts · v13.2.1
+// AFM WC 27 · 03_sheets.ts · v13.3.0
 // Reading the workbook: header lookup, the Daily Plan grid, the Summary plan and the Lectures list.
 /** First row (of the top 15) holding a cell equal to header, else row 0. */
 function findHeaderRow_(values, header) {
@@ -563,7 +564,7 @@ function parseLectures_(lecVals) {
 }
 
 // ---- 04_locks.ts ----
-// AFM WC 27 · 04_locks.ts · v13.2.1
+// AFM WC 27 · 04_locks.ts · v13.3.0
 // Past-day target locks (Daily Plan W/X + Summary!B10), their audit tab, and the onEdit trigger.
 const LOCK_BACKUP_HEADERS = ['Timestamp (IST)', 'Function', 'Row date', 'Old W', 'Old X', 'Old B10', 'New W', 'New X', 'New B10'];
 /** Audit rows go to the hidden "Lock backup" tab BEFORE any W/X/B10 write; a failure here aborts the write. */
@@ -742,7 +743,7 @@ function lockAfterRateEdit(range, old) {
 }
 
 // ---- 10_facts.ts ----
-// AFM WC 27 · 10_facts.ts · v13.2.1
+// AFM WC 27 · 10_facts.ts · v13.3.0
 // Daily Plan rows -> per-day facts (watched, revised, trust) and the running syllabus position.
 const SHEET_ERROR_FIELDS = [
     ['lecHrs', 'lecTargetHrs', 'Lecture hrs'], ['revHrs', 'revTargetHrs', 'Revision hrs'], ['planPos', 'planPos', 'Plan position'],
@@ -999,7 +1000,7 @@ function todayMins(t, plan) {
 }
 
 // ---- 11_fair.ts ----
-// AFM WC 27 · 11_fair.ts · v13.2.1
+// AFM WC 27 · 11_fair.ts · v13.3.0
 // How a day is judged. Plan Target = lectures + revision target (syllabus truth). Fair Target (office DLS)
 // lowers it when office ran late and raises it when office ended early; it judges hits, streaks and crashes only.
 const dayTotTgtHrs_ = (d) => pos(d.lecTargetHrs) + pos(d.revTargetHrs);
@@ -1104,7 +1105,7 @@ function settleCapMode(d, capped, planT) {
 }
 
 // ---- 12_baseline.ts ----
-// AFM WC 27 · 12_baseline.ts · v13.2.1
+// AFM WC 27 · 12_baseline.ts · v13.3.0
 // Life workbook side tabs: the 6-month Health Baseline (RHR, HRV, social jetlag) and the Settings row in force.
 /** Social jetlag = mean sleep midpoint on free mornings (Sat/Sun) minus work mornings (Mon-Fri), in hours. */
 function socialJetlagFromMids_(mids) {
@@ -1196,7 +1197,7 @@ function parseLifeSettings_(values, todayISO) {
 }
 
 // ---- 12_lifefeed.ts ----
-// AFM WC 27 · 12_lifefeed.ts · v13.2.1
+// AFM WC 27 · 12_lifefeed.ts · v13.3.0
 // Read-only Life Data feed (separate workbook, Script Property LIFE_DATA_SPREADSHEET_ID):
 // 'WC27 Feed' (daily summary), 'Daily Raw' (sleep times + location pings), 'Settings', 'Health Baseline …'.
 const SHEET_ERROR_RE_ = /^#(?:N\/A|VALUE!|REF!|DIV\/0!|NAME\?|NUM!|NULL!|ERROR!|LOADING\.\.\.)$/i;
@@ -1582,7 +1583,7 @@ function readLifeDataFeed_(todayISO, forceFresh) {
 }
 
 // ---- 13_match.ts ----
-// AFM WC 27 · 13_match.ts · v13.2.1
+// AFM WC 27 · 13_match.ts · v13.3.0
 // The live match: each chapter is a match (6 runs per lecture hour); each study day is an innings.
 /** How a finished day bats: badge, dismissal text and wickets lost (0-2). */
 function judgeDay(d) {
@@ -1698,7 +1699,7 @@ function ballOf(d, todayISO) {
 }
 
 // ---- 14_stats.ts ----
-// AFM WC 27 · 14_stats.ts · v13.2.1
+// AFM WC 27 · 14_stats.ts · v13.3.0
 // Study stats: the goal (two finish lines), recent form, Performance Index, streaks, hours lost.
 function calcStats_(arr) {
     var _a;
@@ -1851,7 +1852,7 @@ function weekTotals(rows, todayISO) {
 const typeAcc = () => ({ vals: [], tot: [], act: 0, tgt: 0 });
 function newStatsAcc() {
     return {
-        byType: { wd: typeAcc(), sat: typeAcc(), sun: typeAcc() }, allVals: [], targetVals: [], totAll: [], lecVals: [],
+        byType: { wd: typeAcc(), sat: typeAcc(), sun: typeAcc() }, allVals: [], totAll: [], lecVals: [],
         evalList: [], last7: [], underHalfPcts: [], dowMap: new Map(DOW_KEYS.map((k) => [k, { n: 0, lA: 0, lT: 0, rA: 0, rT: 0 }])),
         hitDays: 0, evalDays: 0, curStreak: 0, maxStreak: 0, curMissStreak: 0, maxMissStreak: 0,
         bounceOpps: 0, bounceHits: 0, prevWasMiss: false, lossLib: 0, lossOffHome: 0, lossWknd: 0,
@@ -1871,7 +1872,7 @@ function computeStats_(facts, match, todayISO, plan) {
     }
     const out = { ovStats: calcStats_(a.allVals), goal: computeGoal_(facts, todayISO, plan), todayISO };
     return {
-        ...formStats(a, out.ovStats), ...perfOf(a, facts), ...habitStats(a, facts, out),
+        ...formStats(a, out.ovStats), ...perfOf(a, facts, todayISO), ...habitStats(a, facts, out),
         ...paceStats(a, facts, out), ...weekTotals(dailyRows, todayISO), last7Days: a.last7.slice(-7)
     };
 }
@@ -1910,7 +1911,6 @@ function studyDay(a, d, tag, ctx) {
     const isHit = rawPct >= CONFIG.HIT_THRESHOLD_PCT;
     const underHalf = (p) => d.dataTrust === 'unlogged' || (d.dataTrust === 'estimated' && p < CONFIG.HIT_THRESHOLD_PCT) || p < CONFIG.COLLAPSE_THRESHOLD_PCT;
     a.allVals.push(hT);
-    a.targetVals.push(tL);
     a.lecVals.push(h);
     a.evalList.push({ iso: d.iso, h: hT, sH: sT, tL: tT, fT, pct: Math.min(100, (sT / tT) * 100), rawPct, isHit, isUnderHalf: underHalf(rawPct), isUnderHalfPlan: underHalf((sT / tT) * 100), rH, dataTrust: d.dataTrust });
     a.combAct += h + rH;
@@ -1974,8 +1974,15 @@ function formStats(a, ovStats) {
     };
 }
 const PERF_TIERS = [[85, 'ELITE FORM'], [70, 'MATCH WINNER'], [55, 'BUILDING']];
+/** v13.3.0: hours in one "day behind": the average lecture target of the judged days so far. Schedule and Lagging share it. */
+function planDayHrs(facts, todayISO) {
+    const judged = facts.dailyRows.filter((d) => d.iso <= todayISO && (d.iso !== todayISO || d.done) && !d.isDayOff && !(d.testHrs > 0) && dayTotTgtHrs_(d) > 0);
+    return Math.max(1, judged.length > 0 ? sum(judged.map((d) => d.lecTargetHrs)) / judged.length : 4.6);
+}
+/** v13.3.0: share of the points kept when this many days behind plan (k = 7): never a cliff, never quite 0. */
+const behindShare = (daysBehind) => Math.exp(-Math.max(0, daysBehind) / CONFIG.BEHIND_DECAY_DAYS);
 /** Performance Index: recent form (decayed), schedule, revision debt, no-collapse run. */
-function perfOf(a, facts) {
+function perfOf(a, facts, todayISO) {
     var _a, _b;
     const { evalList } = a;
     let wSum = 0, wPctSum = 0;
@@ -1986,9 +1993,8 @@ function perfOf(a, facts) {
     });
     const recentFormPct = wSum > 0 ? Math.round(wPctSum / wSum) : 0;
     const ptsLec = Math.round((recentFormPct / 100) * CONFIG.WEIGHTS.lec);
-    const avgTarget = a.targetVals.length > 0 ? sum(a.targetVals) / a.targetVals.length : 4.6;
-    const daysBehind = Math.round((Math.max(0, -facts.latestAheadHrs) / Math.max(1, avgTarget)) * 10) / 10;
-    const ptsSched = Math.round(clamp((5 - daysBehind) / 5, 0, 1) * CONFIG.WEIGHTS.sched);
+    const daysBehind = Math.round((Math.max(0, -facts.latestAheadHrs) / planDayHrs(facts, todayISO)) * 10) / 10;
+    const ptsSched = Math.round(behindShare(daysBehind) * CONFIG.WEIGHTS.sched);
     const ptsRev = Math.round(clamp((10 - facts.revDebtMins / 60) / 9, 0, 1) * CONFIG.WEIGHTS.rev);
     const recent14 = evalList.slice(-14);
     const consecUnderHalf = recent14.filter((e, i) => { var _a; return i > 0 && e.isUnderHalfPlan && ((_a = recent14[i - 1]) === null || _a === void 0 ? void 0 : _a.isUnderHalfPlan) === true; }).length;
@@ -2038,7 +2044,7 @@ function paceStats(a, facts, out) {
 }
 
 // ---- 15_quant.ts ----
-// AFM WC 27 · 15_quant.ts · v13.2.1
+// AFM WC 27 · 15_quant.ts · v13.3.0
 // Forecasts: Monte Carlo finish dates (replaying real past days), SPI/TCPI, XmR, Markov hit odds, Bayes weekends.
 function mulberry32_(seed) {
     let a = seed >>> 0;
@@ -2100,21 +2106,23 @@ function betaQuantile_(a, b, p) {
     }
     return (lo + hi) / 2;
 }
-const N_SIM = 500, MAX_DAYS = 240, SIM_SEED = 20270105;
-function simDays(s) {
+const N_SIM = 2000, MAX_DAYS = 240, SIM_SEED = 20270105;
+function simDays(s, fixedDay) {
     return Array.from({ length: MAX_DAYS }, (_, dayOff) => {
+        var _a;
         const iso = addDaysISO_(s.todayISO, dayOff), dow = isoDow_(iso);
-        return { iso, dow, wknd: dow === 0 || dow === 6, off: s.offSet.has(iso), test: s.testSet.has(iso) };
+        return { wknd: dow === 0 || dow === 6, off: s.offSet.has(iso), test: s.testSet.has(iso), fixed: (_a = fixedDay === null || fixedDay === void 0 ? void 0 : fixedDay(iso, dow)) !== null && _a !== void 0 ? _a : null };
     });
 }
 /** One simulated future: days until lectures are done and until everything is done (Infinity = not in 240 days). */
-function simulateOnce(s, days, rng, fixedDay) {
-    const run = { s, rng, fixedDay };
+function simulateOnce(s, days, rng) {
     let lr = s.lecLeft, rr = s.revLeft, lecDone = lr <= 0.01 ? -1 : null;
-    for (const [dayOff, d] of days.entries()) {
-        if (dayOff < s.startDayOff || d.off)
+    // A plain counting loop: this runs a few hundred thousand times per load
+    for (let dayOff = s.startDayOff; dayOff < days.length; dayOff++) {
+        const d = days[dayOff];
+        if (d === undefined || d.off)
             continue;
-        const { l, r } = simDayHours(run, d, dayOff);
+        const { l, r } = simDayHours(s, d, dayOff, rng);
         // Lectures take the day's lecture hours until the main syllabus is done; after that every hour is revision
         const wasLec = lr > 0.01;
         const use = wasLec ? Math.min(l, lr) : 0;
@@ -2129,10 +2137,9 @@ function simulateOnce(s, days, rng, fixedDay) {
 }
 const simResult = (lecDone, all) => ({ lec: lecDone === null ? Infinity : Math.max(0, lecDone), all });
 /** A day's hours: fixed (what-if) or drawn from your real past days; a test day loses 3 lecture hours; today is capped. */
-function simDayHours(run, d, dayOff) {
-    var _a, _b;
-    const { s } = run;
-    const p = (_b = (_a = run.fixedDay) === null || _a === void 0 ? void 0 : _a.call(run, d.iso, d.dow)) !== null && _b !== void 0 ? _b : drawDay(s, d, run.rng);
+function simDayHours(s, d, dayOff, rng) {
+    var _a;
+    const p = (_a = d.fixed) !== null && _a !== void 0 ? _a : drawDay(s, d, rng);
     if (!d.test && dayOff !== 0)
         return p;
     const l = d.test ? Math.max(0, p.l - 3) : p.l;
@@ -2144,13 +2151,13 @@ function drawDay(s, d, rng) {
     return (_a = pool[Math.floor(rng() * pool.length)]) !== null && _a !== void 0 ? _a : (d.wknd ? s.fbWknd : s.fbWd);
 }
 function runSims_(s, fixedDay) {
-    const days = simDays(s);
+    const days = simDays(s, fixedDay);
     const lecLast = diffDaysISO_(s.todayISO, s.lecISO), revLast = diffDaysISO_(s.todayISO, s.revISO); // last day offsets in time
     const lecOffs = [], allOffs = [];
     let hitLec = 0, hitGoal = 0;
     for (let i = 0; i < N_SIM; i++) {
         // v12.8.8: one random stream per run, so one run can't reshuffle the next
-        const out = simulateOnce(s, days, mulberry32_((SIM_SEED + Math.imul(i + 1, 2654435761)) >>> 0), fixedDay);
+        const out = simulateOnce(s, days, mulberry32_((SIM_SEED + Math.imul(i + 1, 2654435761)) >>> 0));
         lecOffs.push(out.lec);
         allOffs.push(out.all);
         const okLec = out.lec <= lecLast, okAll = out.all <= revLast; // Infinity (never) is never in time
@@ -2316,12 +2323,13 @@ function scheduleIndex(facts, goal, left, todayISO) {
         tcpiPct: goal.planCapHrs > 0 ? Math.round((left / goal.planCapHrs) * 100) : noCapLeft
     };
 }
-/** 500 simulated futures from your real days; when everything is done at P50 / P80, and the chance of making it. */
+/** 2,000 simulated futures from your real days: the dates by which 50 / 80 / 95% of them finish, and the chance of making the goal. */
 function monteCarloOf(s, rows, plan) {
     const base = runSims_(s, null);
     const isoAt = (off) => (off !== undefined && isFinite(off) ? addDaysISO_(s.todayISO, off) : null);
-    const p50ISO = isoAt(base.allOffs[Math.floor(N_SIM * 0.5)]), p80ISO = isoAt(base.allOffs[Math.floor(N_SIM * 0.8)]);
-    const lecP50ISO = isoAt(base.lecOffs[Math.floor(N_SIM * 0.5)]);
+    const at = (offs, share) => isoAt(offs[Math.floor(N_SIM * share)]);
+    const p50ISO = at(base.allOffs, 0.5), p80ISO = at(base.allOffs, 0.8), p95ISO = at(base.allOffs, 0.95);
+    const lecP50ISO = at(base.lecOffs, 0.5), lecP80ISO = at(base.lecOffs, 0.8), lecP95ISO = at(base.lecOffs, 0.95);
     const lecLateDays = lecP50ISO !== null ? diffDaysISO_(s.lecISO, lecP50ISO) : 999;
     const allLateDays = p50ISO !== null ? diffDaysISO_(s.revISO, p50ISO) : 999;
     const pctOfSims = (n) => Math.round((n / N_SIM) * 100);
@@ -2330,7 +2338,10 @@ function monteCarloOf(s, rows, plan) {
     return {
         p50ISO, lateDays: Math.max(lecLateDays, allLateDays),
         monteCarlo: {
-            runs: N_SIM, p50ISO, p80ISO, p50Label: label(p50ISO), p80Label: label(p80ISO), lecP50Label: label(lecP50ISO),
+            runs: N_SIM, p50ISO, p80ISO, p95ISO, lecP50ISO, lecP80ISO, lecP95ISO,
+            p50Label: label(p50ISO), p80Label: label(p80ISO), p95Label: label(p95ISO),
+            lecP50Label: label(lecP50ISO), lecP80Label: label(lecP80ISO), lecP95Label: label(lecP95ISO),
+            lecDone: s.lecLeft <= 0.01, allDone: s.lecLeft + s.revLeft <= 0.01,
             probByDeadlinePct: pctOfSims(base.hitGoal), probLecPct: pctOfSims(base.hitLec),
             next2WkndsAtTargetProbPct: pctOfSims(w.hitGoal),
             next2WkndsSatLabel: w.wknds[0] !== undefined ? formatIsoToShort_(w.wknds[0]) : '', next2WkndsSunLabel: w.wknds[1] !== undefined ? formatIsoToShort_(w.wknds[1]) : '',
@@ -2380,7 +2391,7 @@ function littlesLawOf(facts, todayISO) {
 }
 
 // ---- 16_trends.ts ----
-// AFM WC 27 · 16_trends.ts · v13.2.1
+// AFM WC 27 · 16_trends.ts · v13.3.0
 // Trends tab ("v1146"): day-by-day backlog ledger, EWMA load ratio, crash risk, sleep debt, 14-day forecast.
 /** Backlog = plan position minus syllabus position, plus unrevised lecture hours / 3. An open, unlogged today holds yesterday's. */
 function buildLedger(facts, todayISO) {
@@ -2631,7 +2642,7 @@ function forecastStats(facts, todayISO, ledger, subs) {
 }
 
 // ---- 17_guardrails.ts ----
-// AFM WC 27 · 17_guardrails.ts · v13.2.1
+// AFM WC 27 · 17_guardrails.ts · v13.3.0
 // Sleep plan and the guardrail ladder: Recovery > Chain-Breaker > Boom-Bust > Monday Guard > always-on pace cap.
 // Tonight's hard cap is the earliest active cutoff, so a higher guardrail never relaxes a stricter one.
 /** v12.8.5: pace cap = wake target − sleep target − 15m wind-down (8 PM..11:59 PM); Boom-Bust −15m, Chain-Breaker −30m, Recovery −45m. */
@@ -2806,7 +2817,7 @@ function kobeTodayOrder_(left) {
 }
 
 // ---- 18_coach.ts ----
-// AFM WC 27 · 18_coach.ts · v13.2.1
+// AFM WC 27 · 18_coach.ts · v13.3.0
 // Coach: up to 4 cards, most urgent first. Sleep guardrails override hero-marathon orders.
 const card = (c) => { var _a; return ({ ...c, tapeLine: (_a = c.tapeLine) !== null && _a !== void 0 ? _a : c.copy }); };
 function crashRiskLine_(v) {
@@ -3149,7 +3160,7 @@ function computeCoach_(i) {
 }
 
 // ---- 19_discipline.ts ----
-// AFM WC 27 · 19_discipline.ts · v13.2.1
+// AFM WC 27 · 19_discipline.ts · v13.3.0
 // Discipline Index.
 /** Hours actually done on a day: shared gap lecture hours + revision (an unlogged gap day counts its share). */
 function disciplineActual(d) {
@@ -3189,20 +3200,14 @@ function consistencyOf(u) {
     const gini = absDiff / (2 * u.length * total);
     return { C: clamp(1 - gini, 0, 1), gini };
 }
-/** Lagging: days with backlog > 0.5h (lectures behind + revision behind) and the longest such run. */
-function backlogRuns(win, revBehind) {
-    var _a, _b;
-    let days = 0, run = 0, maxRun = 0;
-    for (const d of win) {
+/** v13.3.0 Lagging: each day's own mark for how far behind it ended (lectures + revision, k = 7); the score is their average. */
+function lagOf(win, revBehind, dayHrs) {
+    const days = win.map((d) => {
+        var _a, _b;
         const lecBehind = d.aheadHrs !== null ? Math.max(0, -d.aheadHrs) : Math.max(0, ((_a = d.planPos) !== null && _a !== void 0 ? _a : 0) - d.cumHrs);
-        if (lecBehind + ((_b = revBehind[d.iso]) !== null && _b !== void 0 ? _b : 0) > 0.5) {
-            days++;
-            maxRun = Math.max(maxRun, ++run);
-        }
-        else
-            run = 0;
-    }
-    return { days, maxRun };
+        return (lecBehind + ((_b = revBehind[d.iso]) !== null && _b !== void 0 ? _b : 0)) / dayHrs;
+    });
+    return { L: sum(days.map(behindShare)) / days.length, avgDays: sum(days) / days.length };
 }
 /** 0-100 over the last 28 study days: Consistency 40 + Discipline 35 (anti-cramming) + Lagging 25. */
 function computeDisciplineIndex_(facts, todayISO) {
@@ -3210,7 +3215,7 @@ function computeDisciplineIndex_(facts, todayISO) {
         !d.isDayOff && !(d.testHrs > 0) && d.dataTrust !== 'error' && dayTotTgtHrs_(d) > 0).slice(-28);
     const n = win.length;
     if (n === 0)
-        return { score: 0, n: 0, windowMax: 28, C: 0, D: 0, L: 0, ptsC: 0, ptsD: 0, ptsL: 0, gini: 0, surgeShare: 0, daysInBacklog: 0, maxBacklogRun: 0 };
+        return { score: 0, n: 0, windowMax: 28, C: 0, D: 0, L: 0, ptsC: 0, ptsD: 0, ptsL: 0, gini: 0, surgeShare: 0, avgDaysBehind: 0 };
     const acts = win.map(disciplineActual);
     // v12.8.11: C on the Fair Target; D and L stay on the Plan Target
     const { C, gini } = consistencyOf(win.map((d, i) => { var _a; return clamp(dayFairTgtHrs_(d) > 0 ? ((_a = acts[i]) !== null && _a !== void 0 ? _a : 0) / dayFairTgtHrs_(d) : 0, 0, 1); }));
@@ -3225,17 +3230,16 @@ function computeDisciplineIndex_(facts, todayISO) {
     });
     const surgeShare = ewmaAct > 1e-9 ? ewmaSurge / ewmaAct : 0;
     const D = ewmaAct > 1e-9 ? clamp(1 - surgeShare, 0, 1) : 0;
-    const bk = backlogRuns(win, revBehindByIso(facts, todayISO));
-    const L = clamp(1 - 0.5 * (bk.days / n) - 0.5 * (bk.maxRun / n), 0, 1);
+    const { L, avgDays } = lagOf(win, revBehindByIso(facts, todayISO), planDayHrs(facts, todayISO));
     return {
         score: clamp(Math.round(40 * C + 35 * D + 25 * L), 0, 100), n, windowMax: 28,
         C: r3(C), D: r3(D), L: r3(L), ptsC: r1(40 * C), ptsD: r1(35 * D), ptsL: r1(25 * L),
-        gini: r3(gini), surgeShare: r3(surgeShare), daysInBacklog: bk.days, maxBacklogRun: bk.maxRun
+        gini: r3(gini), surgeShare: r3(surgeShare), avgDaysBehind: r1(avgDays)
     };
 }
 
 // ---- 20_life.ts ----
-// AFM WC 27 · 20_life.ts · v13.2.1
+// AFM WC 27 · 20_life.ts · v13.3.0
 // v12.8.7 Life tab (owner only): Time Audit, What Moves Your AFM (levers), Last 7 Days, Body & Focus. Plus the worm chart.
 /** Commute minutes from one day's pings: Home -> (Library ->) Office -> Home. Only legs with both ends (≤ 4h) count. */
 function lifeTravelMin_(h) {
@@ -3510,7 +3514,7 @@ function computeWorm_(facts, goal, todayISO) {
 }
 
 // ---- 21_modes.ts ----
-// AFM WC 27 · 21_modes.ts · v13.2.1
+// AFM WC 27 · 21_modes.ts · v13.3.0
 // Saved UI modes (today's day mode + the planner scenario) and the weekend mode switch.
 const DAY_MODES = ['commute', 'home', 'recovery'];
 const SCENARIOS = ['normal', 'backlog', 'nrr'];
@@ -3678,7 +3682,7 @@ function setDayMode(a1, a2, a3) {
 }
 
 // ---- 22_save.ts ----
-// AFM WC 27 · 22_save.ts · v13.2.1
+// AFM WC 27 · 22_save.ts · v13.3.0
 // End-of-day save (also Rain Day and Undo). Guarded by: the PIN, a yesterday..today write window, per-row revision
 // numbers (Undo never erases another device's newer save), a 10-ID mutation log (lost-ack retries) and a clock check.
 function parseSave(p) {
@@ -3930,7 +3934,7 @@ function recordSave(c, mutIds) {
 }
 
 // ---- 23_state.ts ----
-// AFM WC 27 · 23_state.ts · v13.2.1
+// AFM WC 27 · 23_state.ts · v13.3.0
 // App state: read the workbook once, compute every view, cache for 3 min. Friends (no PIN) get a whitelisted copy.
 function readHealthMeta_() {
     let handlers = [];
@@ -4175,7 +4179,7 @@ function appStateFor(authArg, afterSave) {
 }
 
 // ---- 24_web.ts ----
-// AFM WC 27 · 24_web.ts · v13.2.1
+// AFM WC 27 · 24_web.ts · v13.3.0
 // Web entry points (page, widget JSON, RPC) and the installed triggers / editor-only audits.
 const ALLOWED_INCLUDES_ = ['Styles', 'AppScript'];
 function include(filename) {
@@ -4450,7 +4454,7 @@ function runLiveAudits() {
 }
 
 // ---- 25_commute.ts ----
-// AFM WC 27 · 25_commute.ts · v13.2.1
+// AFM WC 27 · 25_commute.ts · v13.3.0
 // v13.1.1 Commute tab (owner only): study vs commute by day type, every day benchmarked on Mon 7 Dec.
 // Study = the app's own logged lectures + revision (the same numbers as Form and Stats). Commute, steps and health come
 // from the Life Data 'Analysis' tab; the legs come from the Daily Raw pings. A missing number is null, never 0.

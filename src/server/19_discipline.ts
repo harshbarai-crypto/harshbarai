@@ -1,4 +1,4 @@
-// AFM WC 27 · 19_discipline.ts · v13.2.1
+// AFM WC 27 · 19_discipline.ts · v13.3.0
 // Discipline Index.
 
 
@@ -36,17 +36,13 @@ function consistencyOf(u: readonly number[]): { C: number; gini: number } {
   return { C: clamp(1 - gini, 0, 1), gini };
 }
 
-/** Lagging: days with backlog > 0.5h (lectures behind + revision behind) and the longest such run. */
-function backlogRuns(win: readonly DayRow[], revBehind: Record<string, number>): { days: number; maxRun: number } {
-  let days = 0, run = 0, maxRun = 0;
-  for (const d of win) {
+/** v13.3.0 Lagging: each day's own mark for how far behind it ended (lectures + revision, k = 7); the score is their average. */
+function lagOf(win: readonly DayRow[], revBehind: Record<string, number>, dayHrs: number): { L: number; avgDays: number } {
+  const days = win.map((d) => {
     const lecBehind = d.aheadHrs !== null ? Math.max(0, -d.aheadHrs) : Math.max(0, (d.planPos ?? 0) - d.cumHrs);
-    if (lecBehind + (revBehind[d.iso] ?? 0) > 0.5) {
-      days++;
-      maxRun = Math.max(maxRun, ++run);
-    } else run = 0;
-  }
-  return { days, maxRun };
+    return (lecBehind + (revBehind[d.iso] ?? 0)) / dayHrs;
+  });
+  return { L: sum(days.map(behindShare)) / days.length, avgDays: sum(days) / days.length };
 }
 
 /** 0-100 over the last 28 study days: Consistency 40 + Discipline 35 (anti-cramming) + Lagging 25. */
@@ -55,7 +51,7 @@ function computeDisciplineIndex_(facts: Facts, todayISO: string) {
     d.iso !== '' && d.iso <= todayISO && !(d.iso === todayISO && !d.logged && !d.done) &&
     !d.isDayOff && !(d.testHrs > 0) && d.dataTrust !== 'error' && dayTotTgtHrs_(d) > 0).slice(-28);
   const n = win.length;
-  if (n === 0) return { score: 0, n: 0, windowMax: 28, C: 0, D: 0, L: 0, ptsC: 0, ptsD: 0, ptsL: 0, gini: 0, surgeShare: 0, daysInBacklog: 0, maxBacklogRun: 0 };
+  if (n === 0) return { score: 0, n: 0, windowMax: 28, C: 0, D: 0, L: 0, ptsC: 0, ptsD: 0, ptsL: 0, gini: 0, surgeShare: 0, avgDaysBehind: 0 };
   const acts = win.map(disciplineActual);
   // v12.8.11: C on the Fair Target; D and L stay on the Plan Target
   const { C, gini } = consistencyOf(win.map((d, i) => clamp(dayFairTgtHrs_(d) > 0 ? (acts[i] ?? 0) / dayFairTgtHrs_(d) : 0, 0, 1)));
@@ -69,11 +65,10 @@ function computeDisciplineIndex_(facts: Facts, todayISO: string) {
   });
   const surgeShare = ewmaAct > 1e-9 ? ewmaSurge / ewmaAct : 0;
   const D = ewmaAct > 1e-9 ? clamp(1 - surgeShare, 0, 1) : 0;
-  const bk = backlogRuns(win, revBehindByIso(facts, todayISO));
-  const L = clamp(1 - 0.5 * (bk.days / n) - 0.5 * (bk.maxRun / n), 0, 1);
+  const { L, avgDays } = lagOf(win, revBehindByIso(facts, todayISO), planDayHrs(facts, todayISO));
   return {
     score: clamp(Math.round(40 * C + 35 * D + 25 * L), 0, 100), n, windowMax: 28,
     C: r3(C), D: r3(D), L: r3(L), ptsC: r1(40 * C), ptsD: r1(35 * D), ptsL: r1(25 * L),
-    gini: r3(gini), surgeShare: r3(surgeShare), daysInBacklog: bk.days, maxBacklogRun: bk.maxRun
+    gini: r3(gini), surgeShare: r3(surgeShare), avgDaysBehind: r1(avgDays)
   };
 }

@@ -1,4 +1,4 @@
-// AFM WC 27 · 14_stats.ts · v13.2.1
+// AFM WC 27 · 14_stats.ts · v13.3.0
 // Study stats: the goal (two finish lines), recent form, Performance Index, streaks, hours lost.
 
 function calcStats_(arr: readonly number[]) {
@@ -151,7 +151,7 @@ function weekTotals(rows: readonly DayRow[], todayISO: string) {
 interface TypeAcc { vals: number[]; tot: number[]; act: number; tgt: number }
 /** Running totals over the finished days up to today. */
 interface StatsAcc {
-  byType: Record<DayType, TypeAcc>; allVals: number[]; targetVals: number[]; totAll: number[]; lecVals: number[];
+  byType: Record<DayType, TypeAcc>; allVals: number[]; totAll: number[]; lecVals: number[];
   evalList: EvalDay[]; last7: Last7Day[]; underHalfPcts: number[]; dowMap: Map<string, DowAcc>;
   hitDays: number; evalDays: number; curStreak: number; maxStreak: number; curMissStreak: number; maxMissStreak: number;
   bounceOpps: number; bounceHits: number; prevWasMiss: boolean; lossLib: number; lossOffHome: number; lossWknd: number;
@@ -163,7 +163,7 @@ interface DayTag { label: string; isToday: boolean }
 const typeAcc = (): TypeAcc => ({ vals: [], tot: [], act: 0, tgt: 0 });
 function newStatsAcc(): StatsAcc {
   return {
-    byType: { wd: typeAcc(), sat: typeAcc(), sun: typeAcc() }, allVals: [], targetVals: [], totAll: [], lecVals: [],
+    byType: { wd: typeAcc(), sat: typeAcc(), sun: typeAcc() }, allVals: [], totAll: [], lecVals: [],
     evalList: [], last7: [], underHalfPcts: [], dowMap: new Map(DOW_KEYS.map((k) => [k, { n: 0, lA: 0, lT: 0, rA: 0, rT: 0 }])),
     hitDays: 0, evalDays: 0, curStreak: 0, maxStreak: 0, curMissStreak: 0, maxMissStreak: 0,
     bounceOpps: 0, bounceHits: 0, prevWasMiss: false, lossLib: 0, lossOffHome: 0, lossWknd: 0,
@@ -182,7 +182,7 @@ function computeStats_(facts: Facts, match: MatchResult, todayISO: string, plan:
   }
   const out: StatsOut = { ovStats: calcStats_(a.allVals), goal: computeGoal_(facts, todayISO, plan), todayISO };
   return {
-    ...formStats(a, out.ovStats), ...perfOf(a, facts), ...habitStats(a, facts, out),
+    ...formStats(a, out.ovStats), ...perfOf(a, facts, todayISO), ...habitStats(a, facts, out),
     ...paceStats(a, facts, out), ...weekTotals(dailyRows, todayISO), last7Days: a.last7.slice(-7)
   };
 }
@@ -216,7 +216,7 @@ function studyDay(a: StatsAcc, d: DayRow, tag: DayTag, ctx: StatsCtx): void {
   const rawPct = (sT / fT) * 100;
   const isHit = rawPct >= CONFIG.HIT_THRESHOLD_PCT;
   const underHalf = (p: number): boolean => d.dataTrust === 'unlogged' || (d.dataTrust === 'estimated' && p < CONFIG.HIT_THRESHOLD_PCT) || p < CONFIG.COLLAPSE_THRESHOLD_PCT;
-  a.allVals.push(hT); a.targetVals.push(tL); a.lecVals.push(h);
+  a.allVals.push(hT); a.lecVals.push(h);
   a.evalList.push({ iso: d.iso, h: hT, sH: sT, tL: tT, fT, pct: Math.min(100, (sT / tT) * 100), rawPct, isHit, isUnderHalf: underHalf(rawPct), isUnderHalfPlan: underHalf((sT / tT) * 100), rH, dataTrust: d.dataTrust });
   a.combAct += h + rH; a.combTgt += tL + tR;
   if (dow) { dow.n++; dow.lA += h; dow.lT += tL; dow.rA += rH; dow.rT += tR; }
@@ -261,8 +261,18 @@ function formStats(a: StatsAcc, ovStats: OvStats) {
 
 const PERF_TIERS = [[85, 'ELITE FORM'], [70, 'MATCH WINNER'], [55, 'BUILDING']] as const;
 
+/** v13.3.0: hours in one "day behind": the average lecture target of the judged days so far. Schedule and Lagging share it. */
+function planDayHrs(facts: Facts, todayISO: string): number {
+  const judged = facts.dailyRows.filter((d) =>
+    d.iso <= todayISO && (d.iso !== todayISO || d.done) && !d.isDayOff && !(d.testHrs > 0) && dayTotTgtHrs_(d) > 0);
+  return Math.max(1, judged.length > 0 ? sum(judged.map((d) => d.lecTargetHrs)) / judged.length : 4.6);
+}
+
+/** v13.3.0: share of the points kept when this many days behind plan (k = 7): never a cliff, never quite 0. */
+const behindShare = (daysBehind: number): number => Math.exp(-Math.max(0, daysBehind) / CONFIG.BEHIND_DECAY_DAYS);
+
 /** Performance Index: recent form (decayed), schedule, revision debt, no-collapse run. */
-function perfOf(a: StatsAcc, facts: Facts) {
+function perfOf(a: StatsAcc, facts: Facts, todayISO: string) {
   const { evalList } = a;
   let wSum = 0, wPctSum = 0;
   evalList.forEach((e, i) => {
@@ -271,9 +281,8 @@ function perfOf(a: StatsAcc, facts: Facts) {
   });
   const recentFormPct = wSum > 0 ? Math.round(wPctSum / wSum) : 0;
   const ptsLec = Math.round((recentFormPct / 100) * CONFIG.WEIGHTS.lec);
-  const avgTarget = a.targetVals.length > 0 ? sum(a.targetVals) / a.targetVals.length : 4.6;
-  const daysBehind = Math.round((Math.max(0, -facts.latestAheadHrs) / Math.max(1, avgTarget)) * 10) / 10;
-  const ptsSched = Math.round(clamp((5 - daysBehind) / 5, 0, 1) * CONFIG.WEIGHTS.sched);
+  const daysBehind = Math.round((Math.max(0, -facts.latestAheadHrs) / planDayHrs(facts, todayISO)) * 10) / 10;
+  const ptsSched = Math.round(behindShare(daysBehind) * CONFIG.WEIGHTS.sched);
   const ptsRev = Math.round(clamp((10 - facts.revDebtMins / 60) / 9, 0, 1) * CONFIG.WEIGHTS.rev);
   const recent14 = evalList.slice(-14);
   const consecUnderHalf = recent14.filter((e, i) => i > 0 && e.isUnderHalfPlan && recent14[i - 1]?.isUnderHalfPlan === true).length;

@@ -1,4 +1,4 @@
-// AFM WC 27 · 15_quant.ts · v13.2.1
+// AFM WC 27 · 15_quant.ts · v13.3.0
 // Forecasts: Monte Carlo finish dates (replaying real past days), SPI/TCPI, XmR, Markov hit odds, Bayes weekends.
 
 function mulberry32_(seed: number): () => number {
@@ -60,27 +60,26 @@ interface SimSetup {
   offSet: Set<string>; testSet: Set<string>; wdPool: DayHours[]; wkndPool: DayHours[]; fbWd: DayHours; fbWknd: DayHours;
   lecISO: string; revISO: string;
 }
-const N_SIM = 500, MAX_DAYS = 240, SIM_SEED = 20270105;
+const N_SIM = 2000, MAX_DAYS = 240, SIM_SEED = 20270105;
 type FixedDay = ((iso: string, dow: number) => DayHours | null) | null;
 
-/** The next 240 days, worked out once per forecast: all 500 runs walk the same calendar. */
-interface SimDay { iso: string; dow: number; wknd: boolean; off: boolean; test: boolean }
-function simDays(s: SimSetup): SimDay[] {
+/** The next 240 days, worked out once per forecast: every run walks the same calendar. fixed: a what-if day's hours. */
+interface SimDay { wknd: boolean; off: boolean; test: boolean; fixed: DayHours | null }
+function simDays(s: SimSetup, fixedDay: FixedDay): SimDay[] {
   return Array.from({ length: MAX_DAYS }, (_, dayOff) => {
     const iso = addDaysISO_(s.todayISO, dayOff), dow = isoDow_(iso);
-    return { iso, dow, wknd: dow === 0 || dow === 6, off: s.offSet.has(iso), test: s.testSet.has(iso) };
+    return { wknd: dow === 0 || dow === 6, off: s.offSet.has(iso), test: s.testSet.has(iso), fixed: fixedDay?.(iso, dow) ?? null };
   });
 }
 
-interface SimRun { s: SimSetup; rng: () => number; fixedDay: FixedDay }
-
 /** One simulated future: days until lectures are done and until everything is done (Infinity = not in 240 days). */
-function simulateOnce(s: SimSetup, days: readonly SimDay[], rng: () => number, fixedDay: FixedDay): { lec: number; all: number } {
-  const run: SimRun = { s, rng, fixedDay };
+function simulateOnce(s: SimSetup, days: readonly SimDay[], rng: () => number): { lec: number; all: number } {
   let lr = s.lecLeft, rr = s.revLeft, lecDone: number | null = lr <= 0.01 ? -1 : null;
-  for (const [dayOff, d] of days.entries()) {
-    if (dayOff < s.startDayOff || d.off) continue;
-    const { l, r } = simDayHours(run, d, dayOff);
+  // A plain counting loop: this runs a few hundred thousand times per load
+  for (let dayOff = s.startDayOff; dayOff < days.length; dayOff++) {
+    const d = days[dayOff];
+    if (d === undefined || d.off) continue;
+    const { l, r } = simDayHours(s, d, dayOff, rng);
     // Lectures take the day's lecture hours until the main syllabus is done; after that every hour is revision
     const wasLec = lr > 0.01;
     const use = wasLec ? Math.min(l, lr) : 0;
@@ -95,9 +94,8 @@ function simulateOnce(s: SimSetup, days: readonly SimDay[], rng: () => number, f
 const simResult = (lecDone: number | null, all: number): { lec: number; all: number } => ({ lec: lecDone === null ? Infinity : Math.max(0, lecDone), all });
 
 /** A day's hours: fixed (what-if) or drawn from your real past days; a test day loses 3 lecture hours; today is capped. */
-function simDayHours(run: SimRun, d: SimDay, dayOff: number): DayHours {
-  const { s } = run;
-  const p = run.fixedDay?.(d.iso, d.dow) ?? drawDay(s, d, run.rng);
+function simDayHours(s: SimSetup, d: SimDay, dayOff: number, rng: () => number): DayHours {
+  const p = d.fixed ?? drawDay(s, d, rng);
   if (!d.test && dayOff !== 0) return p;
   const l = d.test ? Math.max(0, p.l - 3) : p.l;
   return dayOff === 0 ? { l: Math.min(l, s.todayLecRes), r: Math.min(p.r, s.todayRevRes) } : { l, r: p.r };
@@ -109,13 +107,13 @@ function drawDay(s: SimSetup, d: SimDay, rng: () => number): DayHours {
 }
 
 function runSims_(s: SimSetup, fixedDay: FixedDay) {
-  const days = simDays(s);
+  const days = simDays(s, fixedDay);
   const lecLast = diffDaysISO_(s.todayISO, s.lecISO), revLast = diffDaysISO_(s.todayISO, s.revISO); // last day offsets in time
   const lecOffs: number[] = [], allOffs: number[] = [];
   let hitLec = 0, hitGoal = 0;
   for (let i = 0; i < N_SIM; i++) {
     // v12.8.8: one random stream per run, so one run can't reshuffle the next
-    const out = simulateOnce(s, days, mulberry32_((SIM_SEED + Math.imul(i + 1, 2654435761)) >>> 0), fixedDay);
+    const out = simulateOnce(s, days, mulberry32_((SIM_SEED + Math.imul(i + 1, 2654435761)) >>> 0));
     lecOffs.push(out.lec); allOffs.push(out.all);
     const okLec = out.lec <= lecLast, okAll = out.all <= revLast; // Infinity (never) is never in time
     if (okLec) hitLec++;
@@ -265,12 +263,13 @@ function scheduleIndex(facts: Facts, goal: Goal, left: number, todayISO: string)
   };
 }
 
-/** 500 simulated futures from your real days; when everything is done at P50 / P80, and the chance of making it. */
+/** 2,000 simulated futures from your real days: the dates by which 50 / 80 / 95% of them finish, and the chance of making the goal. */
 function monteCarloOf(s: SimSetup, rows: readonly DayRow[], plan: PlanConfig) {
   const base = runSims_(s, null);
   const isoAt = (off: number | undefined): string | null => (off !== undefined && isFinite(off) ? addDaysISO_(s.todayISO, off) : null);
-  const p50ISO = isoAt(base.allOffs[Math.floor(N_SIM * 0.5)]), p80ISO = isoAt(base.allOffs[Math.floor(N_SIM * 0.8)]);
-  const lecP50ISO = isoAt(base.lecOffs[Math.floor(N_SIM * 0.5)]);
+  const at = (offs: readonly number[], share: number): string | null => isoAt(offs[Math.floor(N_SIM * share)]);
+  const p50ISO = at(base.allOffs, 0.5), p80ISO = at(base.allOffs, 0.8), p95ISO = at(base.allOffs, 0.95);
+  const lecP50ISO = at(base.lecOffs, 0.5), lecP80ISO = at(base.lecOffs, 0.8), lecP95ISO = at(base.lecOffs, 0.95);
   const lecLateDays = lecP50ISO !== null ? diffDaysISO_(s.lecISO, lecP50ISO) : 999;
   const allLateDays = p50ISO !== null ? diffDaysISO_(s.revISO, p50ISO) : 999;
   const pctOfSims = (n: number): number => Math.round((n / N_SIM) * 100);
@@ -279,7 +278,10 @@ function monteCarloOf(s: SimSetup, rows: readonly DayRow[], plan: PlanConfig) {
   return {
     p50ISO, lateDays: Math.max(lecLateDays, allLateDays),
     monteCarlo: {
-      runs: N_SIM, p50ISO, p80ISO, p50Label: label(p50ISO), p80Label: label(p80ISO), lecP50Label: label(lecP50ISO),
+      runs: N_SIM, p50ISO, p80ISO, p95ISO, lecP50ISO, lecP80ISO, lecP95ISO,
+      p50Label: label(p50ISO), p80Label: label(p80ISO), p95Label: label(p95ISO),
+      lecP50Label: label(lecP50ISO), lecP80Label: label(lecP80ISO), lecP95Label: label(lecP95ISO),
+      lecDone: s.lecLeft <= 0.01, allDone: s.lecLeft + s.revLeft <= 0.01,
       probByDeadlinePct: pctOfSims(base.hitGoal), probLecPct: pctOfSims(base.hitLec),
       next2WkndsAtTargetProbPct: pctOfSims(w.hitGoal),
       next2WkndsSatLabel: w.wknds[0] !== undefined ? formatIsoToShort_(w.wknds[0]) : '', next2WkndsSunLabel: w.wknds[1] !== undefined ? formatIsoToShort_(w.wknds[1]) : '',

@@ -8,7 +8,8 @@
     "build": "tsc -p tsconfig.json && node scripts/build-server.mjs",
     "golden": "node test/golden.mjs",
     "subjects": "node test/subjects.mjs",
-    "check": "npm run typecheck && npm run lint && npm run build && npm run golden && npm run subjects && npm run stamps",
+    "scores": "node test/scores.mjs",
+    "check": "npm run typecheck && npm run lint && npm run build && npm run golden && npm run subjects && npm run scores && npm run stamps",
     "stamps": "node scripts/check-stamps.mjs"
   },
   "devDependencies": {

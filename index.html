@@ -1,4 +1,4 @@
-<!-- AFM WC 27 · Index.html · v13.2.1 -->
+<!-- AFM WC 27 · Index.html · v13.3.0 -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -34,7 +34,7 @@
   <link rel="preconnect" href="https://script.google.com" crossorigin />
   <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin />
 <style>
-/* AFM WC 27 · Styles.html · v13.2.1 */
+/* AFM WC 27 · Styles.html · v13.3.0 */
 /* Prebuilt Utility CSS (v12.2 — Zero Tailwind CDN, <1s phone first paint) */
 *,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}
 button,input,select,textarea{font-family:inherit;font-size:100%;margin:0;padding:0}
@@ -2139,6 +2139,10 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       border-color: rgba(255, 255, 255, 0.15);
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.14);
     }
+
+    /* v13.3.0: P50 / P80 / P95 finish dates on the forecast card */
+    .mc-table { border-collapse: collapse; font-size: 11px; }
+    .mc-table th, .mc-table td { padding: 1px 0; }
 
     /* C. Live FPS · ms Pill */
     .perf-fps-pill.is-squeezed #perfFpsText,
@@ -4895,7 +4899,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     })();
   </script>
   <script>
-// AFM WC 27 · AppScript.html · v13.2.1
+// AFM WC 27 · AppScript.html · v13.3.0
     // v13.1.1: two tournaments, AFM WC 27 and FR WC 27. The pick is read once per page load; switching reloads the page,
     // so nothing in memory carries over. AFM keeps its old storage keys, FR's end in _fr. PIN and dark mode are shared.
     const SUBJECT_KEY = 'wc27_subject_v1';
@@ -6229,7 +6233,10 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         : (diffPace >= 0
           ? `Aim for ${reqH.toFixed(1)} h/d of lectures + revision from today — ${diffPace.toFixed(1)} h/d above your last 7 days.`
           : `Hold ${reqH.toFixed(1)} h/d of lectures + revision from today (${Math.abs(diffPace).toFixed(1)} h/d under your last 7 days).`);
-      const mcAct = (typeof mc.next2WkndsAtTargetProbPct === 'number')
+      const mcOdds = Number(mc.probByDeadlinePct || 0);
+      const mcAct = Number(mc.next2WkndsAtTargetProbPct || 0) <= mcOdds
+        ? (mcOdds >= 85 ? 'You are on pace. Keep your usual days going.' : 'Watch the P50 dates, not the goal %. They move earlier when you study more than your usual day.')
+        : (typeof mc.next2WkndsAtTargetProbPct === 'number')
         ? (mc.next2WkndsSatLabel && mc.next2WkndsSunLabel
           ? `Hitting target (lectures + revision) on ${mc.next2WkndsSatLabel} + ${mc.next2WkndsSunLabel} and the weekend after lifts your goal odds from ${mc.probByDeadlinePct || 0}% to ${mc.next2WkndsAtTargetProbPct}%.`
           : `Hitting target on your next 2 weekends lifts your goal odds from ${mc.probByDeadlinePct || 0}% to ${mc.next2WkndsAtTargetProbPct}%.`)
@@ -6301,7 +6308,8 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         perfIndex: {
           title: `Performance Index (${st.perfScore || 0})`,
           bullets: [
-            `Daily (${pb.lec || 0}/35) & Schedule (${pb.sched || 0}/25)\nEach day's lectures + revision vs that day's target, and how far ahead or behind the lecture plan you are.`,
+            `Daily (${pb.lec || 0}/35)\nEach day's lectures + revision vs that day's target. Recent days count most.`,
+            `Schedule (${pb.sched || 0}/25)\nHow far behind the lecture plan you are today: ${Number(st.daysBehind || 0).toFixed(1)} days. On plan = 25, 2 days = 19, 5 days = 12, 10 days = 6. It climbs as you catch up.`,
             `Revision (${pb.rev || 0}/20)\nTracks whether your 3:1 revision pace keeps up with watched lectures.`,
             `NMT (${pb.nmt || 0}/20)\nNever Miss Twice: rewards bouncing back with a green day right after any short day.`,
             `Status (${perfStatusText_(st.perfTier)})\n"Late" = how far your likely finish of everything is past ${goalShortLabel_()}. "Behind plan" on Stats is different: hours behind the sheet's day-by-day plan.`
@@ -6322,7 +6330,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
           bullets: [
             `Consistency (${(di.ptsC || 0).toFixed(1)}/40)\nRolling ${di.n || 0}-day Gini (${di.gini || 0}). Rewards steady daily study, excluding off, sick, and test days.`,
             `No-Cram (${(di.ptsD || 0).toFixed(1)}/35)\nSurge share is ${Math.round((di.surgeShare || 0) * 100)}%. Penalizes binge days that lead to crashes.`,
-            `Lagging (${(di.ptsL || 0).toFixed(1)}/25)\n${di.daysInBacklog || 0} days spent more than 0.5h behind plan on lectures + revision (longest streak ${di.maxBacklogRun || 0}d).`
+            `Lagging (${(di.ptsL || 0).toFixed(1)}/25)\nHow far behind you've been lately, lectures + revision: ${Number(di.avgDaysBehind || 0).toFixed(1)} days on average over your last ${di.n || 0} study days. Each day gets its own mark (on plan = full, 5 days behind = half, 10 days = a quarter), and Lagging is the average.`
           ],
           act: 'Hit daily targets steadily without binge-and-crash swings to raise this score.'
         },
@@ -6336,12 +6344,13 @@ border: 1px solid rgba(255, 255, 255, 0.80);
           act: 'Never miss twice: follow any red dot immediately with a green one.'
         },
         mc: {
-          title: 'Monte Carlo Finish (500 Simulations)',
+          title: 'Monte Carlo Finish (2,000 Futures)',
           bullets: [
-            `How it works\nReplays your real past days 500 times, each with its lecture and revision hours (${(mc.poolN && mc.poolN.wd) || 0} weekdays, ${(mc.poolN && mc.poolN.wknd) || 0} weekend days). Once lectures are done, every hour goes to revision.`,
-            `Lectures\nHalf the runs finish lectures by ${mc.lecP50Label || '—'}. ${mc.probLecPct || 0}% make ${dlShort}.`,
-            `Everything\nHalf the runs finish lectures + revision by ${mc.p50Label || fmtIsoHuman(mc.p50ISO)}. Conservative P80: ${mc.p80Label || fmtIsoHuman(mc.p80ISO)}.`,
-            `Goal odds\n${mc.probByDeadlinePct || 0}% of runs hit both: lectures by ${dlShort} and revision by ${revShort}.`
+            `How it works\nPlays out ${Number(mc.runs || 0).toLocaleString('en-US')} possible futures from your real past days, each with its lecture and revision hours (${(mc.poolN && mc.poolN.wd) || 0} weekdays, ${(mc.poolN && mc.poolN.wknd) || 0} weekend days). Once lectures are done, every hour goes to revision.`,
+            'P50, P80, P95\nP50: half the futures finish by this date, a coin flip. P80: 8 in 10 do. P95: 95 in 100 do, so it is the safe date.',
+            `Lectures\nP50 ${mc.lecP50Label || '—'}, P80 ${mc.lecP80Label || '—'}, P95 ${mc.lecP95Label || '—'}. ${mc.probLecPct || 0}% make ${dlShort}.`,
+            `Everything (lectures + revision)\nP50 ${mc.p50Label || '—'}, P80 ${mc.p80Label || '—'}, P95 ${mc.p95Label || '—'}.`,
+            `Goal odds\n${mc.probByDeadlinePct || 0}% of futures hit both: lectures by ${dlShort} and revision by ${revShort}.`
           ],
           act: mcAct
         },
@@ -6742,10 +6751,9 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         const mc = q.monteCarlo || {}, cf = q.counterfactuals || {};
         fs.innerHTML = `
           <div onclick="showStatTip('mc')" class="glass-sub cursor-pointer rounded-xl p-2.5 space-y-0.5">
-            <div class="text-[10px] font-bold uppercase tracking-wide text-[#556070] whitespace-nowrap">Monte Carlo (500)\u00a0<span class="normal-case">ⓘ</span></div>
-            <div class="font-bold text-[#0f172a] tabular-nums leading-snug pt-0.5">All done: ${mc.p50Label || fmtIsoHuman(mc.p50ISO) || '—'}</div>
-            <div class="font-bold text-[#0f172a] tabular-nums leading-snug">${mc.probByDeadlinePct || 0}% on goal</div>
-            <div class="text-[10px] text-[#475569]">Lectures: ${mc.lecP50Label || '—'}</div>
+            <div class="text-[10px] font-bold uppercase tracking-wide text-[#556070] whitespace-nowrap">Monte Carlo\u00a0<span class="normal-case">ⓘ</span></div>
+            ${mcTableHtml_(mc)}
+            <div class="text-[10px] text-[#475569] pt-0.5">${mc.probByDeadlinePct || 0}% on goal</div>
           </div>
           <div onclick="showStatTip('whatif')" class="glass-sub cursor-pointer rounded-xl p-2.5 space-y-0.5">
             <div class="text-[10px] font-bold uppercase tracking-wide text-[#556070] whitespace-nowrap">What-If Levers\u00a0<span class="normal-case">ⓘ</span></div>
@@ -6871,6 +6879,22 @@ border: 1px solid rgba(255, 255, 255, 0.80);
           <div class="text-[10px] text-[#556070] leading-snug">${escapeHtml_(r.rule)}</div>
         </div>
       `).join('');
+    }
+
+    // v13.3.0: finish dates for the forecast card, as short as "15 Jan"
+    function mcDate_(iso, isDone) {
+      if (isDone) return 'Done ✓';
+      if (!iso) return '240d+';
+      const d = new Date(iso + 'T12:00:00');
+      return isNaN(d.getTime()) ? '—' : fmtShortCal(d).replace(/^\S+ /, '').replace(' ', '\u00a0');
+    }
+
+    /** P50 / P80 / P95 for lectures and for everything. A server from before v13.3.0 sends only some of them: those show "—". */
+    function mcTableHtml_(mc) {
+      const cell = (iso, isDone, known) => `<td class="text-right font-bold text-[#0f172a] whitespace-nowrap">${known ? mcDate_(iso, isDone) : '—'}</td>`;
+      const has = (k) => Object.prototype.hasOwnProperty.call(mc, k);
+      const row = (p, lecKey, allKey) => `<tr><th scope="row" class="text-left font-semibold text-[#475569]">${p}</th>${cell(mc[lecKey], mc.lecDone, has(lecKey))}${cell(mc[allKey], mc.allDone, has(allKey))}</tr>`;
+      return `<table class="mc-table w-full tabular-nums leading-snug"><thead><tr class="text-[9px] text-[#556070]"><th></th><th scope="col" class="text-right font-semibold">Lectures</th><th scope="col" class="text-right font-semibold">All done</th></tr></thead><tbody>${row('P50', 'lecP50ISO', 'p50ISO')}${row('P80', 'lecP80ISO', 'p80ISO')}${row('P95', 'lecP95ISO', 'p95ISO')}</tbody></table>`;
     }
 
     function renderAll() {
@@ -8691,7 +8715,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       const slSub = document.getElementById('diSubL');
       if (scSub) scSub.textContent = `Gini ${Number(di.gini || 0).toFixed(2)}`;
       if (sdSub) sdSub.textContent = `${Math.round((di.surgeShare || 0) * 100)}% surge`;
-      if (slSub) slSub.textContent = `${di.daysInBacklog || 0}d · run ${di.maxBacklogRun || 0}d`;
+      if (slSub) slSub.textContent = di.avgDaysBehind === undefined ? 'of 25' : (di.avgDaysBehind > 0.05 ? `avg ${Number(di.avgDaysBehind).toFixed(1)}d behind` : 'on plan');
     }
 
     // ===== v12.8.21: 1-Tap Weekend Mode Switch (Form tab, Sat/Sun rows only) =====

@@ -1,4 +1,4 @@
-// AFM WC 27 · 00_config.ts · v13.2.1
+// AFM WC 27 · 00_config.ts · v13.3.0
 // AFM World Cup Tracker: the Apps Script server. Settings and the shapes every other file shares.
 
 type Cell = string | number | boolean | Date;
@@ -33,7 +33,7 @@ const SHEETS = { SUMMARY: 'Summary', DAILY: 'Daily Plan', LECTURES: 'Lectures', 
 const MAIN_SYLLABUS_END_LEC = 'Amend_IRRM';
 
 const CONFIG = {
-  VERSION: '13.2.1',
+  VERSION: '13.3.0',
   DEADLINE_ISO: '2026-12-31', // lectures finish line (Summary "Hard deadline" wins)
   REV_DEADLINE_ISO: '2027-01-05', // 3:1 revision finish line (Summary "Revision deadline" wins)
   DEFAULT_MAIN_SYLLABUS_HRS: 246.07,
@@ -45,6 +45,7 @@ const CONFIG = {
   HIT_THRESHOLD_PCT: 90,
   COLLAPSE_THRESHOLD_PCT: 50,
   WEIGHTS: { lec: 35, sched: 25, rev: 20, nmt: 20 },
+  BEHIND_DECAY_DAYS: 7, // k: Schedule and Lagging keep exp(-days behind / 7) of their points (5 days = 49%, 10 days = 24%)
   MAX_DAILY_ROWS: 300,
   MAX_LECTURE_ROWS: 400, // FR's list is 273 lectures long
   CACHE_KEY_LECS: 'afm_lecs_v5',
