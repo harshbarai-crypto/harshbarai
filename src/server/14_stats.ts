@@ -1,4 +1,4 @@
-// AFM WC 27 · 14_stats.ts · v13.3.1
+// AFM WC 27 · 14_stats.ts · v13.3.2
 // Study stats: the goal (two finish lines), recent form, Performance Index, streaks, hours lost.
 
 function calcStats_(arr: readonly number[]) {
@@ -38,7 +38,7 @@ function computeGoal_(facts: Facts, todayISO: string, plan: PlanConfig) {
   const rate = (k: keyof Rates): number => num(plan[k]);
   const today = todayLeftHrs(facts, todayISO);
   const lecLeft = Math.max(0, facts.mainSyllabusHrs - facts.latestCumHrs);
-  const revTotal = facts.mainSyllabusHrs / CONFIG.REV_RATIO;
+  const revTotal = facts.revTotalHrs;
   const revLeft = Math.max(0, revTotal - facts.revDoneHrs);
   const tot: PlanTotals = { wd: rate('wdLec') + rate('wdRev'), sat: rate('satLec') + rate('satRev'), sun: rate('sunLec') + rate('sunRev') };
   const n = countPlanDays({ todayISO, dl, offSet: new Set(facts.offDates), today, tot });

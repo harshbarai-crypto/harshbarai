@@ -1,5 +1,5 @@
-// AFM WC 27 · sw.js · v13.3.1
-const CACHE_NAME = 'afm-wc27-v12.6-9f33944a8b';
+// AFM WC 27 · sw.js · v13.3.2
+const CACHE_NAME = 'afm-wc27-v12.6-ff8f182802';
 const ASSETS = [
   './',
   './index.html',

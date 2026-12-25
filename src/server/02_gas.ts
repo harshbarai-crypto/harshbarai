@@ -1,4 +1,4 @@
-// AFM WC 27 · 02_gas.ts · v13.3.1
+// AFM WC 27 · 02_gas.ts · v13.3.2
 // Apps Script plumbing: script properties, cache, the script lock, the PIN check and the workbook.
 
 type Spreadsheet = GoogleAppsScript.Spreadsheet.Spreadsheet;

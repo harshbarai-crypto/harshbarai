@@ -1,4 +1,4 @@
-// AFM WC 27 · 23_state.ts · v13.3.1
+// AFM WC 27 · 23_state.ts · v13.3.2
 // App state: read the workbook once, compute every view, cache for 3 min. Friends (no PIN) get a whitelisted copy.
 
 function readHealthMeta_() {
@@ -148,7 +148,8 @@ function overallOf(facts: Facts, match: MatchResult) {
   return {
     mainSyllabusHrs: r2(facts.mainSyllabusHrs), watchedHrs: r2(facts.latestCumHrs), aheadHrs: r2(facts.latestAheadHrs),
     revisedTillCode: facts.latestRevTill, revisedLectureHrs: r2(facts.revisedLectureHrs), revDebtMins: facts.revDebtMins,
-    wins: match.wins, played: match.liveChapterIdx
+    wins: match.wins, played: match.liveChapterIdx,
+    ...(facts.openHrs > 0 ? { openHrs: r2(facts.openHrs) } : {}) // watched before the plan began; absent = 0 (AFM)
   };
 }
 

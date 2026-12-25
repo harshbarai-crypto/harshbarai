@@ -1,4 +1,4 @@
-// AFM WC 27 · 10_facts.ts · v13.3.1
+// AFM WC 27 · 10_facts.ts · v13.3.2
 // Daily Plan rows -> per-day facts (watched, revised, trust) and the running syllabus position.
 
 const SHEET_ERROR_FIELDS: readonly [DailyCol, string, string][] = [
@@ -78,7 +78,7 @@ interface FactsCtx { lecByCode: Facts['lecByCode']; mainSyllabusHrs: number; tod
 
 /** Running totals while walking the Daily Plan rows top to bottom. */
 interface DayWalk {
-  todayRowIdx: number; prevCumHrs: number; latestCumHrs: number; latestPlanPosAsOfYest: number;
+  openHrs: number; todayRowIdx: number; prevCumHrs: number; latestCumHrs: number; latestPlanPosAsOfYest: number;
   latestRevTill: string; prevRevTill: string; prevRevLecHrsRunning: number; hasSeenRevTill: boolean;
   latestStopLec: string; latestStopTimeHrs: number; daysElapsed: number;
   offDates: string[]; testDates: string[]; pendingGap: DayRow[]; dailyRows: DayRow[];
@@ -95,7 +95,7 @@ function buildDailyFacts_(lectures: Lecture[], dailyVals: Grid, todayISO: string
   const ctx: FactsCtx = { lecByCode, mainSyllabusHrs: lecByCode[SUBJECT_.mainEndLec]?.endHrs ?? SUBJECT_.defaultMainHrs, todayISO, warnings: [] };
   const layout = dailyLayout(dailyVals);
   const w: DayWalk = {
-    todayRowIdx: -1, prevCumHrs: 0, latestCumHrs: 0, latestPlanPosAsOfYest: 0,
+    openHrs: 0, todayRowIdx: -1, prevCumHrs: 0, latestCumHrs: 0, latestPlanPosAsOfYest: 0,
     latestRevTill: '', prevRevTill: '', prevRevLecHrsRunning: 0, hasSeenRevTill: false,
     latestStopLec: '', latestStopTimeHrs: 0, daysElapsed: 0, offDates: [], testDates: [], pendingGap: [], dailyRows: []
   };
@@ -109,9 +109,9 @@ function buildDailyFacts_(lectures: Lecture[], dailyVals: Grid, todayISO: string
 function walkDay(w: DayWalk, ctx: FactsCtx, d: DayIn): void {
   const { iso, c } = d;
   const isPastOrToday = iso <= ctx.todayISO;
-  if (w.dailyRows.length === 0) startAt(w, c.startPos);
+  if (w.dailyRows.length === 0) startAt(w, Math.min(ctx.mainSyllabusHrs, c.startPos));
   if (isPastOrToday) warnUnknownCodes(ctx, iso, c);
-  const stopL = ctx.lecByCode[c.stopLec], revL = ctx.lecByCode[c.revTill];
+  const stopL = ctx.lecByCode[c.stopLec], revL = plannedRevision(w, ctx.lecByCode[c.revTill]);
   const validStop = stopL !== undefined && isPastOrToday;
   const cumAtDay = validStop ? advanceStop(w, c, stopL) : w.prevCumHrs;
   const revLecEndDay = revL ? Math.min(ctx.mainSyllabusHrs, revL.endHrs) : w.prevRevLecHrsRunning;
@@ -127,9 +127,15 @@ function walkDay(w: DayWalk, ctx: FactsCtx, d: DayIn): void {
   w.dailyRows.push(day);
 }
 
-/** The first row's start position is the opening syllabus position. */
+/**
+ * The first row's start position is the opening syllabus position: lectures watched before the plan began.
+ * Revision opens there too, so those lectures are never pending and the first "Revised till" counts from there.
+ */
 function startAt(w: DayWalk, startPos: number): void {
   if (startPos <= 0) return;
+  w.openHrs = startPos;
+  w.prevRevLecHrsRunning = startPos;
+  w.hasSeenRevTill = true;
   w.prevCumHrs = startPos;
   w.latestCumHrs = Math.max(w.latestCumHrs, startPos);
 }
@@ -155,7 +161,12 @@ function advanceStop(w: DayWalk, c: DayCells, stopL: Lecture): number {
   return cum;
 }
 
-/** First-ever "Revised till" is the opening baseline (0h that day); later ones add (lecture hrs / 3). */
+/** A "Revised till" from before the plan began moves nothing: those lectures are outside this plan's revision. */
+function plannedRevision(w: DayWalk, revL: Lecture | undefined): Lecture | undefined {
+  return revL && w.openHrs > 0 && revL.endHrs <= w.openHrs + 0.02 ? undefined : revL;
+}
+
+/** With no opening position, the first-ever "Revised till" is the baseline (0h that day); later ones add (lecture hrs / 3). */
 function revisedHrsOf(w: DayWalk, revLecEndDay: number): number {
   const first = !w.hasSeenRevTill;
   w.hasSeenRevTill = true;
@@ -233,14 +244,14 @@ function dayRowOf(ctx: FactsCtx, d: DayCalc, credit: Credit): DayRow {
 
 function factsOf(w: DayWalk, ctx: FactsCtx, lectures: Lecture[], plan: PlanConfig): Facts {
   const { lecByCode, mainSyllabusHrs, todayISO, warnings } = ctx;
-  const { dailyRows, latestCumHrs } = w;
+  const { dailyRows, latestCumHrs, openHrs } = w;
   const exactToday = dailyRows.find((d) => d.iso === todayISO);
   const outOfPlanRange = !exactToday && dailyRows.length > 0;
   if (outOfPlanRange) {
     warnings.push({ code: 'out_of_plan_range', iso: todayISO, message: `Today (${formatIsoToShort_(todayISO)}) is outside Daily Plan rows` });
   }
   const todayObj = exactToday ?? dailyRows[Math.min(dailyRows.length - 1, Math.max(0, w.daysElapsed))] ?? null;
-  const syllabusHrsOf = (code: string): number => Math.min(mainSyllabusHrs, lecByCode[code]?.endHrs ?? 0);
+  const syllabusHrsOf = (code: string): number => Math.max(openHrs, Math.min(mainSyllabusHrs, lecByCode[code]?.endHrs ?? 0));
   const revisedLectureHrs = syllabusHrsOf(w.latestRevTill);
   const unrevisedLecHrs = Math.max(0, Math.min(mainSyllabusHrs, latestCumHrs) - revisedLectureHrs);
   return {
@@ -252,7 +263,8 @@ function factsOf(w: DayWalk, ctx: FactsCtx, lectures: Lecture[], plan: PlanConfi
     ...todayMins(todayObj, plan),
     revisedLectureHrs,
     revDebtMins: Math.round((unrevisedLecHrs / CONFIG.REV_RATIO) * CONFIG.REV_MINS_PER_3HRS),
-    revDoneHrs: ((revisedLectureHrs / CONFIG.REV_RATIO) * CONFIG.REV_MINS_PER_3HRS) / 60
+    revDoneHrs: (((revisedLectureHrs - openHrs) / CONFIG.REV_RATIO) * CONFIG.REV_MINS_PER_3HRS) / 60,
+    openHrs, revTotalHrs: (mainSyllabusHrs - openHrs) / CONFIG.REV_RATIO
   };
 }
 

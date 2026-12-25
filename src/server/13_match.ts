@@ -1,4 +1,4 @@
-// AFM WC 27 · 13_match.ts · v13.3.1
+// AFM WC 27 · 13_match.ts · v13.3.2
 // The live match: each chapter is a match (6 runs per lecture hour); each study day is an innings.
 
 type BallStatus = 'pending' | 'hit' | 'short';
@@ -28,7 +28,7 @@ function computeMatch_(facts: Facts, todayISO: string) {
   const live = chapters[liveIdx];
   if (!live) throw new Error('No chapters.');
   markChapters(chapters, liveIdx, latestCumHrs);
-  const innings = matchInningsOf(dailyRows, todayISO, live, chapters[liveIdx - 1]);
+  const innings = matchInningsOf(facts, todayISO, live, chapters[liveIdx - 1]);
   return { liveChapterIdx: liveIdx, liveMatch: live, wins: liveIdx, ...innings, weekBalls: weekBallsOf(dailyRows, todayISO) };
 }
 
@@ -46,11 +46,11 @@ function markChapters(chapters: Chapter[], liveIdx: number, latestCumHrs: number
 interface MatchCtx { live: Chapter; prevChapter: Chapter | undefined; todayISO: string }
 const runsIn = (live: Chapter, hrs: number): number => Math.round((hrs - live.startHrs) * 6);
 
-function matchInningsOf(dailyRows: readonly DayRow[], todayISO: string, live: Chapter, prevChapter: Chapter | undefined) {
+function matchInningsOf(facts: Facts, todayISO: string, live: Chapter, prevChapter: Chapter | undefined) {
   const m: MatchCtx = { live, prevChapter, todayISO };
   const matchInnings: Innings[] = [], fow: string[] = [];
-  let matchWickets = 0, matchOversDec = 0, cumStart = 0;
-  for (const d of dailyRows) {
+  let matchWickets = 0, matchOversDec = 0, cumStart = facts.openHrs; // runs from before the plan belong to no innings
+  for (const d of facts.dailyRows) {
     const dayStart = cumStart;
     cumStart = d.cumHrs;
     if (!inLiveMatch(d, dayStart, live, todayISO)) continue;

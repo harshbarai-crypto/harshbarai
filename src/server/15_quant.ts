@@ -1,4 +1,4 @@
-// AFM WC 27 · 15_quant.ts · v13.3.1
+// AFM WC 27 · 15_quant.ts · v13.3.2
 // Forecasts: Monte Carlo finish dates (replaying real past days), SPI/TCPI, XmR, Markov hit odds, Bayes weekends.
 
 function mulberry32_(seed: number): () => number {
@@ -203,7 +203,7 @@ const realPastDays = (rows: readonly DayRow[], todayISO: string): DayRow[] =>
 
 function simSetup(facts: Facts, todayISO: string, goal: Goal, plan: PlanConfig): SimSetup {
   const lecLeft = Math.max(0, facts.mainSyllabusHrs - facts.latestCumHrs);
-  const revLeft = Math.max(0, facts.mainSyllabusHrs / CONFIG.REV_RATIO - facts.revDoneHrs);
+  const revLeft = Math.max(0, facts.revTotalHrs - facts.revDoneHrs);
   const today = simToday(facts, todayISO);
   const realPast = realPastDays(facts.dailyRows, todayISO);
   const toPair = (d: DayRow): DayHours => ({ l: pos(d.creditedWatchedHrs), r: pos(d.revDoneHrs) });
@@ -252,13 +252,13 @@ function computeQuantStats_(facts: Facts, stats: StudyStats, todayISO: string, p
   };
 }
 
-/** v12.8.6: SPI / TCPI count lectures + revision. */
+/** v12.8.6: SPI / TCPI count lectures + revision (only what was done since the plan began). */
 function scheduleIndex(facts: Facts, goal: Goal, left: number, todayISO: string) {
   const past = facts.dailyRows.filter((d) => d.iso < todayISO);
   const plannedAsOfYest = past.reduce((acc, d) => acc + d.lecTargetHrs, 0) + past.reduce((acc, d) => acc + d.revTargetHrs, 0);
   const noCapLeft = left > 0.01 ? 999 : 0;
   return {
-    spi: plannedAsOfYest > 0 ? r2((facts.latestCumHrs + facts.revDoneHrs) / plannedAsOfYest) : 1.0,
+    spi: plannedAsOfYest > 0 ? r2((facts.latestCumHrs - facts.openHrs + facts.revDoneHrs) / plannedAsOfYest) : 1.0,
     tcpiPct: goal.planCapHrs > 0 ? Math.round((left / goal.planCapHrs) * 100) : noCapLeft
   };
 }

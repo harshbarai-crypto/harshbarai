@@ -1,5 +1,5 @@
 <script>
-// AFM WC 27 · AppScript.html · v13.3.1
+// AFM WC 27 · AppScript.html · v13.3.2
     // v13.1.1: two tournaments, AFM WC 27 and FR WC 27. The pick is read once per page load; switching reloads the page,
     // so nothing in memory carries over. AFM keeps its old storage keys, FR's end in _fr. PIN and dark mode are shared.
     const SUBJECT_KEY = 'wc27_subject_v1';
@@ -1390,7 +1390,7 @@
           title: 'Scoring Comparison (Cricket Worm)',
           bullets: [
             'How to read\nRed = your running total. Blue = the sheet plan as it stood each day. Dashed = the pace the goal needs from your last logged day.',
-            `What counts\nMain lectures (${((appState && appState.overall && appState.overall.mainSyllabusHrs) || 246.07)}h${SUBJECT_ === 'AFM' ? ', no Theory + AI Qs' : ''}) + revision at 3:1 = ${((appState && appState.studyStats && appState.studyStats.worm && appState.studyStats.worm.target) || '—')}h target.`,
+            `What counts\nMain lectures (${((appState && appState.overall && appState.overall.mainSyllabusHrs) || 246.07)}h${SUBJECT_ === 'AFM' ? ', no Theory + AI Qs' : ''}) + revision at 3:1${appState && appState.overall && appState.overall.openHrs ? ` (not for the ${appState.overall.openHrs.toFixed(1)}h watched before the plan)` : ''} = ${((appState && appState.studyStats && appState.studyStats.worm && appState.studyStats.worm.target) || '—')}h target.`,
             `Two finish lines\nThe dashed line bends at ${fmtIsoDayMon(getDeadlineISO())} (lectures done) and ends at ${fmtIsoDayMon(getRevDeadlineISO())} (revision done).`,
             'Gap vs Ahead/Behind\nThe plan point for today includes today\'s full target (lectures + revision), so this gap can be bigger than Ahead/Behind on Live, which compares lectures with yesterday\'s plan.'
           ],
@@ -2346,9 +2346,10 @@
       // Standing overview (Combined = Lectures + Revision at 1h per 3h rule)
       // v12.8.6: main syllabus only (Theory + AI Qs are not part of the goal)
       const totalLecH = Math.round(ov.mainSyllabusHrs || (appState && appState.config && appState.config.defaultMainSyllabusHrs || 246));
-      const totalRevH = Math.round((ov.mainSyllabusHrs || (appState && appState.config && appState.config.defaultMainSyllabusHrs || 246)) / 3);
+      const openH = ov.openHrs || 0; // FR: watched before the plan began, so outside its revision
+      const totalRevH = Math.round(((ov.mainSyllabusHrs || (appState && appState.config && appState.config.defaultMainSyllabusHrs || 246)) - openH) / 3);
       const doneLecH = Math.round(ov.watchedHrs);
-      const doneRevH = Math.round((ov.revisedLectureHrs || 0) / 3);
+      const doneRevH = Math.round(Math.max(0, (ov.revisedLectureHrs || 0) - openH) / 3);
       const leftLecH = Math.max(0, totalLecH - doneLecH);
       const leftRevH = Math.max(0, totalRevH - doneRevH);
       const combinedTotalH = totalLecH + totalRevH;
@@ -2467,7 +2468,7 @@
 
       const revListEl = document.getElementById('bkRevList');
       if (ov.revDebtMins <= 0) {
-        revListEl.innerHTML = `<div class="py-2 px-3 text-xs text-emerald-800 font-semibold">All watched lectures are revised!</div>`;
+        revListEl.innerHTML = `<div class="py-2 px-3 text-xs text-emerald-800 font-semibold">${ov.openHrs ? `No revision pending. The ${ov.openHrs.toFixed(1)}h watched before the plan are left out.` : 'All watched lectures are revised!'}</div>`;
       } else {
         const mainCapH = ov.mainSyllabusHrs || (appState && appState.config && appState.config.defaultMainSyllabusHrs || 246);
         const revSpanEnd = Math.min(ov.watchedHrs, mainCapH);
@@ -5858,7 +5859,7 @@
           const revObj = appState.lectures.find(l => l.code === payload.revisedTill);
           if (revObj && appState.overall) {
             const mainCap = appState.overall.mainSyllabusHrs || (appState && appState.config && appState.config.defaultMainSyllabusHrs || 246);
-            const rHrs = Math.min(mainCap, revObj.endHrs);
+            const rHrs = Math.max(appState.overall.openHrs || 0, Math.min(mainCap, revObj.endHrs));
             const prevRevH = appState.prevRevLectureHrs != null ? appState.prevRevLectureHrs : rHrs;
             appState.todayRevDoneMins = Math.max(0, Math.round((rHrs - prevRevH) * 20));
             appState.overall.revisedLectureHrs = Math.round(rHrs * 100) / 100;

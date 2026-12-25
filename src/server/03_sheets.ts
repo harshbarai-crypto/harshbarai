@@ -1,4 +1,4 @@
-// AFM WC 27 · 03_sheets.ts · v13.3.1
+// AFM WC 27 · 03_sheets.ts · v13.3.2
 // Reading the workbook: header lookup, the Daily Plan grid, the Summary plan and the Lectures list.
 
 type ColMap = Record<string, number>;

@@ -1,4 +1,4 @@
-// AFM WC 27 · 21_modes.ts · v13.3.1
+// AFM WC 27 · 21_modes.ts · v13.3.2
 // Saved UI modes (today's day mode + the planner scenario) and the weekend mode switch.
 
 const DAY_MODES = ['commute', 'home', 'recovery'] as const;

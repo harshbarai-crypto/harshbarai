@@ -50,6 +50,47 @@ const tests = {
     assert.ok(s.fixtures.every((f) => f.hrs > 10 && f.hrs < 55), 'every match ends on a real lecture (no 15h fallback)');
     assert.deepEqual(s.warnings, []);
   },
+  'FR lectures from before the plan (1_1 to 27_2) are watched, but never pending revision, pace or score': () => {
+    const s = world({ now: '2027-01-16T08:00' }).call('getAppState', { subject: 'FR' });
+    assert.equal(s.overall.watchedHrs, 77.86);
+    assert.equal(s.overall.openHrs, 77.86);
+    assert.equal(s.overall.revDebtMins, 0);
+    assert.equal(s.studyStats.oldestUnrevCode, '');
+    assert.equal(s.quantStats.littlesLaw.revDebtHrs, 0);
+    assert.equal(s.guardrails.revisionLock.active, false);
+    assert.equal(s.studyStats.goal.revTotalHrs, 99.8); // (377.3 - 77.86) / 3, not 125.8
+    assert.equal(s.studyStats.goal.revLeftHrs, 99.8);
+    assert.equal(s.studyStats.goal.needPerDay, 3.6); // was 3.8
+    assert.equal(s.studyStats.ptsBreakdown.rev, 20); // was 0
+    assert.equal(s.studyStats.worm.target, 477.1);
+    assert.equal(s.coachCards.some((c) => c.id === 'rev_aging'), false);
+  },
+  'FR day one: its own lectures and revision count, nothing from before': () => {
+    const w = world({ now: '2027-01-16T21:00' });
+    w.call('saveEndOfDay', { subject: 'FR', ...log('2027-01-16', '29_2', { stopTime: '0:07:33', revisedTill: '29_1' }) });
+    w.setNow('2027-01-17T08:00');
+    const s = w.call('getAppState', { subject: 'FR' }), day = s.v1146.backlogLedger.find((r) => r.iso === '2027-01-16');
+    assert.equal(day.lecActual, 3.5);
+    assert.equal(day.revActual, 1.1); // 28_1 to 29_1 = 3.37h of lectures / 3; was 0
+    assert.equal(day.revBacklog, 0);
+    assert.equal(s.liveMatch.innings[0].runs, 21); // was 193
+    assert.equal(s.liveMatch.runs, 193); // the match total still counts every hour watched
+    assert.equal(s.quantStats.spi, 0.51); // (3.5 + 1.12) / 9; was 12
+    assert.equal(s.studyStats.goal.revLeftHrs, 98.7);
+    assert.ok(s.disciplineIndex.L < 1, 'revision behind plan shows: the old 26h is not counted as done');
+  },
+  'FR: "Revised till" a lecture from before the plan moves nothing': () => {
+    const w = world({ now: '2027-01-18T21:00', fr: { days: '2027-01-17' } });
+    const before = w.call('getAppState', { subject: 'FR' }).overall;
+    for (const code of ['5_1', '27_2']) {
+      const s = w.call('saveEndOfDay', { subject: 'FR', ...log('2027-01-18', '31_1', { revisedTill: code, clientMutationId: code, confirmBackwards: true }) });
+      assert.equal(s.overall.revisedLectureHrs, before.revisedLectureHrs, code);
+      assert.equal(s.todayRevDoneMins, 0, code);
+    }
+  },
+  'AFM starts at 1_1, so it has no opening hours': () => {
+    assert.equal('openHrs' in world({ now: '2026-12-06T10:00' }).call('getAppState').overall, false);
+  },
   'FR lectures past sheet row 220 can be logged': () => {
     const w = world({ now: '2027-03-22T21:00', fr: { days: '2027-03-21' } });
     const s = w.call('saveEndOfDay', { subject: 'FR', ...log('2027-03-22', '129_1') });
