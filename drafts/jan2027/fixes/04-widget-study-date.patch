@@ -1,0 +1,26 @@
+diff --git a/widgets/07a_AFM_WC27_Widget_iPhone_v12.5.js b/widgets/07a_AFM_WC27_Widget_iPhone_v12.5.js
+index 4e0f2b9..8d3cffa 100644
+--- a/widgets/07a_AFM_WC27_Widget_iPhone_v12.5.js
++++ b/widgets/07a_AFM_WC27_Widget_iPhone_v12.5.js
+@@ -239,7 +239,7 @@ function getIstNowMins() {
+ 
+ function getTodayIstISO() {
+   const now = new Date();
+-  const shifted = new Date(now.getTime() + (now.getTimezoneOffset() + 330 - 60) * 60000);
++  const shifted = new Date(now.getTime() + (330 - 60) * 60000); // toISOString() is UTC, so the phone's own offset must not be added
+   return shifted.toISOString().slice(0, 10);
+ }
+ 
+diff --git a/widgets/07b_AFM_WC27_Widget_iPad_v12.5.js b/widgets/07b_AFM_WC27_Widget_iPad_v12.5.js
+index 6ebf180..9b5d12a 100644
+--- a/widgets/07b_AFM_WC27_Widget_iPad_v12.5.js
++++ b/widgets/07b_AFM_WC27_Widget_iPad_v12.5.js
+@@ -246,7 +246,7 @@ function getIstNowMins() {
+ 
+ function getTodayIstISO() {
+   const now = new Date();
+-  const shifted = new Date(now.getTime() + (now.getTimezoneOffset() + 330 - 60) * 60000);
++  const shifted = new Date(now.getTime() + (330 - 60) * 60000); // toISOString() is UTC, so the phone's own offset must not be added
+   return shifted.toISOString().slice(0, 10);
+ }
+ 

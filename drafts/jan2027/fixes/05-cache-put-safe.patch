@@ -1,0 +1,45 @@
+diff --git a/src/server/02_gas.ts b/src/server/02_gas.ts
+index 882d20b..82bf261 100644
+--- a/src/server/02_gas.ts
++++ b/src/server/02_gas.ts
+@@ -121,3 +121,14 @@ function getSheet_(ss: Spreadsheet, name: string): Sheet {
+   if (!sh) throw new Error('Sheet tab not found: ' + name);
+   return sh;
+ }
++
++/** CacheService refuses values over 100 KB. The cache is only a speed-up, so a refused copy must never fail the request. */
++function cachePutSafe_(key: string, value: string, ttlSec: number): boolean {
++  try {
++    cache().put(key, value, ttlSec);
++    return true;
++  } catch (e) {
++    console.error('cache put skipped:', key, errMsg(e));
++    return false;
++  }
++}
+diff --git a/src/server/12_lifefeed.ts b/src/server/12_lifefeed.ts
+index 2f454fa..5c244fc 100644
+--- a/src/server/12_lifefeed.ts
++++ b/src/server/12_lifefeed.ts
+@@ -390,7 +390,7 @@ function readLifeDataFeed_(todayISO: string, forceFresh: boolean): LifeData {
+     const cached = forceFresh ? '' : str(cache().get(cacheKey));
+     if (cached !== '') return JSON.parse(cached) as LifeData;
+     const result = readLifeWorkbook(SpreadsheetApp.openById(sheetId), todayISO);
+-    if ((result.error ?? '') === '') cache().put(cacheKey, JSON.stringify(result), 180);
++    if ((result.error ?? '') === '') cachePutSafe_(cacheKey, JSON.stringify(result), 180);
+     return result;
+   } catch (err) {
+     return { ...emptyLifeData(todayISO, true), error: errMsg(err) };
+diff --git a/src/server/23_state.ts b/src/server/23_state.ts
+index c942182..e0c3ce2 100644
+--- a/src/server/23_state.ts
++++ b/src/server/23_state.ts
+@@ -218,7 +218,7 @@ function cachedAppState(key: string, studyISO: string): AppState | null {
+ /** gen = the stamp from before the Sheets were read. If it changed, something was saved meanwhile and this result may miss it. */
+ function storeQuickCopy(key: string, json: string, gen: string): void {
+   if (json.length > 95000 || appStateGen() !== gen) return;
+-  cache().put(key, json, APP_STATE_CACHE_TTL_SEC_);
++  if (!cachePutSafe_(key, json, APP_STATE_CACHE_TTL_SEC_)) return;
+   if (appStateGen() !== gen) cache().remove(key); // saved in the moment between the check and the put
+ }
+ 

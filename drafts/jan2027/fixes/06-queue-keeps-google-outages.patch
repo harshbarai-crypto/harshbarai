@@ -1,0 +1,14 @@
+diff --git a/build_pwa.mjs b/build_pwa.mjs
+index def4575..e08a62e 100644
+--- a/build_pwa.mjs
++++ b/build_pwa.mjs
+@@ -223,7 +223,8 @@ const gasRpcShim = `<script>
+                 })
+                 .catch(function (err) {
+                   var outErr = err instanceof Error ? err : new Error(String(err));
+-                  if (err instanceof TypeError || (err && err.name === 'AbortError')) {
++                  // Google answers a timeout, quota or outage with a 5xx / 429 or an HTML page: not a refusal, so the save stays queued
++                  if (err instanceof TypeError || (err && err.name === 'AbortError') || /^HTTP (5\\d\\d|429)$|^Invalid JSON response/.test(outErr.message)) {
+                     outErr.isNetwork = true;
+                   }
+                   if (state.onFailure) state.onFailure(outErr, state.userObject);

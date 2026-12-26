@@ -1,0 +1,13 @@
+diff --git a/src/server/04_locks.ts b/src/server/04_locks.ts
+index 367f644..8ae6275 100644
+--- a/src/server/04_locks.ts
++++ b/src/server/04_locks.ts
+@@ -75,7 +75,7 @@ function pastLockChanges(g: DailyGrid, run: LockRun): { updates: LockUpdate[]; b
+     const { w, x } = lockedTargetsOf(g, row, run.rates);
+     const oldW = blankAsEmpty(row[g.col.lockLec]);
+     const oldX = blankAsEmpty(row[g.col.lockRev]);
+-    if (oldW === w && oldX === x) continue;
++    if (oldW !== '' && oldX !== '') continue; // already locked: a blank, broken or moved-back B10 never re-prices it
+     updates.push({ row: r + 1, w, x });
+     backup.push([run.ts, run.fnName, iso, oldW, oldX, run.oldB10, w, x, run.newB10]);
+   }
