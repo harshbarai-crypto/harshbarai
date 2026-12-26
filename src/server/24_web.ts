@@ -1,4 +1,4 @@
-// AFM WC 27 · 24_web.ts · v13.4.5
+// AFM WC 27 · 24_web.ts · v13.4.6
 // Web entry points (page, widget JSON, RPC) and the installed triggers / editor-only audits.
 
 const ALLOWED_INCLUDES_ = ['Styles', 'AppScript'];

@@ -1,4 +1,4 @@
-<!-- AFM WC 27 · Index.html · v13.4.5 -->
+<!-- AFM WC 27 · Index.html · v13.4.6 -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -34,7 +34,7 @@
   <link rel="preconnect" href="https://script.google.com" crossorigin />
   <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin />
 <style>
-/* AFM WC 27 · Styles.html · v13.4.5 */
+/* AFM WC 27 · Styles.html · v13.4.6 */
 /* Prebuilt Utility CSS (v12.2 — Zero Tailwind CDN, <1s phone first paint) */
 *,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}
 button,input,select,textarea{font-family:inherit;font-size:100%;margin:0;padding:0}
@@ -1299,8 +1299,8 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     body.dark-mode .border-\[\#bfdbfe\] {
       border-color: rgba(255, 255, 255, 0.08) !important;
     }
-    body.dark-mode .divide-white\/55 > :not([hidden]) ~ :not([hidden]) {
-      border-color: rgba(255, 255, 255, 0.06) !important;
+    body.dark-mode .divide-y > :not([hidden]) ~ :not([hidden]) {
+      border-color: rgba(255, 255, 255, 0.08) !important;
     }
     /* #55 Apple Fitness-style luminous OLED progress bars */
     body.dark-mode .glass-bar-blue {
@@ -5040,7 +5040,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     })();
   </script>
   <script>
-// AFM WC 27 · AppScript.html · v13.4.5
+// AFM WC 27 · AppScript.html · v13.4.6
     // v13.1.1: two tournaments, AFM WC 27 and FR WC 27. The pick is read once per page load; switching reloads the page,
     // so nothing in memory carries over. AFM keeps its old storage keys, FR's end in _fr. PIN and dark mode are shared.
     const SUBJECT_KEY = 'wc27_subject_v1';
@@ -6382,10 +6382,13 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       const acBadge = document.getElementById('v1146AcwrBadge');
       if (acWrap && Array.isArray(v.acwrSeries14) && v.acwrSeries14.length) {
         const ser = v.acwrSeries14;
-        const cur = Number(v.ewmaAcwr || 1.0);
-        const zone = cur > 1.5 ? 'Overload' : (cur >= 0.8 && cur <= 1.3 ? 'Sweet Spot' : 'Underload');
+        const cur = v.ewmaAcwr == null ? 1 : Number(v.ewmaAcwr); // a real 0 is Underload, not 1.00
+        const [zone, zoneMsg] = cur > 1.5 ? ['Overload', 'Redline risk: dial back before a fatigue crash.']
+          : cur > 1.3 ? ['High', 'Above safe range (0.8-1.3).']
+          : cur >= 0.8 ? ['Sweet Spot', 'Inside safe build range (0.8-1.3).']
+          : ['Underload', 'Below safe range (0.8-1.3).'];
         if (acBadge) acBadge.textContent = `${cur.toFixed(2)} · ${zone}`;
-        if (acHead) acHead.textContent = `Acute 7d load (${v.acuteHrs}h) vs. 28d base (${v.chronicHrs}h). ${cur > 1.5 ? 'Redline risk: dial back before a fatigue crash.' : 'Inside safe build range (0.8-1.3).'}`;
+        if (acHead) acHead.textContent = `Acute 7d load (${v.acuteHrs}h) vs. 28d base (${v.chronicHrs}h). ${zoneMsg}`;
         const W = chartW_(acWrap), H = 164, padL = 5, padR = 28, padT = 10, padB = 20, base = H - padB; // same height on the phone as v13.4.1
         const maxY = Math.max(1.8, Math.max.apply(null, ser.map(r => r.acwr)) + 0.15);
         const minY = Math.min(0.4, Math.min.apply(null, ser.map(r => r.acwr)) - 0.1);

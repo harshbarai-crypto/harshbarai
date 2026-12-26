@@ -1,4 +1,4 @@
-// AFM WC 27 · 10_facts.ts · v13.4.5
+// AFM WC 27 · 10_facts.ts · v13.4.6
 // Daily Plan rows -> per-day facts (watched, revised, trust) and the running syllabus position.
 
 const SHEET_ERROR_FIELDS: readonly [DailyCol, string, string][] = [
