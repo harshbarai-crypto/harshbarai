@@ -1,4 +1,4 @@
-// AFM WC 27 · 24_web.ts · v13.4.6
+// AFM WC 27 · 24_web.ts · v13.4.7
 // Web entry points (page, widget JSON, RPC) and the installed triggers / editor-only audits.
 
 const ALLOWED_INCLUDES_ = ['Styles', 'AppScript'];
@@ -190,6 +190,7 @@ function closeSubjectDay(): void {
     () => { recordOnEditError_(new Error('autoCloseDay Done lock timeout — please verify yesterday Done? status.'), '1 AM run'); },
     () => { autoMarkYesterdayDone(ss, addDaysISO_(todayISO, -1)); }
   );
+  invalidateAppStateCache_(); // again: a load that ran meanwhile may have cached yesterday as not done
 }
 
 const csvCell = (s: string): string => {

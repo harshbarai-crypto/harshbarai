@@ -1,4 +1,4 @@
-// AFM WC 27 · 02_gas.ts · v13.4.6
+// AFM WC 27 · 02_gas.ts · v13.4.7
 // Apps Script plumbing: script properties, cache, the script lock, the PIN check and the workbook.
 
 type Spreadsheet = GoogleAppsScript.Spreadsheet.Spreadsheet;
@@ -120,4 +120,15 @@ function getSheet_(ss: Spreadsheet, name: string): Sheet {
   const sh = ss.getSheetByName(name) ?? ss.getSheets().find((s) => s.getName().toLowerCase().includes(low));
   if (!sh) throw new Error('Sheet tab not found: ' + name);
   return sh;
+}
+
+/** CacheService refuses values over 100 KB. The cache is only a speed-up, so a refused copy must never fail the request. */
+function cachePutSafe_(key: string, value: string, ttlSec: number): boolean {
+  try {
+    cache().put(key, value, ttlSec);
+    return true;
+  } catch (e) {
+    console.error('cache put skipped:', key, errMsg(e));
+    return false;
+  }
 }

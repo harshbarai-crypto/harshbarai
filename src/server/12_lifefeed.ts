@@ -1,4 +1,4 @@
-// AFM WC 27 · 12_lifefeed.ts · v13.4.6
+// AFM WC 27 · 12_lifefeed.ts · v13.4.7
 // Read-only Life Data feed (separate workbook, Script Property LIFE_DATA_SPREADSHEET_ID):
 // 'WC27 Feed' (daily summary), 'Daily Raw' (sleep times + location pings), 'Settings', 'Health Baseline …'.
 
@@ -390,7 +390,7 @@ function readLifeDataFeed_(todayISO: string, forceFresh: boolean): LifeData {
     const cached = forceFresh ? '' : str(cache().get(cacheKey));
     if (cached !== '') return JSON.parse(cached) as LifeData;
     const result = readLifeWorkbook(SpreadsheetApp.openById(sheetId), todayISO);
-    if ((result.error ?? '') === '') cache().put(cacheKey, JSON.stringify(result), 180);
+    if ((result.error ?? '') === '') cachePutSafe_(cacheKey, JSON.stringify(result), 180);
     return result;
   } catch (err) {
     return { ...emptyLifeData(todayISO, true), error: errMsg(err) };

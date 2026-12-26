@@ -7,16 +7,15 @@
 // Apple Activity Triple Rings + War-Room P1 Hero + 7-Day Bars + Risk Tiles
 // Auto-adapts to iPadOS Light Pearl, OLED Smoked Dark, & Clear/Tinted Modes.
 // =====================================================================
-// AFM WC 27 · 07b_AFM_WC27_Widget_iPad_v12.3.js (iPad Air M2 13" Dedicated)
-// Layout: Extra-Large Triple-Ring Fitness Desk (715x345 pt) + Large Fallback
-// Apple Activity Triple Rings (Total / Lectures / Revision) + 7-Day Bars + Risk Tiles
-// Auto-adapts to iPadOS Light Pearl & OLED Smoked Dark appearance.
+// Subject: long-press the widget > Edit Widget > Parameter: FR (or AFM). Empty = DEFAULT_SUBJECT below.
+// The other parameters still work: the web app link, or {"url":"…","key":"…","subject":"FR"}.
 // =====================================================================
 
 const DEFAULT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzr7GMhg3r1L0BXaCjCSb84WyldkdA3keQ2g5UWjInkUNuMacJnY_vZrsazIlBZwzS7/exec";
 const KC_URL_KEY = "AFM_WC27_WEB_APP_URL";
 const KC_API_KEY = "AFM_WC27_API_KEY";
-const CACHE_FILE = "afm_wc27_widget_ipad_cache.json";
+// Which subject to show when the widget has no parameter: "AFM" or "FR"
+const DEFAULT_SUBJECT = "AFM";
 
 // "auto" (follows iPadOS Light Pearl & OLED Dark), "dark", or "light"
 const APPEARANCE_MODE = "auto";
@@ -24,6 +23,16 @@ const APPEARANCE_MODE = "auto";
 const RING_DIAL_STYLE = "obsidian";
 
 const GAS_EXEC_URL_RE = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{10,}\/exec$/i;
+
+/** "FR" / "AFM" as the whole parameter, or as "subject" in a JSON one. Anything else: DEFAULT_SUBJECT. */
+function widgetSubject_(widgetParam) {
+  let v = String(widgetParam || "").trim();
+  if (v.startsWith("{")) {
+    try { v = String(JSON.parse(v).subject || "").trim(); } catch (e) { v = ""; }
+  }
+  v = v.toUpperCase();
+  return v === "FR" || v === "AFM" ? v : DEFAULT_SUBJECT;
+}
 
 function resolveWidgetConfig_(kc, widgetParam, urlValidatorRe, defaultUrl) {
   const re = urlValidatorRe || GAS_EXEC_URL_RE;
@@ -42,7 +51,7 @@ function resolveWidgetConfig_(kc, widgetParam, urlValidatorRe, defaultUrl) {
 
   let paramUrl = "";
   let paramKey = "";
-  if (widgetParam && typeof widgetParam === "string") {
+  if (widgetParam && typeof widgetParam === "string" && !/^\s*(fr|afm)\s*$/i.test(widgetParam)) {
     const trimmed = widgetParam.trim();
     if (trimmed.startsWith("{")) {
       try {
@@ -83,14 +92,20 @@ function resolveWidgetConfig_(kc, widgetParam, urlValidatorRe, defaultUrl) {
   return { configured, source, webAppUrl: validUrl ? url : "", apiUrl };
 }
 
+const WIDGET_PARAM = typeof args !== "undefined" && args ? args.widgetParameter : "";
+const SUBJECT = widgetSubject_(WIDGET_PARAM);
+const BRAND = SUBJECT + " WC 27";
+// Each subject keeps its own last copy, so an offline FR widget never shows AFM numbers
+const CACHE_FILE = (SUBJECT === "AFM" ? "" : SUBJECT.toLowerCase() + "_") + "afm_wc27_widget_ipad_cache.json";
+
 const __WIDGET_CFG = resolveWidgetConfig_(
   typeof Keychain !== "undefined" ? Keychain : null,
-  typeof args !== "undefined" && args ? args.widgetParameter : "",
+  WIDGET_PARAM,
   GAS_EXEC_URL_RE,
   DEFAULT_WEB_APP_URL
 );
 const WEB_APP_URL = __WIDGET_CFG.webAppUrl;
-const API_URL = __WIDGET_CFG.apiUrl;
+const API_URL = __WIDGET_CFG.apiUrl && SUBJECT !== "AFM" ? __WIDGET_CFG.apiUrl + "&subject=" + SUBJECT : __WIDGET_CFG.apiUrl;
 
 // --- ADAPTIVE APPLE FITNESS GLASS PALETTE (Light Pearl <-> OLED Dark) ---
 const LIGHT = {
@@ -447,7 +462,7 @@ function drawWeekBars(width, height, weekDays, rawTheme, dimAlpha) {
     ctx.setTextAlignedCenter();
     ctx.setFont(Font.mediumSystemFont(11));
     ctx.setTextColor(new Color(rawTheme.secondary, 0.85 * a));
-    ctx.drawTextInRect("Paste 02_Code_v12.3.gs to unlock 7-day attainment bars", new Rect(0, height / 2 - 10, width, 20));
+    ctx.drawTextInRect("No 7-day history yet", new Rect(0, height / 2 - 10, width, 20));
     return ctx.getImage();
   }
 
@@ -874,7 +889,7 @@ async function buildWidget() {
       rightCol,
       coachTop,
       "COACH'S READ · P1",
-      isUnavailable ? "Offline — open AFM WC 27 to sync." : (isOffDay ? "Planned rest day. Recover clean." : `On pace for ${oddsVal} cutoff odds · PI ${piVal}.`),
+      isUnavailable ? `Offline — open ${BRAND} to sync.` : (isOffDay ? "Planned rest day. Recover clean." : `On pace for ${oddsVal} cutoff odds · PI ${piVal}.`),
       p,
       numAlpha,
       { width: 411, height: 58, radius: 16, py: 7, px: 12, titleSize: 9.5, msgSize: 11, lines: 2 }
@@ -902,7 +917,7 @@ async function buildWidget() {
 
     const foot = botCard.addStack();
     foot.centerAlignContent();
-    const brand = foot.addText("AFM WC 27 · iPad Desk v12.5");
+    const brand = foot.addText(`${BRAND} · iPad Desk v12.5`);
     brand.font = Font.semiboldSystemFont(9);
     brand.textColor = p.tertiary(0.8);
     foot.addSpacer();
@@ -919,7 +934,7 @@ async function buildWidget() {
   topBar.centerAlignContent();
   topBar.spacing = 5;
   addSFSymbol(topBar, "flame.fill", 11, p.ringTotal(numAlpha));
-  const brand = topBar.addText("AFM WC 27");
+  const brand = topBar.addText(BRAND);
   brand.font = Font.semiboldSystemFont(10);
   brand.textColor = p.tertiary(0.95);
   topBar.addSpacer();
@@ -946,7 +961,7 @@ async function buildWidget() {
     w,
     coachTop,
     "COACH'S READ · P1",
-    isUnavailable ? "Offline — open AFM WC 27 to sync." : (isOffDay ? "Planned rest day. Recover clean." : `Cutoff ${oddsVal} · Crash ${crashVal}.`),
+    isUnavailable ? `Offline — open ${BRAND} to sync.` : (isOffDay ? "Planned rest day. Recover clean." : `Cutoff ${oddsVal} · Crash ${crashVal}.`),
     p,
     numAlpha,
     { radius: 12, py: 6, px: 10, titleSize: 9.5, msgSize: 10.5, lines: 2 }

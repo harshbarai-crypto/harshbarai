@@ -140,15 +140,11 @@ const gasRpcShim = `<script>
         getAppState: true,
         saveEndOfDay: true,
         saveUiModes: true,
-        saveExperiment: true,
-        clearExperiment: true,
         setDayMode: true
       };
       var WRITE_RPC = {
         saveEndOfDay: true,
         saveUiModes: true,
-        saveExperiment: true,
-        clearExperiment: true,
         setDayMode: true
       };
       var pinPrompted = false;

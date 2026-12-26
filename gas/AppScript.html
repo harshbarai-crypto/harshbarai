@@ -1,5 +1,5 @@
 <script>
-// AFM WC 27 · AppScript.html · v13.4.6
+// AFM WC 27 · AppScript.html · v13.4.7
     // v13.1.1: two tournaments, AFM WC 27 and FR WC 27. The pick is read once per page load; switching reloads the page,
     // so nothing in memory carries over. AFM keeps its old storage keys, FR's end in _fr. PIN and dark mode are shared.
     const SUBJECT_KEY = 'wc27_subject_v1';
@@ -557,6 +557,7 @@
         }
         return;
       }
+      if (lastSavedSnapshot && Number(meta.rowRevision) < Number(lastSavedSnapshot.expectedRowRevision)) return; // a late reply to an older save
       if (meta.priorSnapshot) {
         lastSavedSnapshot = Object.assign({}, meta.priorSnapshot, {
           expectedRowRevision: meta.rowRevision || '',
@@ -580,9 +581,14 @@
       };
     }
 
-    function applyIncomingAppState_(data, reqToken) {
+    let shownReadAt_ = 0; // server time at which the data on screen was read from the Sheets
+    /** isWrite: the reply to a save. Two saves can answer in the wrong order: the older reply never replaces newer data. */
+    function applyIncomingAppState_(data, reqToken, isWrite) {
       if (!data || !isMySubject_(data)) return;
       serverSubjectOk_ = true;
+      const readAt = Number(data.readAt) || 0;
+      if (isWrite && readAt && readAt < shownReadAt_) return;
+      shownReadAt_ = readAt;
       const incomingRev = (data.uiModes && typeof data.uiModes.rev === 'number') ? data.uiModes.rev : 0;
       const staleBySeq = (typeof hasPendingUiModeSync_ === 'function' && hasPendingUiModeSync_(reqToken));
       const staleByRev = (typeof lastAckedUiModeRev === 'number' && lastAckedUiModeRev > 0 && incomingRev < lastAckedUiModeRev);
@@ -626,7 +632,7 @@
         const payload = Object.assign({}, entry, { subject: SUBJECT_, clientMutationId: sentMutId, apiKey: getLocalApiKey() });
         google.script.run
           .withSuccessHandler(function(fresh) {
-            applyIncomingAppState_(fresh, reqUiModeSeq);
+            applyIncomingAppState_(fresh, reqUiModeSeq, true);
             lastSyncTs = Date.now();
             const curQ = getOfflineQueueMap();
             const stillSame = curQ[k] && curQ[k].clientMutationId === sentMutId;
@@ -683,6 +689,9 @@
     let loadRetries_ = 0, loadRetryTimer_ = 0;
     let loadProblem_ = '';                       // '' | 'failed' | 'offline': the last load ended without data
     let freshWanted_ = false;                    // a full re-read was asked for and hasn't arrived: every takeover or retry stays one
+    let freshAskedAt_ = 0;                       // when it was asked for
+    let freshCheck_ = false;                     // it was cut off: check that the quick copy asked for instead isn't older than that
+    let freshTwice_ = false;                     // this full read is already the second try
 
     function isLoadRunning_() { return !!activeLoad_ && (Date.now() - activeLoad_.startedAt) < LOAD_ANSWER_MAX_MS_; }
     function isPhoneOffline_() { return typeof navigator !== 'undefined' && navigator.onLine === false; }
@@ -705,7 +714,12 @@
       clearTimeout(loadRetryTimer_);
       loadRetryTimer_ = 0;
       if (!o.retry) loadRetries_ = 0;
-      if (o.forceFresh) freshWanted_ = true;
+      if (o.forceFresh) {
+        freshWanted_ = true;
+        if (!o.again) freshAskedAt_ = Date.now();
+        freshTwice_ = !!o.again;
+        freshCheck_ = false;
+      }
       const forceFresh = freshWanted_;
       const rBtn = document.getElementById('refreshBtn');
       if (!hasGasRun()) {
@@ -731,6 +745,9 @@
           if (forceFresh) freshWanted_ = false;
           applyIncomingAppState_(data, reqUiModeSeq);
           shownSeq_ = seq;
+          // The quick copy after a cut-off full read: if it is older than the ask, show it and read once more
+          const askAgain = freshCheck_ && !forceFresh && !!data && (Number(data.readAt) || Infinity) < freshAskedAt_;
+          freshCheck_ = false;
           lastSyncTs = Date.now();
           saveLocalCache(appState);
           try {
@@ -744,6 +761,7 @@
             if (ov) { ov.classList.add('is-hidden'); setTimeout(() => ov.classList.add('hidden'), 320); }
           }
           flushOfflineQueue();
+          if (askAgain) loadFromSheet(true, { forceFresh: true, again: true });
         })
         .withFailureHandler((err) => {
           if (activeLoad_ && activeLoad_.seq === seq) onLoadFailed_(err, silent); // an older load's failure doesn't matter any more
@@ -771,7 +789,10 @@
     function onLoadFailed_(err, silent) {
       activeLoad_ = null;
       // Gave up waiting: the server usually still finishes and keeps the result as its quick copy, so ask for that next
-      if (err && err.name === 'AbortError') freshWanted_ = false;
+      if (err && err.name === 'AbortError' && freshWanted_) {
+        freshWanted_ = false;
+        freshCheck_ = !freshTwice_;
+      }
       const msg = String(err && err.message ? err.message : err);
       const notConnected = SUBJECT_ !== 'AFM' && /not connected yet|Unknown subject/i.test(msg);
       const needsPin = /Unauthorized|Read-only mode/i.test(msg);
@@ -1374,11 +1395,6 @@
       const kind = (f.isWeekend ? 'weekend' : 'weekday') + (f.wakeKnown ? (f.wakeLate ? ' late-wake' : ' on-time') : '');
       if (f.basis === 'few') return `Too few days: only ${f.n || 0} past ${kind} day${f.n === 1 ? '' : 's'} to compare with (needs ${f.minN || 4}).`;
       return `${v.crashRiskPct}% · ${f.crashes} of ${f.n} past ${kind} days crashed.${f.wakeKnown ? '' : ' Updates once today\'s wake is logged.'}`;
-    }
-    function lifeBodyBaseTxt_() {
-      const b = appState && appState.life && appState.life.body;
-      if (!b || b.baseRhr == null) return 'your 6-month baseline (Health Baseline tab)';
-      return `your 6-month baseline (${fmtIsoDayMon(b.baseFrom)}–${fmtIsoDayMon(b.baseTo)}: RHR ${b.baseRhr} bpm, HRV ${b.baseHrv} ms)`;
     }
     function lifeJetlagTxt_() {
       const b = appState && appState.life && appState.life.body;
@@ -4158,7 +4174,7 @@
           if (fresh && fresh.todayISO && isMySubject_(fresh)) {
             const st = Object.assign({}, fresh);
             delete st.dayModeWrite;
-            applyIncomingAppState_(st, reqTok);
+            applyIncomingAppState_(st, reqTok, true);
             lastSyncTs = Date.now();
             saveLocalCache(appState);
             if (!isLogDirty) populateDropdowns();
@@ -4220,9 +4236,6 @@
     function lifeShortClock_(mins) {
       if (mins === null || mins === undefined || !isFinite(mins)) return '—';
       return fmtClockTime(mins).replace(/ (AM|PM)$/, '');
-    }
-    function lifeSigned_(mins) {
-      return (mins >= 0 ? '+' : '−') + fmtLifeMins(Math.abs(mins));
     }
 
     function renderLifeTab() {
@@ -6239,7 +6252,7 @@
       const reqUiModeSeqSave = captureUiModeReadToken_();
       google.script.run
         .withSuccessHandler(function(fresh) {
-          applyIncomingAppState_(fresh, reqUiModeSeqSave);
+          applyIncomingAppState_(fresh, reqUiModeSeqSave, true);
           lastSyncTs = Date.now();
           const qMap = getOfflineQueueMap();
           if (qMap[payload.targetISO] && qMap[payload.targetISO].clientMutationId === payload.clientMutationId) {
@@ -6263,7 +6276,7 @@
               const reqSeqBw = captureUiModeReadToken_();
               google.script.run
                 .withSuccessHandler(function(fresh) {
-                  applyIncomingAppState_(fresh, reqSeqBw);
+                  applyIncomingAppState_(fresh, reqSeqBw, true);
                   lastSyncTs = Date.now();
                   const qm = getOfflineQueueMap();
                   if (qm[payload.targetISO] && qm[payload.targetISO].clientMutationId === payload.clientMutationId) {
@@ -6373,7 +6386,7 @@
       }
       google.script.run
         .withSuccessHandler(function(fresh) {
-          applyIncomingAppState_(fresh, reqUiModeSeqUndo);
+          applyIncomingAppState_(fresh, reqUiModeSeqUndo, true);
           lastSyncTs = Date.now();
           const qMap = getOfflineQueueMap();
           // v11.1.1: Only clear the queue entry if it was the EXACT pre-Undo entry; never delete a newer edit queued while Undo was in flight

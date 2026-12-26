@@ -1,11 +1,9 @@
 <style>
-/* AFM WC 27 · Styles.html · v13.4.6 */
+/* AFM WC 27 · Styles.html · v13.4.7 */
 /* Prebuilt Utility CSS (v12.2 — Zero Tailwind CDN, <1s phone first paint) */
 *,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}
 button,input,select,textarea{font-family:inherit;font-size:100%;margin:0;padding:0}
 button{background:transparent;cursor:pointer}
-@keyframes tw-pulse{50%{opacity:.5}}
-@keyframes tw-spin{to{transform:rotate(360deg)}}
 .-mb-px{margin-bottom:-1px}
 .-right-0\.5{right:-0.125rem}
 .-rotate-90{transform:rotate(-90deg)}
@@ -418,11 +416,6 @@ button{background:transparent;cursor:pointer}
 .z-50{z-index:50}
 
     :root {
-      --canvas-bg: #eef0f3;
-      --surface: #ffffff;
-      --border-light: #d8dde6;
-      --ind-blue: #1d63dc;
-      --rsa-green: #22a055;
       --ink: #0f172a;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -908,7 +901,6 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     :root {
       --spring-ios: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
       --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
-      --aura-rgb: 29, 99, 220;
     }
 
     html, body {
@@ -1086,11 +1078,6 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); transform: scale(1); }
     }
 
-    /* #42 Live ambient mode aura wash */
-    body.mode-aura-normal   { --aura-rgb: 29, 99, 220; }
-    body.mode-aura-backlog  { --aura-rgb: 245, 158, 11; }
-    body.mode-aura-nrr      { --aura-rgb: 16, 185, 129; }
-    body.mode-aura-recovery { --aura-rgb: 244, 63, 94; }
     
 
     /* #45 Dynamic-Island-style floating pill toast */
@@ -1310,14 +1297,8 @@ border: 1px solid rgba(255, 255, 255, 0.80);
        AFM WC 27 v11.3 — iOS 26 Ultra-Translucent Crystal Glass (#2) & UI Craft
        ======================================================================== */
     :root {
-      --glass-blur: 28px;
-      --glass-sat: 210%;
-      --glass-sub-blur: 18px;
       --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-      --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
       --radius-card: 24px;
-      --radius-inner: 16px;
-      --radius-ctrl: 12px;
     }
 
     /* Calm neutral Apple pearl-mist ambient backdrop (soft crystal refraction, not neon blue) */
@@ -2660,15 +2641,10 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       border: 0.5px solid rgba(255, 255, 255, 0.22) !important;
       box-shadow: 0 6px 16px rgba(0, 0, 0, 0.40), inset 0 0 0 1px rgba(255, 255, 255, 0.06) !important;
     }
-    /* v12.7.6: Form | Stats | Guide and Planner | Cups as wide as the tab bar; extra room under the last card so it never touches them */
+    /* v12.7.6: Form | Stats | Guide and Planner | Cups as wide as the tab bar */
     .ios-photos-dock-wrap:not(.dock-minimized) .ios-sub-pill {
       width: 100%;
       max-width: 364px !important;
-    }
-    @media (max-width: 639px) {
-      body:has(.ios-sub-pill:not(.hidden)) main {
-        padding-bottom: 112px !important;
-      }
     }
     /* v12.7.4: Form | Stats (and Planner | Cups) sit tight on top of the tab bar */
     .ios-photos-dock-wrap:not(.dock-minimized) {

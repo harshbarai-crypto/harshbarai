@@ -1,4 +1,4 @@
-// AFM WC 27 · 23_state.ts · v13.4.6
+// AFM WC 27 · 23_state.ts · v13.4.7
 // App state: read the workbook once, compute every view, cache for 3 min. Friends (no PIN) get a whitelisted copy.
 
 function readHealthMeta_() {
@@ -37,21 +37,22 @@ function readLectures_(ss: Spreadsheet, forAppState = false): Lecture[] {
   const rows = Math.min(sheet.getLastRow(), CONFIG.MAX_LECTURE_ROWS), cols = Math.min(sheet.getLastColumn(), 14);
   const lectures = parseLectures_(rows > 0 && cols > 0 ? (sheet.getRange(1, 1, rows, cols).getValues() as Grid) : []);
   const json = JSON.stringify(lectures);
-  if (json.length < 95000) cache().put(subjectKey(CONFIG.CACHE_KEY_LECS), json, 21600);
+  if (json.length < 95000) cachePutSafe_(subjectKey(CONFIG.CACHE_KEY_LECS), json, 21600);
   return lectures;
 }
 
 function readSheetData_(ss: Spreadsheet, forceFresh = false) {
+  const readAt = Date.now(), todayISO = getCurrentStudyDayISO_();
   let plan: PlanConfig = { ...CONFIG.DEFAULT_PLAN };
   try {
     plan = readSummary(ss).plan;
+    noteRates_(plan, todayISO);
   } catch (e) {
     recordOnEditError_(e, 'readSheetData Summary');
   }
   const lectures = readLectures_(ss, true);
-  const todayISO = getCurrentStudyDayISO_();
   return {
-    plan, lectures, dailyVals: readDaily(ss).vals, healthMeta: readHealthMeta_(),
+    readAt, plan, lectures, dailyVals: readDaily(ss).vals, healthMeta: readHealthMeta_(),
     uiModes: readUiModes_(todayISO),
     // v12.8.14: pull-to-refresh also skips the Life Data cache, so a new office / home ping shows at once
     lifeData: readLifeDataFeed_(todayISO, forceFresh)
@@ -77,7 +78,7 @@ function computeAppState_(raw: SheetData, todayISO: string) {
   const tv = todayView(facts, todayISO);
   return {
     ...(SUBJECT_.id === 'AFM' ? {} : { subject: SUBJECT_.id }), // no subject = AFM, so AFM's reply is unchanged
-    version: CONFIG.VERSION, todayISO,
+    version: CONFIG.VERSION, todayISO, readAt: raw.readAt, // when the Sheets were read: tells the page which of two replies is newer
     deadlineISO: firstStr(plan.deadlineISO, CONFIG.DEADLINE_ISO), revDeadlineISO: firstStr(plan.revDeadlineISO, CONFIG.REV_DEADLINE_ISO), planConfig: plan,
     config: { version: CONFIG.VERSION, revRatio: CONFIG.REV_RATIO, plan, defaultMainSyllabusHrs: SUBJECT_.defaultMainHrs },
     outOfPlanRange: facts.outOfPlanRange, warnings: facts.warnings, health: raw.healthMeta,
@@ -218,7 +219,7 @@ function cachedAppState(key: string, studyISO: string): AppState | null {
 /** gen = the stamp from before the Sheets were read. If it changed, something was saved meanwhile and this result may miss it. */
 function storeQuickCopy(key: string, json: string, gen: string): void {
   if (json.length > 95000 || appStateGen() !== gen) return;
-  cache().put(key, json, APP_STATE_CACHE_TTL_SEC_);
+  if (!cachePutSafe_(key, json, APP_STATE_CACHE_TTL_SEC_)) return;
   if (appStateGen() !== gen) cache().remove(key); // saved in the moment between the check and the put
 }
 

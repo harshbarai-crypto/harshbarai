@@ -1,4 +1,4 @@
-// AFM WC 27 · 17_guardrails.ts · v13.4.6
+// AFM WC 27 · 17_guardrails.ts · v13.4.7
 // Sleep plan and the guardrail ladder: Recovery > Chain-Breaker > Boom-Bust > Monday Guard > always-on pace cap.
 // Tonight's hard cap is the earliest active cutoff, so a higher guardrail never relaxes a stricter one.
 

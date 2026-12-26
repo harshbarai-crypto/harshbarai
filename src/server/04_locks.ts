@@ -1,4 +1,4 @@
-// AFM WC 27 · 04_locks.ts · v13.4.6
+// AFM WC 27 · 04_locks.ts · v13.4.7
 // Past-day target locks (Daily Plan W/X + Summary!B10), their audit tab, and the onEdit trigger.
 
 const LOCK_BACKUP_HEADERS = ['Timestamp (IST)', 'Function', 'Row date', 'Old W', 'Old X', 'Old B10', 'New W', 'New X', 'New B10'];
@@ -30,11 +30,13 @@ function lockedUntil(ss: Spreadsheet, todayISO: string): string {
   return vals.map((r) => isoCell(r[0]) ?? '').reduce((max, iso) => (iso > max && iso <= todayISO ? iso : max), '');
 }
 
-interface LockEditCtx { editedRow?: number; oldValue?: number | null; caller?: string }
+/** skippedFrom: Summary!B10 itself was just moved by hand; days from here up to it are locked now, at the rates they showed. */
+interface LockEditCtx { editedRow?: number; oldValue?: number | null; caller?: string; skippedFrom?: string }
 
 /**
  * Locks Daily Plan W (lecture hrs) and X (revision hrs) for every unlocked day before cutoffISO
  * (B10 <= day < cutoff) at the rates in force before the edit, then moves Summary!B10 forward (never back).
+ * Days a hand-moved B10 jumped over are caught up too. Without an edit, a missed day gets the rates it really had.
  */
 function lockPastPlanTargets_(ss: Spreadsheet, cutoffISO: string, editCtx?: LockEditCtx): { lockedRows: number; cutoffISO?: string } {
   invalidateAppStateCache_();
@@ -42,12 +44,8 @@ function lockPastPlanTargets_(ss: Spreadsheet, cutoffISO: string, editCtx?: Lock
     const g = readDaily(ss);
     const sum = readSummary(ss);
     if (lockColsMissing(g)) return { lockedRows: 0 };
-    const oldB10 = sum.plan.newHoursFromISO;
-    const advance = oldB10 === '' || cutoffISO > oldB10;
-    const run: LockRun = {
-      cutoffISO, doneUntil: lockedUntil(ss, cutoffISO), oldB10, newB10: advance ? cutoffISO : oldB10, rates: ratesBeforeEdit(sum.plan, editCtx), ts: formatTimestampIST_(),
-      fnName: editCtx === undefined ? 'lockPastPlanTargets_' : firstStr(str(editCtx.caller), 'onEdit')
-    };
+    const run = lockRunOf(sum.plan, cutoffISO, lockedUntil(ss, cutoffISO), editCtx);
+    const { oldB10 } = run, advance = run.newB10 !== oldB10;
     const { updates, backup } = pastLockChanges(g, run);
     if (backup.length === 0 && advance) backup.push([run.ts, run.fnName, cutoffISO, '', '', oldB10, '', '', run.newB10]);
     appendLockBackupRows_(ss, backup);
@@ -57,11 +55,23 @@ function lockPastPlanTargets_(ss: Spreadsheet, cutoffISO: string, editCtx?: Lock
       sum.sheet.getRange(10, 2).setValue(new Date(y, m - 1, d));
     }
     SpreadsheetApp.flush();
+    invalidateAppStateCache_(); // again: a load that ran during the writes may have cached the old targets
     return { lockedRows: updates.length, cutoffISO };
   });
 }
 
-interface LockRun { cutoffISO: string; doneUntil: string; oldB10: string; newB10: string; rates: Rates; ts: string; fnName: string }
+function lockRunOf(plan: PlanConfig, cutoffISO: string, doneUntil: string, editCtx?: LockEditCtx): LockRun {
+  const oldB10 = plan.newHoursFromISO, edited = editCtx?.editedRow !== undefined;
+  const run = {
+    cutoffISO, doneUntil, oldB10, newB10: cutoffISO > oldB10 ? cutoffISO : oldB10, ts: formatTimestampIST_(),
+    skippedFrom: firstStr(editCtx?.skippedFrom, '9999'), ratesOn: edited ? () => ratesBeforeEdit(plan, editCtx) : ratesByDay(plan, cutoffISO),
+    fnName: editCtx === undefined ? 'lockPastPlanTargets_' : firstStr(str(editCtx.caller), 'onEdit')
+  };
+  if (edited) noteRates_(plan, getCurrentStudyDayISO_());
+  return run;
+}
+
+interface LockRun { cutoffISO: string; doneUntil: string; oldB10: string; newB10: string; skippedFrom: string; ratesOn: (iso: string) => Rates; ts: string; fnName: string }
 interface LockUpdate { row: number; w: number; x: number }
 
 function lockColsMissing(g: DailyGrid): boolean {
@@ -77,17 +87,57 @@ function ratesBeforeEdit(plan: PlanConfig, editCtx?: LockEditCtx): Rates {
   return rates;
 }
 
-/** W/X for each unlocked day in [B10, cutoff) that changes, with one backup row per change. */
+// ----- Rates per day: when the plan rates change, the day they were first seen on is remembered (Script Property, last 12) -----
+// FR's sheet has no edit trigger, so if the 1 AM job fails and a rate is then changed, this is how the missed day keeps its own rate.
+interface RateNote { iso: string; r: number[] }
+
+function rateNotes(): RateNote[] {
+  try {
+    const v = readJsonProp(subjectKey('RATE_HISTORY'));
+    return Array.isArray(v) ? (v as RateNote[]).filter((n) => isObj(n) && typeof n.iso === 'string' && Array.isArray(n.r) && n.r.length === RATE_KEYS.length) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Never throws: it runs while the app loads. Writes only when a rate differs from the last note. */
+function noteRates_(rates: Rates, iso: string): void {
+  try {
+    const notes = rateNotes(), last = notes[notes.length - 1], r = RATE_KEYS.map((k) => rates[k]);
+    if (last && (last.iso > iso || last.r.join() === r.join())) return;
+    props().setProperty(subjectKey('RATE_HISTORY'), JSON.stringify([...notes.filter((n) => n.iso !== iso), { iso, r }].slice(-12)));
+  } catch (e) {
+    console.error('rate history:', errMsg(e));
+  }
+}
+
+/** Yesterday (the day a normal 1 AM run locks) has the current rates; a day missed before that has the ones noted for it. */
+function ratesByDay(plan: PlanConfig, cutoffISO: string): (iso: string) => Rates {
+  const yesterday = addDaysISO_(cutoffISO, -1), notes = rateNotes();
+  noteRates_(plan, yesterday);
+  return (iso) => {
+    const note = iso < yesterday ? notes.filter((n) => n.iso <= iso).pop() : undefined;
+    return note ? (Object.fromEntries(RATE_KEYS.map((k, i) => [k, note.r[i]])) as Rates) : plan;
+  };
+}
+
+/** Before B10: only days it was moved past by hand. Already filled ones stay, unless that move is the edit being handled. */
+function staysAsIs(run: LockRun, iso: string, isFilled: boolean): boolean {
+  if (iso < run.doneUntil && isFilled) return true; // locked before: a blank, broken or moved-back B10 never re-prices it
+  if (run.oldB10 === '' || iso >= run.oldB10) return false;
+  return run.doneUntil === '' || iso < run.doneUntil || (isFilled && iso < run.skippedFrom);
+}
+
+/** W/X for each unlocked day before the cutoff that changes, with one backup row per change. */
 function pastLockChanges(g: DailyGrid, run: LockRun): { updates: LockUpdate[]; backup: Cell[][] } {
   const updates: LockUpdate[] = [];
   const backup: Cell[][] = [];
   for (const { r, iso, row } of datedRows(g)) {
     if (iso >= run.cutoffISO) break;
-    if (run.oldB10 !== '' && iso < run.oldB10) continue;
-    const { w, x } = lockedTargetsOf(g, row, run.rates);
     const oldW = blankAsEmpty(row[g.col.lockLec]);
     const oldX = blankAsEmpty(row[g.col.lockRev]);
-    if (iso < run.doneUntil && oldW !== '' && oldX !== '') continue; // locked before: a blank, broken or moved-back B10 never re-prices it
+    if (staysAsIs(run, iso, oldW !== '' && oldX !== '')) continue;
+    const { w, x } = lockedTargetsOf(g, row, run.ratesOn(iso));
     if (oldW === w && oldX === x) continue;
     updates.push({ row: r + 1, w, x });
     backup.push([run.ts, run.fnName, iso, oldW, oldX, run.oldB10, w, x, run.newB10]);
@@ -172,6 +222,7 @@ function repairLockedTargets_(dryRun?: boolean | { dryRun?: boolean }): { dryRun
       appendLockBackupRows_(ss, issues.map((i) => [ts, 'repairLockedTargets', i.iso, i.current, i.curX, b10, i.expected, i.curX, b10]));
       for (const i of issues) g.sheet.getRange(i.row, g.col.lockLec + 1).setValue(i.expected);
       SpreadsheetApp.flush();
+      invalidateAppStateCache_();
     }
     const result = { dryRun: isDry, issues: issues.map(({ iso, row, field, current, expected }) => ({ iso, row, field, current, expected })) };
     Logger.log(JSON.stringify(result));
@@ -180,7 +231,7 @@ function repairLockedTargets_(dryRun?: boolean | { dryRun?: boolean }): { dryRun
   return isDry ? scan() : withScriptLock('Busy repairing locked targets — please retry.', scan);
 }
 
-/** Simple trigger: drop caches; a Summary!B4:B9 rate edit first locks past days at the old rate. */
+/** Simple trigger: drop caches; a Summary!B4:B9 rate edit, or a new B10, first locks past days at the old rate. */
 function onEdit(e: GoogleAppsScript.Events.SheetsOnEdit | null): void {
   try {
     if (!e?.range) return;
@@ -197,19 +248,30 @@ function onEdit(e: GoogleAppsScript.Events.SheetsOnEdit | null): void {
   }
 }
 
-/** The edit overlaps Summary!B4:B9, the plan rate cells. */
+/** The edit overlaps Summary!B4:B10: the plan rates and the day they apply from. */
 function touchesRateCells(range: Range): boolean {
   const r = range.getRow(), c = range.getColumn();
-  return c <= 2 && c + range.getNumColumns() - 1 >= 2 && r <= 9 && r + range.getNumRows() - 1 >= 4;
+  return c <= 2 && c + range.getNumColumns() - 1 >= 2 && r <= 10 && r + range.getNumRows() - 1 >= 4;
 }
 
 function lockAfterRateEdit(range: Range, old: string | undefined): void {
   const hasOld = old !== undefined && old !== '';
   if ((range.getNumRows() > 1 || range.getNumColumns() > 1) && !hasOld) {
-    recordOnEditError_(new Error('Multi-cell paste on Summary!B4:B9 skipped past-day lock — edit one cell at a time so prior targets are preserved.'));
+    recordOnEditError_(new Error('Multi-cell paste on Summary!B4:B10 skipped past-day lock — edit one cell at a time so prior targets are preserved.'));
     return;
   }
   const oldValue = hasOld && !isNaN(Number(old)) ? Number(old) : null;
+  if (range.getRow() === 10) {
+    lockDaysJumpedOver(range.getSheet().getParent(), oldValue);
+    return;
+  }
   lockPastPlanTargets_(range.getSheet().getParent(), getCurrentStudyDayISO_(), { editedRow: range.getRow(), oldValue, caller: 'onEdit' });
   props().deleteProperty(subjectKey('LAST_ONEDIT_ERROR'));
+}
+
+/** B10 was just moved by hand. Past days between its old and new date showed the plan rates until now, so they are locked at those. B10 stays as typed. */
+function lockDaysJumpedOver(ss: Spreadsheet, oldSerial: number | null): void {
+  const today = getCurrentStudyDayISO_(), typed = readSummary(ss).plan.newHoursFromISO;
+  const from = oldSerial === null ? '' : utcIso(new Date(Date.UTC(1899, 11, 30) + Math.floor(oldSerial) * 86400000)); // a date cell's old value is a day number
+  lockPastPlanTargets_(ss, typed < today ? typed : today, { editedRow: 10, caller: 'onEdit', skippedFrom: from });
 }

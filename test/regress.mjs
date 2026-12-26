@@ -1,4 +1,5 @@
-// v13.4.5 regression tests: day locks, Off / Normal after the lock, timetable recalc after 1 AM, widget date, offline queue. node test/regress.mjs
+// v13.4.5 / v13.4.7 regression tests: day locks and rates, Off / Normal after the lock, caches, timetable recalc after 1 AM,
+// loads and saves that answer late, widget date, offline queue. node test/regress.mjs
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -71,6 +72,25 @@ function widgetDate(src, now) {
   return vm.runInContext(`${fnSource(src, 'getTodayIstISO')}; getTodayIstISO()`, ctx);
 }
 
+/** Runs a whole widget over stand-ins for Scriptable's objects. Returns the texts it shows, the URLs it asks and the files it keeps. */
+async function runWidget(src, { family = 'small', param = null, answer = null, files = {}, keychain = {}, now }) {
+  const texts = [], asked = [];
+  const any = () => new Proxy(function () {}, {
+    get: (_, k) => (k === Symbol.toPrimitive ? () => 1 : k === 'then' ? undefined : k === 'addText' || k === 'drawTextInRect' ? (t) => { texts.push(String(t)); return any(); } : any()),
+    set: () => true, apply: () => any(), construct: () => any()
+  });
+  const ctx = vm.createContext({
+    args: { widgetParameter: param }, config: { widgetFamily: family, runsInWidget: true }, Script: { setWidget() {}, complete() {} },
+    Keychain: { contains: (k) => k in keychain, get: (k) => keychain[k] }, Device: { isUsingDarkAppearance: () => true },
+    FileManager: { local: () => ({ documentsDirectory: () => '/d', joinPath: (a, b) => a + '/' + b, writeString: (f, t) => { files[f] = t; }, fileExists: (f) => f in files, readString: (f) => files[f] }) },
+    Request: class { constructor(url) { this.url = url; asked.push(url); } async loadJSON() { if (!answer) throw new Error('offline'); return answer(this.url); } }
+  });
+  for (const n of ['ListWidget', 'LinearGradient', 'Point', 'Size', 'Rect', 'Path', 'DrawContext', 'Color', 'Font', 'SFSymbol', 'DateFormatter']) ctx[n] = any();
+  vm.runInContext(`{ const R = Date; Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(${at(now)}); } static now() { return ${at(now)}; } getTimezoneOffset() { return -330; } }; }`, ctx);
+  await vm.runInContext(`(async () => {${src}\n})()`, ctx);
+  return { texts, asked, files };
+}
+
 /** flushOfflineQueue() from the page over the real google.script.run stand-in of the installed app (build_pwa.mjs), with one queued save. */
 function queuePage(page, pwaBuild, response) {
   const from = pwaBuild.indexOf('const gasRpcShim = `<script>'), to = pwaBuild.indexOf('</script>`', from);
@@ -94,6 +114,32 @@ function queuePage(page, pwaBuild, response) {
     queued: () => plain(vm.runInContext('Object.keys(getOfflineQueueMap())', ctx)),
     rejected: () => plain(vm.runInContext('Object.keys(getRejectedQueueMap())', ctx)),
     sent: () => ctx.sent
+  };
+}
+
+/** The page's own load and save-reply code over a google.script.run stand-in: calls = what was asked, answered by hand. */
+function loadPage(now) {
+  const names = ['updateUndoSnapshotFromWriteMeta_', 'applyIncomingAppState_', 'loadFromSheet', 'loadEnded_', 'onLoadFailed_'];
+  const vars = page.slice(page.indexOf('    const LOAD_RETRY_WAITS_MS_'), page.indexOf('\n\n', page.indexOf('    let freshWanted_')));
+  const ctx = vm.createContext({});
+  vm.runInContext(`
+    var RealDate = Date, NOW = ${at(now)}, timers = [], calls = [], toasts = [], renders = 0;
+    Date = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(NOW); } static now() { return NOW; } };
+    var setTimeout = (fn, ms) => { timers.push({ fn, at: NOW + ms }); return timers.length; }, clearTimeout = (id) => { if (id) timers[id - 1].fn = null; };
+    var localStorage = { setItem() {} }, UNDO_SNAP_KEY = 'u', document = { getElementById: () => null, hidden: false };
+    var SUBJECT_ = 'AFM', serverSubjectOk_ = false, appState = null, lastSavedSnapshot = null, lastSyncTs = 0, isLogDirty = false, pendingBootDraft_ = null, lastAckedUiModeRev = 0;
+    var google = { script: { get run() { const c = {}; const r = { withSuccessHandler(f) { c.ok = f; return r; }, withFailureHandler(f) { c.fail = f; return r; }, getAppState(a) { c.arg = a; calls.push(c); } }; return r; } } };
+    function hasGasRun() { return true; } function isMySubject_(d) { return (d.subject || 'AFM') === SUBJECT_; } function isLoadRunning_() { return !!activeLoad_; } function captureUiModeReadToken_() { return {}; } function getLocalApiKey() { return '1'; }
+    function hideLoadingOverlay_() {} function updateHealthUI() {} function flushOfflineQueue() {} function saveLocalCache() {} function populateDropdowns() {} function isPhoneOffline_() { return false; }
+    function renderAll() { renders++; } function subjectUnavailable_() {} function lastSyncLabel_() { return ''; } function showToast(t) { toasts.push(t); }
+    ${vars}
+    var shownReadAt_ = 0;
+    ${names.map((n) => fnSource(page, n)).join('\n')}`, ctx);
+  const go = (code) => plain(vm.runInContext(`(${code}) ?? null`, ctx));
+  return {
+    go, asks: () => go('calls.map((c) => !!c.arg.forceFresh)'),
+    answer: (i, data) => go(`(calls[${i}].ok(${JSON.stringify(data)}), 1)`), cutOff: (i) => go(`(calls[${i}].fail({ name: 'AbortError', message: 'timeout' }), 1)`),
+    wait: (ms) => go(`(() => { NOW += ${ms}; for (const t of timers) if (t.fn && t.at <= NOW) { const f = t.fn; t.fn = null; f(); } return 1; })()`)
   };
 }
 
@@ -129,7 +175,7 @@ const tests = {
       w.setNow('2026-12-23T01:42');
       w.lockTo('2026-12-23');
       assert.deepEqual(['2026-12-01', '2026-12-07', '2026-12-18'].map((d) => w.lock(d)), before, bad);
-      assert.deepEqual(w.lock('2026-12-21'), [9, 1], bad);
+      assert.deepEqual([w.lock('2026-12-21'), w.lock('2026-12-22')], [[4, 1], [9, 1]], bad + ': the missed day at the last rate known then');
       assert.equal(w.b10(), '2026-12-23');
     }
   },
@@ -194,6 +240,120 @@ const tests = {
     w.call('setDayMode', { subject: 'FR', targetISO: D, mode: 'normal' });
     assert.deepEqual([w.lock(D, 'FR'), w.lock('2026-12-07')], [was, afm]);
   },
+  'locks: moving B10 forward by hand locks the days it jumps over, at the rates they showed; B10 stays as typed': () => {
+    const serial = (iso) => String(Date.parse(iso + 'T00:00Z') / 86400000 + 25569);
+    for (const make of [appWorld, prefilled]) for (const [typed, last] of [['2026, 11, 20', '2026-12-19'], ['2026, 11, 28', '2026-12-19'], ['2026, 11, 18', '2026-12-17']]) {
+      const w = make('2026-12-15T01:42');
+      w.lockTo('2026-12-15'); // then the nightly job fails for days
+      w.setNow('2026-12-20T10:00');
+      w.setSummary(10, `new Date(${typed})`);
+      const b10 = w.b10(), before = w.lock('2026-12-20');
+      w.run(`(onEdit({ range: __books.AFM_BOOK.getSheetByName('Summary').getRange(10, 2), oldValue: '${serial('2026-12-15')}' }), 1)`);
+      assert.deepEqual(w.lock('2026-12-15'), [4, 1], typed);
+      assert.notDeepEqual(w.lock(last), make === prefilled ? [7, 0] : ['', ''], typed);
+      assert.deepEqual([w.lock('2026-12-20'), w.b10()], [before, b10], typed);
+      assert.equal(w.run(`__props.LAST_ONEDIT_ERROR`), null);
+    }
+  },
+  'locks: days that showed typed numbers because B10 was in the future keep them; blank ones are filled at night': () => {
+    const w = appWorld('2026-12-15T01:42');
+    w.lockTo('2026-12-15');
+    w.setSummary(10, 'new Date(2026, 11, 28)');
+    w.setCell('2026-12-15', W, 6); w.setCell('2026-12-15', X, 2);
+    w.setNow('2026-12-17T01:42');
+    w.run('autoCloseDay_()');
+    assert.deepEqual([w.lock('2026-12-15'), w.lock('2026-12-16'), w.lock('2026-12-17')], [[6, 2], [4, 1], ['', '']]);
+    assert.equal(w.b10(), '2026-12-28');
+  },
+  'rates: a day the 1 AM job missed keeps its own rate when the rate is changed afterwards (AFM and FR)': () => {
+    for (const s of ['AFM', 'FR']) {
+      const [d0, d1, d2, d3] = s === 'FR' ? ['2027-01-18', '2027-01-19', '2027-01-20', '2027-01-21'] : ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10'], subject = s === 'FR' ? { subject: 'FR' } : {};
+      const w = appWorld(d1 + 'T01:42', { fr: true });
+      const setRate = (v) => w.run(`(__books.${s}_BOOK.getSheetByName('Summary').values[3][1] = ${v}, 1)`);
+      setRate(5);
+      w.run('autoCloseDay_()');
+      w.setNow(d1 + 'T10:00'); w.call('getAppState', { ...subject, forceFresh: true });
+      w.setNow(d2 + 'T10:00'); setRate(9); w.call('getAppState', { ...subject, forceFresh: true }); // the night of d2 was missed
+      w.setNow(d3 + 'T01:42'); w.run('autoCloseDay_()');
+      assert.deepEqual([d0, d1, d2].map((d) => w.lock(d, s)[0]), [5, 5, 9], s);
+    }
+  },
+  'rates: an ordinary night still locks yesterday at the rate in the sheet, even if the app was never opened': () => {
+    const w = appWorld('2027-01-19T01:42', { fr: true });
+    w.run('autoCloseDay_()');
+    w.run(`(__books.FR_BOOK.getSheetByName('Summary').values[3][1] = 8, 1)`);
+    w.setNow('2027-01-20T01:42'); w.run('autoCloseDay_()');
+    assert.equal(w.lock('2027-01-19', 'FR')[0], 8);
+    const notes = w.run('JSON.parse(__props.FR_RATE_HISTORY)');
+    assert.deepEqual(notes.map((n) => [n.iso, n.r[0]]).at(-1), ['2027-01-19', 8]);
+  },
+  'rates: a broken history, or no room to write it, never stops the lock or the app': () => {
+    const w = appWorld('2026-12-20T01:42');
+    w.run(`(__props.RATE_HISTORY = 'x{', 1)`);
+    w.lockTo('2026-12-20');
+    assert.deepEqual(w.lock('2026-12-07'), [4, 1]);
+    w.run(`(__failProps = ['RATE_HISTORY'], __books.AFM_BOOK.getSheetByName('Summary').values[3][1] = 8, 1)`);
+    assert.equal(w.call('getAppState', { forceFresh: true }).planConfig.wdLec, 8);
+    assert.equal(w.lockTo('2026-12-22').lockedRows, 2);
+  },
+  'cache: a load while the lock or the nightly Done check is writing never leaves the old plan behind': () => {
+    const w = appWorld('2026-12-20T01:42');
+    w.run(`(() => { const s = __books.AFM_BOOK.getSheetByName('Lock backup') || __books.AFM_BOOK.insertSheet('Lock backup'); const own = s.appendRow; let once = true;
+      s.appendRow = function (r) { if (once) { once = false; getAppState({ apiKey: '1234' }); } return own.call(this, r); }; return 1; })()`);
+    w.lockTo('2026-12-20');
+    assert.equal(w.call('getAppState').planConfig.newHoursFromISO, '2026-12-20');
+    const n = appWorld('2026-12-07T01:42'); // 6 Dec was logged but not marked Done
+    n.run(`(() => { globalThis.__gens = []; const own = SpreadsheetApp.flush; SpreadsheetApp.flush = () => { getAppState({ apiKey: '1234' }); __gens.push(__cache.AFM_APPSTATE_GEN); return own(); }; return 1; })()`);
+    n.setCell('2026-12-06', 9, '');
+    n.run('autoCloseDay_()');
+    assert.ok(n.run('__gens.length') >= 2, 'the lock and the Done check both wrote');
+    assert.notEqual(n.run('__cache.AFM_APPSTATE_GEN'), n.run('__gens.at(-1)'), 'cleared once more after the last write');
+  },
+  'cache: a copy Google refuses costs only speed; the app and the Life data still load': () => {
+    for (const part of ['life_data_feed', 'APPSTATE_1', 'lec']) {
+      const w = appWorld('2026-12-06T10:00'), ref = appWorld('2026-12-06T10:00').call('getAppState');
+      w.run(`(() => { const own = CacheService.getScriptCache; CacheService.getScriptCache = () => { const c = own(), put = c.put;
+        c.put = (k, v) => { if (k.toLowerCase().includes('${part}'.toLowerCase())) throw new Error('Argument too large: value'); put(k, v); }; return c; }; return 1; })()`);
+      assert.deepEqual(w.call('getAppState'), ref, part);
+      assert.ok(ref.lifeData && !ref.lifeData.error);
+    }
+  },
+  'loads: a pull-to-refresh that is cut off shows the quick copy, and reads once more only if that copy is older than the pull': () => {
+    const t0 = at('2026-12-26T10:00');
+    for (const [readAt, more] of [[t0 - 120000, 1], [t0 + 9000, 0]]) {
+      const p = loadPage('2026-12-26T10:00');
+      p.go('(loadFromSheet(true, { forceFresh: true }), 1)');
+      p.wait(25000); p.cutOff(0); p.wait(1500);
+      assert.deepEqual(p.asks(), [true, false]);
+      p.answer(1, { todayISO: 'x', readAt });
+      assert.equal(p.go('appState.readAt'), readAt, 'shown at once');
+      assert.deepEqual(p.asks(), more ? [true, false, true] : [true, false]);
+      if (!more) continue;
+      p.wait(25000); p.cutOff(2); p.wait(1500);
+      p.answer(3, { todayISO: 'x', readAt });
+      p.wait(60000);
+      assert.deepEqual(p.asks(), [true, false, true, false], 'then it stops: no endless reloading');
+    }
+  },
+  'loads: an ordinary load, and a server that sends no time, work as before': () => {
+    const p = loadPage('2026-12-26T10:00');
+    p.go('(loadFromSheet(true), 1)');
+    p.answer(0, { todayISO: 'a' });
+    p.go('(loadFromSheet(true, { forceFresh: true }), 1)');
+    p.wait(25000); p.cutOff(1); p.wait(1500); p.answer(2, { todayISO: 'b' });
+    assert.deepEqual([p.asks(), p.go('appState.todayISO')], [[false, true, false], 'b']);
+  },
+  'saves: a late reply to an older save never replaces newer data or takes over Undo': () => {
+    const p = loadPage('2026-12-26T10:00');
+    const reply = (n, readAt) => JSON.stringify({ n, readAt, lastWriteMeta: { targetISO: 'd' + n, rowRevision: String(readAt), priorSnapshot: { targetISO: 'd' + n } } });
+    const land = (r) => p.go(`(applyIncomingAppState_(${r}, {}, true), updateUndoSnapshotFromWriteMeta_(${r}), 1)`);
+    land(reply(2, 2000)); land(reply(1, 1000));
+    assert.deepEqual([p.go('appState.n'), p.go('lastSavedSnapshot.targetISO')], [2, 'd2']);
+    land(reply(3, 3000));
+    assert.deepEqual([p.go('appState.n'), p.go('lastSavedSnapshot.targetISO')], [3, 'd3']);
+    p.go(`(applyIncomingAppState_({ n: 4 }, {}, true), 1)`);
+    assert.equal(p.go('appState.n'), 4, 'a server without the time stamp: as before');
+  },
   'timetable: recalc past 1 AM on yesterday\'s screen loads the new day; 12:30 AM still counts as the same night': () => {
     const p = recalcPage(page, '2026-12-27T01:01', '2026-12-26');
     p.go('recalcTimetableFromNow_()');
@@ -215,6 +375,31 @@ const tests = {
   'widgets: the study day is right around the clock': () => {
     for (const f of WIDGETS) for (const [t, d] of [['00:30', '25'], ['00:59', '25'], ['01:00', '26'], ['04:20', '26'], ['06:29', '26'], ['12:00', '26'], ['23:59', '26']]) {
       assert.equal(widgetDate(read(f), `2026-12-26T${t}`), `2026-12-${d}`, t);
+    }
+  },
+  'widgets: the parameter FR shows FR on every size, with its own offline copy; without it AFM is as before': async () => {
+    const w = appWorld('2027-01-20T10:00', { fr: true }), EXEC = 'https://script.google.com/macros/s/' + 'x'.repeat(20) + '/exec';
+    const answer = (url) => w.run(`JSON.parse(doGet({ parameter: ${JSON.stringify(Object.fromEntries(new URL(url).searchParams))} }).text)`);
+    const now = '2027-01-20T10:00';
+    for (const f of WIDGETS) {
+      const src = read(f), files = {};
+      const go = (o) => runWidget(src, { answer, files, now, ...o });
+      for (const [param, tail] of [[null, '/exec?api=1'], ['AFM', '/exec?api=1'], [' fr ', '/exec?api=1&subject=FR'], [EXEC, EXEC + '?api=1'], [`{"subject":"FR"}`, '/exec?api=1&subject=FR'],
+        [`{"url":"${EXEC}","key":"1234"}`, EXEC + '?api=1&k=1234'], [`{"url":"${EXEC}","key":"1234","subject":"fr"}`, EXEC + '?api=1&k=1234&subject=FR']]) {
+        const { asked } = await go({ param });
+        assert.ok(asked.length === 1 && asked[0].endsWith(tail), `${param}: ${asked}`);
+      }
+      assert.equal((await go({ param: 'FR', keychain: { AFM_WC27_API_KEY: '1234' } })).asked[0].split('?')[1], 'api=1&k=1234&subject=FR');
+      const [afm, fr] = Object.keys(files).sort((a, b) => a.length - b.length);
+      assert.equal(Object.keys(files).length, 2);
+      assert.match(fr, /\/fr_afm_wc27_widget_/);
+      assert.notEqual(files[afm], files[fr]);
+      for (const family of f.includes('07a') ? ['small', 'medium', 'large', 'accessoryCircular'] : ['small', 'large', 'extraLarge']) {
+        const [a, b] = [await go({ family }), await go({ family, param: 'FR' })];
+        assert.ok(!a.texts.some((t) => /\bFR\b/.test(t)) && b.texts.some((t) => /\bFR\b/.test(t)) && !b.texts.some((t) => /AFM/.test(t)), `${f} ${family}: ${b.texts}`);
+      }
+      const off = await runWidget(src, { family: 'large', param: 'FR', files: { [afm]: files[afm] }, now });
+      assert.ok(off.texts.includes('Offline — open FR WC 27 to sync.'), 'offline with only an AFM copy: says so, never shows AFM numbers');
     }
   },
   'offline queue: a Google outage keeps the save queued; a real refusal goes to Sync Issues': async () => {
