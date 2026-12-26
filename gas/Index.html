@@ -1,4 +1,4 @@
-<!-- AFM WC 27 · Index.html · v13.4.2 -->
+<!-- AFM WC 27 · Index.html · v13.4.3 -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -587,6 +587,22 @@
             <div id="v1146DowSvgWrap" class="pt-1"></div>
             <div id="v1146DowScrub" class="apple-chart-scrub text-[10px] font-medium text-[#475569] tabular-nums">Tap any day bar for median vs. mean</div>
           </div>
+        </div>
+
+        <!-- v13.4.3: Weekly Output (Mon-Sun): lectures + revision a week vs that week's plan -->
+        <div id="weekOutCard" class="paper-card p-3.5 space-y-2 hidden">
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" onclick="showStatTip('weekOut')" class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] cursor-pointer text-left whitespace-nowrap">Weekly Output (Mon–Sun)&nbsp;<span class="normal-case">ⓘ</span></button>
+            <span id="weekOutBadge" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums whitespace-nowrap">—</span>
+          </div>
+          <div id="weekOutHeadline" class="text-xs font-semibold text-[#0b1526] leading-snug">—</div>
+          <div id="weekOutSvgWrap" class="pt-1"></div>
+          <div class="worm-legend text-[10px] text-[#475569]">
+            <span class="worm-key"><span class="wk-out-sw wk-out-sw-lec"></span>Lectures</span>
+            <span class="worm-key"><span class="wk-out-sw wk-out-sw-rev"></span>Revision</span>
+            <span class="worm-key"><span class="worm-swatch wk-out-sw-plan"></span>Plan</span>
+          </div>
+          <div id="weekOutScrub" class="apple-chart-scrub text-[10px] font-medium text-[#475569] tabular-nums">Tap any week to inspect</div>
         </div>
 
         <!-- 7-Day Leak Heatmap (Mon -> Sun) -->

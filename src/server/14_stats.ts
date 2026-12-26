@@ -1,4 +1,4 @@
-// AFM WC 27 · 14_stats.ts · v13.4.2
+// AFM WC 27 · 14_stats.ts · v13.4.3
 // Study stats: the goal (two finish lines), recent form, Performance Index, streaks, hours lost.
 
 function calcStats_(arr: readonly number[]) {
@@ -148,6 +148,27 @@ function weekTotals(rows: readonly DayRow[], todayISO: string) {
   };
 }
 
+/**
+ * v13.4.3: actual vs planned hours of every Mon-Sun week so far (rows go top to bottom, by date), counted like weekTotals.
+ * W1 starts on the first Monday; the days before it are W0. The current week carries its full plan.
+ */
+function weeklyHistoryOf(rows: readonly DayRow[], todayISO: string) {
+  const weeks: { wk: number; startISO: string; endISO: string; lec: number; rev: number; lecPlan: number; revPlan: number }[] = [];
+  for (const d of rows) {
+    const dow = isoDow_(d.iso);
+    const sunIso = addDaysISO_(d.iso, dow === 0 ? 0 : 7 - dow);
+    let w = weeks[weeks.length - 1];
+    if (w?.endISO !== sunIso) {
+      if (d.iso > todayISO) break;
+      w = { wk: w ? w.wk + 1 : Number(dow === 1), startISO: d.iso, endISO: sunIso, lec: 0, rev: 0, lecPlan: 0, revPlan: 0 };
+      weeks.push(w);
+    }
+    if (d.iso <= todayISO) { w.lec += d.creditedWatchedHrs; w.rev += d.revDoneHrs; }
+    if (!d.isDayOff) { w.lecPlan += d.lecTargetHrs; w.revPlan += d.revTargetHrs; }
+  }
+  return weeks.map((w) => ({ ...w, lec: r1(w.lec), rev: r1(w.rev), lecPlan: r1(w.lecPlan), revPlan: r1(w.revPlan), isCurrent: w.endISO >= todayISO }));
+}
+
 interface TypeAcc { vals: number[]; tot: number[]; act: number; tgt: number }
 /** Running totals over the finished days up to today. */
 interface StatsAcc {
@@ -183,7 +204,7 @@ function computeStats_(facts: Facts, match: MatchResult, todayISO: string, plan:
   const out: StatsOut = { ovStats: calcStats_(a.allVals), goal: computeGoal_(facts, todayISO, plan), todayISO };
   return {
     ...formStats(a, out.ovStats), ...perfOf(a, facts, todayISO), ...habitStats(a, facts, out),
-    ...paceStats(a, facts, out), ...weekTotals(dailyRows, todayISO), last7Days: a.last7.slice(-7)
+    ...paceStats(a, facts, out), ...weekTotals(dailyRows, todayISO), weeklyHistory: weeklyHistoryOf(dailyRows, todayISO), last7Days: a.last7.slice(-7)
   };
 }
 

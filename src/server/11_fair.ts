@@ -1,4 +1,4 @@
-// AFM WC 27 · 11_fair.ts · v13.4.2
+// AFM WC 27 · 11_fair.ts · v13.4.3
 // How a day is judged. Plan Target = lectures + revision target (syllabus truth). Fair Target (office DLS)
 // lowers it when office ran late and raises it when office ended early; it judges hits, streaks and crashes only.
 

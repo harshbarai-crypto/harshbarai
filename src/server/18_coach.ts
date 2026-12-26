@@ -1,4 +1,4 @@
-// AFM WC 27 · 18_coach.ts · v13.4.2
+// AFM WC 27 · 18_coach.ts · v13.4.3
 // Coach: up to 4 cards, most urgent first. Sleep guardrails override hero-marathon orders.
 
 type Severity = 'CRITICAL' | 'HIGH' | 'WATCH';

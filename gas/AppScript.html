@@ -1,5 +1,5 @@
 <script>
-// AFM WC 27 · AppScript.html · v13.4.2
+// AFM WC 27 · AppScript.html · v13.4.3
     // v13.1.1: two tournaments, AFM WC 27 and FR WC 27. The pick is read once per page load; switching reloads the page,
     // so nothing in memory carries over. AFM keeps its old storage keys, FR's end in _fr. PIN and dark mode are shared.
     const SUBJECT_KEY = 'wc27_subject_v1';
@@ -1521,6 +1521,16 @@
           ],
           act: 'Start your first Saturday/Sunday lecture before 10 AM to lift this share.'
         },
+        weekOut: {
+          title: 'Weekly Output (Mon–Sun)',
+          bullets: [
+            'How to read\nOne bar a week: blue = lectures, amber = revision. The short line is that week\'s plan. Tap a bar for its numbers.',
+            'Week numbers\nW1 starts on the first Monday of your plan. W0 is the day or days before it.',
+            `Average\nOnly finished full weeks count${weekOutAvg_(st.weeklyHistory || []) ? ` (${weekOutAvg_(st.weeklyHistory || []).n} so far)` : ''}. W0 and the week still running are left out.`,
+            'This week\nThe paler bar is still running, and its % is against the full week\'s plan, like This Week on Form.'
+          ],
+          act: 'Try to end each week a little closer to its plan line than the last one.'
+        },
         wkndHrs: {
           title: `Weekend Hours (${wkndAvgHrs_(st).toFixed(1)}h / weekend)`,
           bullets: [
@@ -2155,6 +2165,7 @@
       renderLifeTab();
       renderCommuteTab();
       renderWormChart();
+      renderWeeklyOutput_();
       renderGuideTab();
 
       // Standing overview (Combined = Lectures + Revision at 1h per 3h rule)
@@ -4860,6 +4871,60 @@
       </svg>`;
     }
 
+    // ===== v13.4.3: Weekly Output (Mon–Sun): one stacked bar a week, plan tick, tap to inspect =====
+    let wkOutSel_ = ''; // startISO of the tapped week ('' = the latest)
+    function pickWeekOut_(startISO) { wkOutSel_ = startISO; renderWeeklyOutput_(); }
+    const weekOutTotal_ = (w) => Math.round((w.lec + w.rev) * 10) / 10; // the two shown numbers added up
+    /** Average of the finished full weeks (not W0, the week still running, or an empty week with no plan); null = none yet. */
+    function weekOutAvg_(weeks) {
+      const full = weeks.filter(w => w.wk > 0 && !w.isCurrent && w.lecPlan + w.revPlan + weekOutTotal_(w) > 0);
+      return full.length ? { n: full.length, avg: full.reduce((s, w) => s + weekOutTotal_(w), 0) / full.length } : null;
+    }
+    function weekOutMsg_(w) {
+      const plan = w.lecPlan + w.revPlan, tot = weekOutTotal_(w);
+      const dates = w.startISO === w.endISO ? fmtIsoDayMon(w.startISO) : `${fmtIsoDayMon(w.startISO)} – ${fmtIsoDayMon(w.endISO)}`;
+      return `W${w.wk} · ${dates} · Lec ${w.lec.toFixed(1)} + Rev ${w.rev.toFixed(1)} = ${tot.toFixed(1)}h · ${plan > 0 ? Math.round(tot / plan * 100) + '% Plan' + (w.isCurrent ? ' so far' : '') : 'no plan'}`;
+    }
+
+    function renderWeeklyOutput_() {
+      const card = document.getElementById('weekOutCard');
+      if (!card) return;
+      const weeks = (appState && appState.studyStats && appState.studyStats.weeklyHistory) || [];
+      card.classList.toggle('hidden', !weeks.length); // an older server doesn't send it
+      if (!weeks.length) return;
+      const last = weeks[weeks.length - 1], sel = weeks.find(w => w.startISO === wkOutSel_) || last;
+      const av = weekOutAvg_(weeks);
+      lifeSetTxt_('weekOutBadge', av ? `Avg ${av.avg.toFixed(1)}h/wk` : 'Avg after W1');
+      const best = weeks.filter(w => w.wk > 0).sort((a, b) => weekOutTotal_(b) - weekOutTotal_(a))[0];
+      lifeSetTxt_('weekOutHeadline', `${last.isCurrent ? 'This week' : 'Last week'}: ${weekOutTotal_(last).toFixed(1)}h${last.lecPlan + last.revPlan > 0 ? ` of ${(last.lecPlan + last.revPlan).toFixed(1)}h planned` : ', nothing planned'}.${best && weekOutTotal_(best) > 0 ? ` Best: W${best.wk}, ${weekOutTotal_(best).toFixed(1)}h.` : ''}`);
+      lifeSetTxt_('weekOutScrub', weekOutMsg_(sel));
+
+      const W = 320, H = 150, padL = 24, padR = 6, padT = 14, padB = 20, base = H - padB;
+      const maxY = Math.max(10, Math.ceil(Math.max.apply(null, weeks.map(w => Math.max(weekOutTotal_(w), w.lecPlan + w.revPlan))) / 10) * 10);
+      const yOf = v => padT + (1 - v / maxY) * (base - padT);
+      const slotW = (W - padL - padR) / Math.max(weeks.length, 6), barW = Math.min(24, slotW * 0.62);
+      const every = Math.ceil(weeks.length / 12); // FR runs longer: label every 2nd week when it gets tight
+      const bars = weeks.map((w, i) => {
+        const cx = padL + (i + 0.5) * slotW, x = (cx - barW / 2).toFixed(1), tot = weekOutTotal_(w), plan = w.lecPlan + w.revPlan;
+        const yLec = yOf(w.lec), yTop = yOf(tot), yPlan = yOf(plan);
+        const nearTick = plan > 0 && yTop - yPlan < 13 && yTop - yPlan > -3; // the number would sit on the plan tick: put it above
+        const yTxt = (nearTick ? Math.min(yPlan, yTop) : yTop) - 4;
+        const showLbl = (weeks.length - 1 - i) % every === 0;
+        return `<g class="cursor-pointer" onclick="pickWeekOut_('${escapeHtml_(w.startISO)}')">
+          <rect x="${(cx - slotW / 2).toFixed(1)}" y="0" width="${slotW.toFixed(1)}" height="${H}" rx="6" class="${w === sel ? 'wk-out-sel' : 'wk-out-hit'}"/>
+          <g${w.isCurrent ? ' opacity="0.62"' : ''}>
+            ${w.lec > 0 ? `<rect x="${x}" y="${yLec.toFixed(1)}" width="${barW.toFixed(1)}" height="${(base - yLec).toFixed(1)}" rx="2.5" class="wk-out-lec"/>` : ''}
+            ${w.rev > 0 ? `<rect x="${x}" y="${yTop.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(1, yLec - yTop - (w.lec > 0 ? 1 : 0)).toFixed(1)}" rx="2.5" class="wk-out-rev"/>` : ''}
+          </g>
+          ${plan > 0 ? `<line x1="${(cx - barW / 2 - 2).toFixed(1)}" x2="${(cx + barW / 2 + 2).toFixed(1)}" y1="${yPlan.toFixed(1)}" y2="${yPlan.toFixed(1)}" class="wk-out-plan"/>` : ''}
+          ${showLbl ? `<text x="${cx.toFixed(1)}" y="${yTxt.toFixed(1)}" text-anchor="middle" class="apple-chart-axis-txt">${Math.round(tot)}</text>
+          <text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle" class="apple-chart-axis-txt">W${w.wk}</text>` : ''}
+        </g>`;
+      }).join('');
+      const grid = [0, maxY / 2, maxY].map(v => `<line x1="${padL}" x2="${W - padR}" y1="${yOf(v).toFixed(1)}" y2="${yOf(v).toFixed(1)}" class="apple-chart-hairline"/><text x="2" y="${(yOf(v) + 3).toFixed(1)}" class="apple-chart-axis-txt">${v}${v === 0 ? 'h' : ''}</text>`).join('');
+      document.getElementById('weekOutSvgWrap').innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="apple-chart-svg" role="img" aria-label="Hours a week, lectures plus revision, against the plan">${grid}${bars}</svg>`;
+    }
+
     function renderLifeDataSignals() {
       const prBar = document.getElementById('pitchReportBar');
       const sigCard = document.getElementById('dailySignalsCard');
@@ -5296,6 +5361,8 @@
       const isSun = dayShort === 'sun' || lblUp.startsWith('SUN');
       let lecM = appState.todayTargetMins || 0;
       let revM = appState.todayRevTargetMins || 0;
+      // v13.4.3: round the day's total once (as the Plan cards do); revision takes what lectures leave, so Live never shows 1 min more
+      const setHrs = (lecH, revH) => { lecM = Math.round(lecH * 60); revM = Math.max(0, Math.round((lecH + revH) * 60) - lecM); };
       // Finding D fix: Apply Backlog Clearer scenario ONLY when schedulable AND todayISO is an eligible date inside [fromIso, toIso]
       const todayIsoCur = (appState && appState.todayISO) ? appState.todayISO : '';
       const todayInBkWin = Boolean(
@@ -5305,11 +5372,9 @@
         !getOffDatesSet().has(todayIsoCur)
       );
       if (activeScenario === 'backlog' && todayInBkWin) {
-        lecM = Math.round((isSat ? lastBkCalc.newSatL : (isSun ? lastBkCalc.newSunL : lastBkCalc.newWdL)) * 60);
-        revM = Math.round((isSat ? lastBkCalc.newSatR : (isSun ? lastBkCalc.newSunR : lastBkCalc.newWdR)) * 60);
+        setHrs(isSat ? lastBkCalc.newSatL : (isSun ? lastBkCalc.newSunL : lastBkCalc.newWdL), isSat ? lastBkCalc.newSatR : (isSun ? lastBkCalc.newSunR : lastBkCalc.newWdR));
       } else if (activeScenario === 'nrr' && lastNrrCalc) {
-        lecM = Math.round((isSat ? lastNrrCalc.reqSatL : (isSun ? lastNrrCalc.reqSunL : lastNrrCalc.reqWdL)) * 60);
-        revM = Math.round((isSat ? lastNrrCalc.reqSatR : (isSun ? lastNrrCalc.reqSunR : lastNrrCalc.reqWdR)) * 60);
+        setHrs(isSat ? lastNrrCalc.reqSatL : (isSun ? lastNrrCalc.reqSunL : lastNrrCalc.reqWdL), isSat ? lastNrrCalc.reqSatR : (isSun ? lastNrrCalc.reqSunR : lastNrrCalc.reqWdR));
       }
       return { lecM, revM };
     }

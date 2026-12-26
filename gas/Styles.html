@@ -1,5 +1,5 @@
 <style>
-/* AFM WC 27 · Styles.html · v13.4.2 */
+/* AFM WC 27 · Styles.html · v13.4.3 */
 /* Prebuilt Utility CSS (v12.2 — Zero Tailwind CDN, <1s phone first paint) */
 *,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}
 button,input,select,textarea{font-family:inherit;font-size:100%;margin:0;padding:0}
@@ -3311,5 +3311,21 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       border: 1px solid rgba(255, 255, 255, 0.16) !important;
     }
     body.dark-mode #healthModal .glass-sub { background: rgba(255, 255, 255, 0.07) !important; border-color: rgba(255, 255, 255, 0.12) !important; }
+
+    /* ===== v13.4.3: Weekly Output (Mon-Sun) ===== */
+    .wk-out-lec { fill: #2563eb; }
+    .wk-out-rev { fill: #f59e0b; }
+    .wk-out-plan { stroke: #334155; stroke-width: 1.6; stroke-linecap: round; }
+    .wk-out-hit { fill: transparent; }
+    .wk-out-sel { fill: rgba(37, 99, 235, 0.09); }
+    .wk-out-sw { display: inline-block; width: 9px; height: 9px; border-radius: 3px; }
+    .wk-out-sw-lec { background: #2563eb; }
+    .wk-out-sw-rev { background: #f59e0b; }
+    .wk-out-sw-plan { border-color: #334155; }
+    body.dark-mode .wk-out-lec { fill: #3b82f6; }
+    body.dark-mode .wk-out-plan { stroke: #e2e8f0; }
+    body.dark-mode .wk-out-sel { fill: rgba(148, 163, 184, 0.16); }
+    body.dark-mode .wk-out-sw-lec { background: #3b82f6; }
+    body.dark-mode .wk-out-sw-plan { border-color: #e2e8f0; }
 
 </style>

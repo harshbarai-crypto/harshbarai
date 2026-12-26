@@ -1,4 +1,4 @@
-// AFM WC 27 · check-stamps.mjs · v13.4.2
+// AFM WC 27 · check-stamps.mjs · v13.4.3
 // Every app script and page carries "AFM WC 27 · <file name> · v<CONFIG.VERSION>" in its first 3 lines.
 // Fails when a stamp is missing or still shows an older version (widgets and build_pwa.mjs are left out on purpose).
 import fs from 'node:fs';
