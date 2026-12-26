@@ -1,4 +1,4 @@
-// AFM WC 27 · 00_config.ts · v13.3.2
+// AFM WC 27 · 00_config.ts · v13.4.0
 // AFM World Cup Tracker: the Apps Script server. Settings and the shapes every other file shares.
 
 type Cell = string | number | boolean | Date;
@@ -33,7 +33,7 @@ const SHEETS = { SUMMARY: 'Summary', DAILY: 'Daily Plan', LECTURES: 'Lectures', 
 const MAIN_SYLLABUS_END_LEC = 'Amend_IRRM';
 
 const CONFIG = {
-  VERSION: '13.3.2',
+  VERSION: '13.4.0',
   DEADLINE_ISO: '2026-12-31', // lectures finish line (Summary "Hard deadline" wins)
   REV_DEADLINE_ISO: '2027-01-05', // 3:1 revision finish line (Summary "Revision deadline" wins)
   DEFAULT_MAIN_SYLLABUS_HRS: 246.07,
@@ -86,6 +86,9 @@ interface Lecture { code: string; topic: string; concepts: string; startHrs: num
 
 type DayType = 'wd' | 'sat' | 'sun';
 type WeekendMode = 'off' | 'wfh' | 'normal';
+/** v13.4.0 Day Mode of a Daily Plan row, any day: off = Day off? Y (S); wfh = an override in AF / AG; else normal. Hours: null = blank cell. */
+type DayPlanMode = 'off' | 'wfh' | 'normal';
+interface DayPlan { mode: DayPlanMode; lecHrs: number | null; revHrs: number | null }
 type DataTrust = 'real' | 'unlogged' | 'estimated' | 'error';
 type FairMode = 'late_office' | 'early_office' | 'guardrail_cap' | null;
 
@@ -97,6 +100,7 @@ interface DayRow {
   hasRevProgress: boolean; isRevOnlyWin: boolean; pct: number | null; cumHrs: number; planPos: number | null;
   startPos: number; aheadHrs: number | null; testHrs: number; revTill: string; notes: string;
   weekendMode: WeekendMode | null;
+  dayPlan: DayPlan;
   // Office DLS, stamped by applyOfficeFairTargets_ (server only)
   fairTargetHrs?: number; fairMode?: FairMode; officeLostHrs?: number;
   dlsHomeArrMin?: number; fairCapMin?: number; capLostHrs?: number;

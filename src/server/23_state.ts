@@ -1,4 +1,4 @@
-// AFM WC 27 · 23_state.ts · v13.3.2
+// AFM WC 27 · 23_state.ts · v13.4.0
 // App state: read the workbook once, compute every view, cache for 3 min. Friends (no PIN) get a whitelisted copy.
 
 function readHealthMeta_() {
@@ -85,7 +85,8 @@ function computeAppState_(raw: SheetData, todayISO: string) {
     todaySheetRow: facts.todayRowIdx, todayTargetMins: facts.todayTargetMins, todayWatchedMins: facts.todayWatchedMins,
     todayRevDoneMins: facts.todayRevDoneMins, todayRevTargetMins: facts.todayRevTargetMins,
     todayDone: tv.done, todayIsRain: tv.isRain, todayIsPlannedOff: tv.isPlannedOff,
-    todayWeekendMode: tv.weekendMode, todayStopLec: tv.stopLec, todayStopTimeHrs: tv.stopTimeHrs,
+    todayWeekendMode: tv.weekendMode, todayDayMode: tv.dayPlan.mode, todayOverride: { lecHrs: tv.dayPlan.lecHrs, revHrs: tv.dayPlan.revHrs },
+    todayStopLec: tv.stopLec, todayStopTimeHrs: tv.stopTimeHrs,
     todayRevTill: tv.revTill, latestStopLec: facts.latestStopLec, latestStopTimeHrs: facts.latestStopTimeHrs,
     prevRevLectureHrs: r2(facts.prevRevLectureHrs), todayNotes: tv.notes,
     todayStartPos: tv.startPos,
@@ -135,12 +136,12 @@ function todayView(facts: Facts, todayISO: string) {
   if (!t) {
     return {
       label: formatIsoToShort_(todayISO), dayShort: '', done: false, isRain: false, isPlannedOff: false,
-      weekendMode: null, stopLec: '', stopTimeHrs: 0, revTill: '', notes: '', startPos: facts.basePrevCumHrs
+      weekendMode: null, dayPlan: dayPlanOf(false, null, null), stopLec: '', stopTimeHrs: 0, revTill: '', notes: '', startPos: facts.basePrevCumHrs
     };
   }
   return {
     label: t.label, dayShort: t.dayShort, done: t.done, isRain: t.isRainExplicit, isPlannedOff: t.isPlannedOff,
-    weekendMode: t.weekendMode, stopLec: t.stopLec, stopTimeHrs: t.stopLec !== '' ? t.stopTimeHrs : 0, revTill: t.revTill, notes: t.notes, startPos: t.startPos
+    weekendMode: t.weekendMode, dayPlan: t.dayPlan, stopLec: t.stopLec, stopTimeHrs: t.stopLec !== '' ? t.stopTimeHrs : 0, revTill: t.revTill, notes: t.notes, startPos: t.startPos
   };
 }
 

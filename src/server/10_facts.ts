@@ -1,4 +1,4 @@
-// AFM WC 27 · 10_facts.ts · v13.3.2
+// AFM WC 27 · 10_facts.ts · v13.4.0
 // Daily Plan rows -> per-day facts (watched, revised, trust) and the running syllabus position.
 
 const SHEET_ERROR_FIELDS: readonly [DailyCol, string, string][] = [
@@ -25,13 +25,15 @@ function parseDayCells(row: Cell[], col: Record<DailyCol, number>, iso: string, 
   const revTargetHrs = read('revHrs', num, 0);
   const dayOffY = isY(at('dayOff'));
   const isDayOff = dayOffY || (ok('lecHrs') && ok('revHrs') && lecTargetHrs <= 0 && revTargetHrs <= 0);
-  const wfh = optNumCell(at('ovLec')) === 5 && optNumCell(at('ovRev')) === 0;
+  const ovLecHrs = optNumCell(at('ovLec')), ovRevHrs = optNumCell(at('ovRev'));
+  const wfh = ovLecHrs === 5 && ovRevHrs === 0;
   const notes = txt(at('notes'));
   const isRainExplicit = isDayOff && /\brain\b/i.test(notes);
   return {
     dayShort, dayType, lecTargetHrs, revTargetHrs, dayOffY, isDayOff, notes, isRainExplicit,
     hasRowErr: err.size > 0, lecErr: !ok('lecHrs'),
     weekendMode: weekendModeOf(dayType, dayOffY, wfh),
+    dayPlan: dayPlanOf(dayOffY, ovLecHrs, ovRevHrs),
     done: txt(at('done')).toLowerCase() === 'yes',
     stopLec: read('stopLec', txt, ''),
     stopTimeHrs: read('stopTime', toHours_, 0),
@@ -61,6 +63,12 @@ function weekendModeOf(dayType: DayType, dayOffY: boolean, wfh: boolean): Weeken
   if (dayType === 'wd') return null;
   if (dayOffY) return 'off';
   return wfh ? 'wfh' : 'normal';
+}
+
+/** v13.4.0: the Day Mode the row's own cells say, on any day. An override in either AF or AG counts as WFH. */
+function dayPlanOf(dayOffY: boolean, lecHrs: number | null, revHrs: number | null): DayPlan {
+  if (dayOffY) return { mode: 'off', lecHrs, revHrs };
+  return { mode: lecHrs !== null || revHrs !== null ? 'wfh' : 'normal', lecHrs, revHrs };
 }
 
 function buildChapters(lecByCode: Facts['lecByCode']): Chapter[] {
@@ -238,7 +246,7 @@ function dayRowOf(ctx: FactsCtx, d: DayCalc, credit: Credit): DayRow {
     revDoneHrs, hasRevProgress: revDoneHrs > 0.01, isRevOnlyWin: watchedHrs <= 0.01 && revDoneHrs > 0.01,
     pct: c.lecErr ? null : pctOfTarget(credit.scoreWatchedHrs, c.lecTargetHrs),
     cumHrs: d.cumAtDay, planPos: c.planPos, startPos: c.startPos, aheadHrs: c.aheadHrs,
-    testHrs: c.testHrs, revTill: c.revTill, notes: c.notes, weekendMode: c.weekendMode
+    testHrs: c.testHrs, revTill: c.revTill, notes: c.notes, weekendMode: c.weekendMode, dayPlan: c.dayPlan
   };
 }
 

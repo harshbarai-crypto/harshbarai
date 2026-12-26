@@ -1,4 +1,4 @@
-<!-- AFM WC 27 · Index.html · v13.3.2 -->
+<!-- AFM WC 27 · Index.html · v13.4.0 -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -34,7 +34,7 @@
   <link rel="preconnect" href="https://script.google.com" crossorigin />
   <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin />
 <style>
-/* AFM WC 27 · Styles.html · v13.3.2 */
+/* AFM WC 27 · Styles.html · v13.4.0 */
 /* Prebuilt Utility CSS (v12.2 — Zero Tailwind CDN, <1s phone first paint) */
 *,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}
 button,input,select,textarea{font-family:inherit;font-size:100%;margin:0;padding:0}
@@ -3162,6 +3162,15 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       pointer-events: none;
     }
 
+    /* v13.4.0: the Day Mode label became a button (tap = custom hours); keep the text spacing of the old plain label */
+    #dayPlanKindBtn { letter-spacing: inherit; }
+    /* v13.4.0: Today's Timetable (Live tab) */
+    .tl-time { width: 50px; flex-shrink: 0; }
+    .tl-row-live { box-shadow: inset 3px 0 0 #1d4ed8; }
+    .tl-row-next { box-shadow: inset 3px 0 0 rgba(29, 78, 216, 0.35); }
+    body.dark-mode .tl-row-live { box-shadow: inset 3px 0 0 #60a5fa; }
+    body.dark-mode .tl-row-next { box-shadow: inset 3px 0 0 rgba(96, 165, 250, 0.45); }
+
     /* ===== v13.0.0: Commute tab (Card -> Commute). Study Share = study / (study + travel); blue = study, orange = travel. ===== */
     .cm-vs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 12px; }
     .cm-col { min-width: 0; padding-right: 12px; }
@@ -3547,6 +3556,61 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         <div id="todaySlotsBox" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
       </div>
 
+      <!-- v13.4.0: Today's Timetable — built on this phone from the lecture list (no sheet writes); inputs saved on this phone, per subject and day -->
+      <div id="timetableCard" class="hidden paper-card rounded-2xl overflow-hidden">
+        <button type="button" onclick="toggleTimetable_()" class="w-full text-left px-3 py-2.5 space-y-0.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-broadcast text-[11px] font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Today's Timetable</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span id="tlHeadPill" class="rounded-full bg-white/80 border border-blue-200/80 px-2 py-0.5 text-[10px] font-semibold text-[#1d4ed8] tabular-nums whitespace-nowrap">—</span>
+              <svg id="tlChev" class="h-3.5 w-3.5 text-[#556070] transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </div>
+          </div>
+          <div id="tlHeadSub" class="text-[10px] font-medium text-[#556070] tabular-nums truncate">—</div>
+        </button>
+        <div id="tlBody" class="accordion-body">
+          <div>
+            <div class="px-3 pb-3 space-y-2.5">
+              <div class="grid grid-cols-2 gap-2 items-end">
+                <div class="min-w-0">
+                  <label for="tlStartIn" class="block font-broadcast text-[10px] font-semibold uppercase tracking-wider text-[#475569] mb-1 text-center">Start</label>
+                  <input id="tlStartIn" type="time" onchange="onTimetableInput_()" class="block min-w-0 w-full max-w-full appearance-none rounded-full border border-white/85 bg-white/80 px-2.5 py-1.5 text-center text-xs font-semibold text-[#0f172a] tabular-nums shadow-sm" />
+                </div>
+                <div class="min-w-0">
+                  <label for="tlBreakIn" class="block font-broadcast text-[10px] font-semibold uppercase tracking-wider text-[#475569] mb-1 text-center">Break between (min)</label>
+                  <input id="tlBreakIn" type="number" min="0" max="120" step="5" inputmode="numeric" onfocus="this.select()" oninput="onTimetableInput_()" class="block min-w-0 w-full max-w-full appearance-none rounded-full border border-white/85 bg-white/80 px-2.5 py-1.5 text-center text-xs font-semibold text-[#0f172a] tabular-nums shadow-sm" />
+                </div>
+                <div class="min-w-0">
+                  <label for="tlLunchIn" class="block font-broadcast text-[10px] font-semibold uppercase tracking-wider text-[#475569] mb-1 text-center">Lunch at</label>
+                  <input id="tlLunchIn" type="time" onchange="onTimetableInput_()" class="block min-w-0 w-full max-w-full appearance-none rounded-full border border-white/85 bg-white/80 px-2.5 py-1.5 text-center text-xs font-semibold text-[#0f172a] tabular-nums shadow-sm" />
+                </div>
+                <div class="min-w-0">
+                  <label for="tlLunchMinIn" class="block font-broadcast text-[10px] font-semibold uppercase tracking-wider text-[#475569] mb-1 text-center">Lunch (min)</label>
+                  <input id="tlLunchMinIn" type="number" min="0" max="180" step="5" inputmode="numeric" onfocus="this.select()" oninput="onTimetableInput_()" class="block min-w-0 w-full max-w-full appearance-none rounded-full border border-white/85 bg-white/80 px-2.5 py-1.5 text-center text-xs font-semibold text-[#0f172a] tabular-nums shadow-sm" />
+                </div>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <div class="day-mode-seg inline-flex items-center rounded-full p-0.5 gap-0.5 shrink-0" role="group" aria-label="Timetable target">
+                  <button type="button" data-tltarget="hrs" onclick="setTimetableTarget_('hrs')" class="day-mode-btn tl-target-btn active rounded-full px-2 py-1 font-broadcast text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap">Target hrs</button>
+                  <button type="button" data-tltarget="lec" onclick="setTimetableTarget_('lec')" class="day-mode-btn tl-target-btn rounded-full px-2 py-1 font-broadcast text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap">Stop at</button>
+                </div>
+                <input id="tlHrsIn" aria-label="Lecture hours today" type="number" min="0" max="16" step="0.25" inputmode="decimal" onfocus="this.select()" oninput="onTimetableInput_()" class="block min-w-0 w-full max-w-full appearance-none rounded-full border border-white/85 bg-white/80 px-2.5 py-1.5 text-center text-xs font-semibold text-[#0f172a] tabular-nums shadow-sm" />
+                <select id="tlStopSel" aria-label="Stop at lecture" onchange="onTimetableInput_()" class="hidden flex-1 min-w-0 rounded-full border border-white/85 bg-white/80 px-3.5 py-2 text-xs font-semibold text-[#0f172a] shadow-sm"></select>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span id="tlAnchorNote" class="text-[10px] font-medium text-[#556070] truncate min-w-0">Times from the start time</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" id="tlResetBtn" onclick="resetTimetableAnchor_()" class="hidden day-mode-btn rounded-full px-2 py-1 font-broadcast text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap">Reset</button>
+                  <button type="button" onclick="recalcTimetableFromNow_()" class="day-mode-btn active rounded-full px-2.5 py-1 font-broadcast text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap">Recalc from now</button>
+                </div>
+              </div>
+              <div id="tlBlocks" class="glass-sub rounded-2xl overflow-hidden border border-white/80 divide-y divide-white/55"></div>
+              <div id="tlFoot" class="text-[10px] font-medium text-[#556070] tabular-nums px-0.5"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- 4x4 BACKLOG RECONCILIATION TABLE (BOTTOM OF LIVE) -->
       <div class="paper-card p-3 space-y-2">
         <div class="flex items-center justify-between gap-2 px-0.5">
@@ -3576,16 +3640,37 @@ border: 1px solid rgba(255, 255, 255, 0.80);
 
       <!-- SUB-TAB 1: FORM (5-SECOND DAILY SCAN) -->
       <div id="card-panel-form" class="space-y-3">
-        <!-- v12.8.21: 1-Tap Weekend Mode Switch (Form tab, Sat/Sun rows only) -->
-        <div id="weekendModeRow" class="hidden paper-card px-3 py-2 flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <div class="font-broadcast text-[10px] font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Weekend</div>
-            <div id="weekendModeDateLbl" class="text-[10px] font-medium text-[#556070] tabular-nums truncate">—</div>
+        <!-- v13.4.0: Day Mode on any day (was the v12.8.21 1-tap weekend switch). Writes Day off? (S) and the override hours (AF:AG). -->
+        <div id="weekendModeRow" class="hidden paper-card px-3 py-2 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" id="dayPlanKindBtn" onclick="toggleDayPlanHours_()" class="min-w-0 text-left" aria-label="Custom lecture and revision hours">
+              <div id="dayPlanKindLbl" class="font-broadcast text-[10px] font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Weekend</div>
+              <div id="weekendModeDateLbl" class="text-[10px] font-medium text-[#556070] tabular-nums truncate">—</div>
+            </button>
+            <div id="weekendModeSeg" class="day-mode-seg inline-flex items-center rounded-full p-0.5 gap-0.5 shrink-0" role="group" aria-label="Day Mode">
+              <button type="button" data-wkndmode="normal" onclick="setWeekendDayMode('normal')" class="day-mode-btn wknd-mode-btn active rounded-full px-2 py-1 font-broadcast text-[10px] font-semibold tracking-wider whitespace-nowrap">Normal Wknd</button>
+              <button type="button" data-wkndmode="wfh" onclick="setWeekendDayMode('wfh')" class="day-mode-btn wknd-mode-btn rounded-full px-2 py-1 font-broadcast text-[10px] font-semibold tracking-wider whitespace-nowrap">WFH (5h)</button>
+              <button type="button" data-wkndmode="off" onclick="setWeekendDayMode('off')" class="day-mode-btn wknd-mode-btn rounded-full px-2 py-1 font-broadcast text-[10px] font-semibold tracking-wider whitespace-nowrap">Off (Y)</button>
+            </div>
           </div>
-          <div id="weekendModeSeg" class="day-mode-seg inline-flex items-center rounded-full p-0.5 gap-0.5 shrink-0" role="group" aria-label="Weekend Day Mode">
-            <button type="button" data-wkndmode="normal" onclick="setWeekendDayMode('normal')" class="day-mode-btn wknd-mode-btn active rounded-full px-2 py-1 font-broadcast text-[10px] font-semibold tracking-wider whitespace-nowrap">Normal Wknd</button>
-            <button type="button" data-wkndmode="wfh" onclick="setWeekendDayMode('wfh')" class="day-mode-btn wknd-mode-btn rounded-full px-2 py-1 font-broadcast text-[10px] font-semibold tracking-wider whitespace-nowrap">WFH (5h)</button>
-            <button type="button" data-wkndmode="off" onclick="setWeekendDayMode('off')" class="day-mode-btn wknd-mode-btn rounded-full px-2 py-1 font-broadcast text-[10px] font-semibold tracking-wider whitespace-nowrap">Off (Y)</button>
+          <!-- WFH hours: presets on weekdays, custom L / R on any day -->
+          <div id="dayPlanHoursRow" class="hidden flex flex-wrap items-center justify-between gap-2">
+            <div id="dayPlanPresetSeg" class="day-mode-seg inline-flex items-center rounded-full p-0.5 gap-0.5" role="group" aria-label="WFH presets">
+              <button type="button" data-wkndmode="wfh" data-dplec="7" onclick="setDayPlanPreset_(7)" class="day-mode-btn dp-preset-btn rounded-full px-2 py-1 font-broadcast text-[10px] font-semibold tracking-wider whitespace-nowrap">7L/0R</button>
+              <button type="button" data-wkndmode="wfh" data-dplec="10" onclick="setDayPlanPreset_(10)" class="day-mode-btn dp-preset-btn rounded-full px-2 py-1 font-broadcast text-[10px] font-semibold tracking-wider whitespace-nowrap">10L/0R</button>
+              <button type="button" data-wkndmode="wfh" data-dplec="12" onclick="setDayPlanPreset_(12)" class="day-mode-btn dp-preset-btn rounded-full px-2 py-1 font-broadcast text-[10px] font-semibold tracking-wider whitespace-nowrap">12L/0R</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <div class="inline-flex items-center rounded-full border border-white/85 bg-white/80 shadow-sm px-1 py-0.5">
+                <span class="pl-1 text-[10px] font-semibold text-[#1d4ed8]">L</span>
+                <input id="dayPlanLecIn" aria-label="WFH lecture hours" type="number" min="0" max="16" step="0.25" placeholder="h" class="w-9 bg-transparent text-center text-xs font-semibold text-[#0b1526] tabular-nums focus:outline-none" inputmode="decimal" onfocus="this.select()" />
+              </div>
+              <div class="inline-flex items-center rounded-full border border-white/85 bg-white/80 shadow-sm px-1 py-0.5">
+                <span class="pl-1 text-[10px] font-semibold text-amber-800">R</span>
+                <input id="dayPlanRevIn" aria-label="WFH revision hours" type="number" min="0" max="10" step="0.25" placeholder="0" class="w-9 bg-transparent text-center text-xs font-semibold text-[#0b1526] tabular-nums focus:outline-none" inputmode="decimal" onfocus="this.select()" />
+              </div>
+              <button type="button" onclick="saveDayPlanCustom_()" class="day-mode-btn active rounded-full px-2.5 py-1 font-broadcast text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap">Set</button>
+            </div>
           </div>
         </div>
 
@@ -4905,7 +4990,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     })();
   </script>
   <script>
-// AFM WC 27 · AppScript.html · v13.3.2
+// AFM WC 27 · AppScript.html · v13.4.0
     // v13.1.1: two tournaments, AFM WC 27 and FR WC 27. The pick is read once per page load; switching reloads the page,
     // so nothing in memory carries over. AFM keeps its old storage keys, FR's end in _fr. PIN and dark mode are shared.
     const SUBJECT_KEY = 'wc27_subject_v1';
@@ -6940,6 +7025,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       const heroRatesEl = document.getElementById('liveHeroRatesText');
       if (heroRatesEl) heroRatesEl.textContent = `Match CRR ${crr} · ${rrrTxt}`;
       renderLiveTodaySection();
+      try { renderTimetable_(); } catch (e) { console.error('Timetable:', e); } // v13.4.0
       const scRatesEl = document.getElementById('scorecardRatesBadge');
       if (scRatesEl) scRatesEl.textContent = `CRR ${crr} · ${rrrTxt}`;
 
@@ -8284,6 +8370,341 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       }
     }
 
+    // ===== v13.4.0 TIMELINE CORE (pure: no DOM, no appState; test/timeline.mjs runs this block as is) =====
+    const TL_MIN_PIECE_MIN_ = 10; // a lecture piece shorter than this before lunch starts after lunch instead
+    const TL_EPS_HRS_ = 1 / 3600; // 1 second of video
+
+    /** Lecture pieces (position only) from startPos to endPos, in course order. The first and last can be partial. */
+    function tlSegments_(lectures, fromHrs, toHrs) {
+      const segs = [];
+      for (let i = 0; i < lectures.length; i++) {
+        const l = lectures[i];
+        if (l.endHrs <= fromHrs + TL_EPS_HRS_ || l.startHrs >= toHrs - TL_EPS_HRS_) continue;
+        const a = Math.max(l.startHrs, fromHrs), b = Math.min(l.endHrs, toHrs);
+        if (b - a >= TL_EPS_HRS_) segs.push({ lec: l, a: a, b: b });
+      }
+      return segs;
+    }
+
+    /**
+     * Clock times for the pieces, starting at t0 (minutes after midnight, may pass 1440). A break between two lectures
+     * (none before the first); lunch is a fixed window that nothing runs into: a lecture is split at its start, a break
+     * that reaches it ends there. o: { breakMin, lunchStartMin, lunchMin, lunchDone }.
+     */
+    function tlFlow_(segs, t0, o) {
+      const out = [];
+      const L0 = o.lunchStartMin, L1 = o.lunchStartMin + o.lunchMin;
+      let t = t0;
+      let lunchDone = o.lunchDone || !(o.lunchMin > 0) || t0 >= L1;
+      const lunch = () => { out.push({ kind: 'lunch', startMin: Math.max(t, L0), endMin: L1 }); t = L1; lunchDone = true; };
+      const gap = (endMin) => { if (endMin - t > 0.5) out.push({ kind: 'break', startMin: t, endMin: endMin }); t = Math.max(t, endMin); };
+      segs.forEach((sg, i) => {
+        if (i > 0 && o.breakMin > 0) {
+          if (!lunchDone && t + o.breakMin + TL_MIN_PIECE_MIN_ > L0) { gap(L0); lunch(); }
+          else gap(t + o.breakMin);
+        }
+        let pos = sg.a, leftMin = (sg.b - sg.a) * 60, piece = 0;
+        while (leftMin > 1e-6) {
+          if (!lunchDone && t >= L0) { lunch(); continue; }
+          if (!lunchDone && t + leftMin > L0 + 1e-6) {
+            const before = L0 - t;
+            if (before >= TL_MIN_PIECE_MIN_) {
+              out.push(tlPiece_(sg, pos, pos + before / 60, t, L0, piece++));
+              pos += before / 60; leftMin -= before;
+            } else gap(L0);
+            t = L0; lunch(); continue;
+          }
+          out.push(tlPiece_(sg, pos, sg.b, t, t + leftMin, piece++));
+          t += leftMin; leftMin = 0;
+        }
+      });
+      return { blocks: out, endMin: t, lunchDone: lunchDone };
+    }
+
+    function tlPiece_(sg, posA, posB, startMin, endMin, piece) {
+      return {
+        kind: 'lec', code: sg.lec.code, topic: sg.lec.concepts || sg.lec.topic || '', startMin: startMin, endMin: endMin,
+        posStartHrs: posA, posEndHrs: posB, lecStartHrs: sg.lec.startHrs, lecEndHrs: sg.lec.endHrs,
+        resumeAtHrs: posA - sg.lec.startHrs, cont: piece > 0
+      };
+    }
+
+    /** Where today's lectures stop: target hours from the start, or the end of the stop lecture; never past the last lecture. */
+    function tlEndPos_(lectures, startPos, target) {
+      const total = lectures.length ? lectures[lectures.length - 1].endHrs : 0;
+      if (target && target.kind === 'lec') {
+        const l = lectures.find(x => x.code === target.code);
+        return { endPos: l ? Math.min(total, Math.max(startPos, l.endHrs)) : startPos, missing: !l, passed: !!l && l.endHrs <= startPos + TL_EPS_HRS_ };
+      }
+      const hrs = Math.max(0, Number(target && target.hrs) || 0);
+      return { endPos: Math.min(total, startPos + hrs), missing: false, passed: false, capped: startPos + hrs > total + TL_EPS_HRS_ };
+    }
+
+    /**
+     * Today's timetable. in: { lectures, startPosHrs, curPosHrs, startMin, breakMin, lunchStartMin, lunchMin,
+     * target: { kind: 'hrs', hrs } | { kind: 'lec', code }, anchor: { atMin, posHrs } | null, nowMin: number | null }.
+     * Blocks before the anchor keep the start-time plan; from the anchor on ("Recalc from now") they flow from anchor.atMin.
+     * Each lecture piece gets status done / live / next / todo from curPosHrs, and cumMin = lecture minutes so far today.
+     */
+    function buildTimeline_(inp) {
+      const lectures = (inp.lectures || []).filter(l => l && typeof l.startHrs === 'number' && l.endHrs > l.startHrs);
+      const total = lectures.length ? lectures[lectures.length - 1].endHrs : 0;
+      const startPos = Math.max(0, Math.min(total, Number(inp.startPosHrs) || 0));
+      const cur = Math.max(0, Math.min(total, Number(inp.curPosHrs) || 0));
+      const end = tlEndPos_(lectures, startPos, inp.target);
+      const o = { breakMin: Math.max(0, inp.breakMin || 0), lunchStartMin: inp.lunchStartMin || 0, lunchMin: Math.max(0, inp.lunchMin || 0), lunchDone: false };
+      const a = inp.anchor;
+      const useAnchor = !!a && typeof a.atMin === 'number' && a.posHrs >= startPos - TL_EPS_HRS_ && a.posHrs < end.endPos - TL_EPS_HRS_;
+      let blocks;
+      if (useAnchor) {
+        const pre = tlFlow_(tlSegments_(lectures, startPos, a.posHrs), inp.startMin, o);
+        const kept = pre.blocks.filter(b => b.kind === 'lec' || b.endMin <= a.atMin + 1e-6);
+        const post = tlFlow_(tlSegments_(lectures, a.posHrs, end.endPos), a.atMin, Object.assign({}, o, { lunchDone: kept.some(b => b.kind === 'lunch') }));
+        blocks = kept.concat(post.blocks);
+      } else {
+        blocks = tlFlow_(tlSegments_(lectures, startPos, end.endPos), inp.startMin, o).blocks;
+      }
+      let liveIdx = -1, nextIdx = -1;
+      blocks.forEach((b, i) => {
+        if (b.kind !== 'lec') return;
+        b.cumMin = (b.posEndHrs - startPos) * 60;
+        if (cur >= b.posEndHrs - TL_EPS_HRS_) b.status = 'done';
+        else if (cur > b.posStartHrs + TL_EPS_HRS_) { b.status = 'live'; if (liveIdx < 0) liveIdx = i; }
+        else b.status = 'todo';
+      });
+      for (let i = Math.max(0, liveIdx + 1); i < blocks.length; i++) {
+        if (blocks[i].kind === 'lec' && blocks[i].status === 'todo') { blocks[i].status = 'next'; nextIdx = i; break; }
+      }
+      const lecs = blocks.filter(b => b.kind === 'lec');
+      const left = lecs.find(b => b.status !== 'done');
+      const dueMin = left ? left.startMin + Math.max(0, cur - left.posStartHrs) * 60 : null;
+      return {
+        blocks: blocks, startPosHrs: startPos, endPosHrs: end.endPos, lecMin: (end.endPos - startPos) * 60,
+        finishMin: lecs.length ? lecs[lecs.length - 1].endMin : null, stopCode: lecs.length ? lecs[lecs.length - 1].code : '',
+        allDone: lecs.length > 0 && !left, liveIdx: liveIdx, nextIdx: nextIdx, anchored: useAnchor,
+        behindMin: (left && typeof inp.nowMin === 'number') ? inp.nowMin - dueMin : null,
+        targetMissing: end.missing, targetPassed: end.passed, capped: !!end.capped
+      };
+    }
+    // ===== end TIMELINE CORE =====
+
+    // ===== v13.4.0: Today's Timetable card (Live tab). Client only: no server call, no sheet column. =====
+    // Inputs live on this phone: subjectStoreKey_('wc27_timeline_v1') keeps AFM and FR apart; the target and
+    // "Recalc from now" belong to one study day (todayISO); start, break and lunch carry over as habits.
+    const TIMELINE_KEY = subjectStoreKey_('wc27_timeline_v1');
+    const TL_DEFAULTS_ = { startMin: 390, breakMin: 15, lunchStartMin: 810, lunchMin: 60 }; // 6:30 AM, 15 min, 1:30 PM for 60 min
+    let tlOpen_ = false;
+    let tlStopSig_ = '';
+
+    const tlClampInt_ = (v, lo, hi, dflt) => { const n = Math.round(Number(v)); return isFinite(n) && v !== '' && v !== null ? Math.max(lo, Math.min(hi, n)) : dflt; };
+    const tlHHMM_ = (min) => { const m = ((Math.round(min) % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+    function tlParseHHMM_(s) {
+      const m = /^(\d{1,2}):(\d{2})/.exec(String(s || '').trim());
+      return m ? Math.min(23, Number(m[1])) * 60 + Math.min(59, Number(m[2])) : null;
+    }
+
+    function tlLoad_() {
+      let s = null;
+      try { s = JSON.parse(localStorage.getItem(TIMELINE_KEY) || 'null'); } catch (e) { s = null; }
+      if (!s || typeof s !== 'object') s = {};
+      const iso = (appState && appState.todayISO) || '';
+      const day = s.iso === iso ? s : {};
+      const a = day.anchor;
+      return {
+        iso: iso,
+        startMin: tlClampInt_(s.startMin, 0, 1439, TL_DEFAULTS_.startMin),
+        breakMin: tlClampInt_(s.breakMin, 0, 120, TL_DEFAULTS_.breakMin),
+        lunchStartMin: tlClampInt_(s.lunchStartMin, 0, 1439, TL_DEFAULTS_.lunchStartMin),
+        lunchMin: tlClampInt_(s.lunchMin, 0, 180, TL_DEFAULTS_.lunchMin),
+        kind: day.kind === 'lec' ? 'lec' : 'hrs',
+        hrs: typeof day.hrs === 'number' && isFinite(day.hrs) ? Math.max(0, Math.min(16, day.hrs)) : null,
+        stopLec: typeof day.stopLec === 'string' ? day.stopLec : '',
+        anchor: a && typeof a.atMin === 'number' && typeof a.posHrs === 'number' ? { atMin: a.atMin, posHrs: a.posHrs } : null
+      };
+    }
+    function tlSave_(cfg) { try { localStorage.setItem(TIMELINE_KEY, JSON.stringify(cfg)); } catch (e) {} }
+
+    /** Where today began (as the Live slots read it) and where the logged stop is now. */
+    function tlPositions_() {
+      const st = appState, ov = st.overall || {};
+      const startPos = (typeof st.basePrevCumHrs === 'number' && st.basePrevCumHrs > 0) ? st.basePrevCumHrs : (ov.watchedHrs || 0);
+      let cur = startPos;
+      if (st.todayStopLec) {
+        const l = (st.lectures || []).find(x => x.code === st.todayStopLec);
+        if (l) cur = l.startHrs + Math.min(l.durHrs, st.todayStopTimeHrs || 0);
+      }
+      return { startPos: startPos, cur: cur };
+    }
+
+    function tlInput_(cfg, pos, nowMin) {
+      const planHrs = Math.max(0, (appState.todayTargetMins || 0) / 60);
+      const hrs = cfg.hrs !== null ? cfg.hrs : planHrs;
+      let target = { kind: 'hrs', hrs: hrs };
+      if (cfg.kind === 'lec') {
+        const lecs = appState.lectures || [];
+        let code = cfg.stopLec;
+        if (!lecs.some(l => l.code === code)) { // default: the lecture today's hours end in
+          const endPos = pos.startPos + hrs;
+          const hit = lecs.find(l => l.endHrs >= endPos - TL_EPS_HRS_) || lecs[lecs.length - 1];
+          code = hit ? hit.code : '';
+        }
+        target = { kind: 'lec', code: code };
+      }
+      return {
+        lectures: appState.lectures || [], startPosHrs: pos.startPos, curPosHrs: pos.cur,
+        startMin: cfg.startMin, breakMin: cfg.breakMin, lunchStartMin: cfg.lunchStartMin, lunchMin: cfg.lunchMin,
+        target: target, anchor: cfg.anchor, nowMin: nowMin, planHrs: planHrs, hrs: hrs
+      };
+    }
+
+    function toggleTimetable_() {
+      tlOpen_ = !tlOpen_;
+      const body = document.getElementById('tlBody');
+      const chev = document.getElementById('tlChev');
+      if (body) body.classList.toggle('open', tlOpen_);
+      if (chev) chev.style.transform = tlOpen_ ? 'rotate(180deg)' : 'rotate(0deg)';
+    }
+
+    function setTimetableTarget_(kind) {
+      const cfg = tlLoad_();
+      cfg.kind = kind === 'lec' ? 'lec' : 'hrs';
+      tlSave_(cfg);
+      renderTimetable_();
+    }
+
+    function onTimetableInput_() {
+      const cfg = tlLoad_();
+      const val = (id) => { const el = document.getElementById(id); return el ? el.value : ''; };
+      const st = tlParseHHMM_(val('tlStartIn')), lu = tlParseHHMM_(val('tlLunchIn'));
+      if (st !== null) cfg.startMin = st;
+      if (lu !== null) cfg.lunchStartMin = lu;
+      cfg.breakMin = tlClampInt_(val('tlBreakIn'), 0, 120, cfg.breakMin);
+      cfg.lunchMin = tlClampInt_(val('tlLunchMinIn'), 0, 180, cfg.lunchMin);
+      const h = String(val('tlHrsIn')).trim();
+      if (cfg.kind === 'hrs') { // stays "today's plan" (null, follows a Day Mode change) until a different number is typed
+        const n = Number(h), planHrs = Math.max(0, (appState.todayTargetMins || 0) / 60);
+        cfg.hrs = h === '' || !isFinite(n) || (cfg.hrs === null && Math.abs(n - planHrs) < 0.001) ? null : Math.max(0, Math.min(16, n));
+      }
+      if (cfg.kind === 'lec') cfg.stopLec = val('tlStopSel');
+      tlSave_(cfg);
+      renderTimetable_();
+    }
+
+    function recalcTimetableFromNow_() {
+      if (!appState) return;
+      const cfg = tlLoad_();
+      const now = getIstNowMins();
+      cfg.anchor = { atMin: now.mins, posHrs: tlPositions_().cur };
+      tlSave_(cfg);
+      renderTimetable_();
+      showToast(`Timetable re-planned from ${now.label}`);
+    }
+
+    function resetTimetableAnchor_() {
+      const cfg = tlLoad_();
+      cfg.anchor = null;
+      tlSave_(cfg);
+      renderTimetable_();
+    }
+
+    function tlBlockRow_(b) {
+      const t = fmtClockTime(b.startMin);
+      if (b.kind !== 'lec') {
+        const lunch = b.kind === 'lunch';
+        return `<div class="flex items-center justify-between gap-2 px-3 py-1 text-[10px] font-medium ${lunch ? 'bg-amber-50/45 text-amber-800' : 'text-[#556070]'}">
+            <div class="flex items-center gap-2 min-w-0"><span class="tl-time tabular-nums">${t}</span><span class="font-semibold uppercase tracking-wider">${lunch ? 'Lunch' : 'Break'}</span></div>
+            <span class="tabular-nums">${fmtHM((b.endMin - b.startMin) / 60)}</span>
+          </div>`;
+      }
+      const done = b.status === 'done';
+      const rowCls = done ? 'row-grad-done' : (b.status === 'live' ? 'row-grad-todo tl-row-live' : (b.status === 'next' ? 'row-grad-todo tl-row-next' : 'row-grad-todo'));
+      const tag = b.status === 'live' ? 'Now' : (b.status === 'next' ? 'Next' : '');
+      const from = b.cont ? 'cont. · ' : (b.resumeAtHrs > 0.005 ? `from ${formatHoursToTime(b.resumeAtHrs)} · ` : '');
+      return `<div class="flex items-center justify-between gap-2 px-3 py-1.5 text-xs ${rowCls}">
+          <div class="flex items-center gap-2 min-w-0 flex-1">
+            <span class="tl-time leading-tight"><span class="block text-[10px] font-semibold text-[#475569] tabular-nums">${t}</span>${tag ? `<span class="block font-broadcast text-[9px] font-semibold uppercase tracking-wider text-[#1d4ed8]">${tag}</span>` : ''}</span>
+            <span class="inline-flex min-w-[54px] px-1.5 shrink-0 items-center justify-center rounded-full border border-white/85 bg-white/80 py-0.5 font-broadcast text-xs font-semibold whitespace-nowrap ${done ? 'text-emerald-800 line-through' : 'text-[#0b1526]'}">${escapeHtml_(shortLecCode(b.code))}</span>
+            <span class="lec-desc-chip border border-white/75 bg-white/65 text-[10px] font-medium text-[#475569]">${escapeHtml_(from + (b.topic || 'Lecture'))}</span>
+          </div>
+          <div class="shrink-0 text-right leading-tight">
+            <div class="font-semibold text-[#334155] tabular-nums whitespace-nowrap">${fmtHM((b.posEndHrs - b.posStartHrs))}</div>
+            <div class="text-[10px] text-[#556070] tabular-nums whitespace-nowrap">Σ ${fmtHM(b.cumMin / 60)}</div>
+          </div>
+        </div>`;
+    }
+
+    function tlFillStopSelect_(sel, pos, code) {
+      const lecs = (appState.lectures || []).filter(l => l.endHrs > pos.startPos + TL_EPS_HRS_);
+      const sig = `${appState.todayISO}|${pos.startPos}|${lecs.length}`;
+      if (sig !== tlStopSig_) {
+        sel.innerHTML = lecs.map(l => {
+          const d = String(l.concepts || l.topic || '').slice(0, 34);
+          return `<option value="${escapeHtml_(l.code)}">${escapeHtml_(shortLecCode(l.code))}${d ? ' · ' + escapeHtml_(d) : ''}</option>`;
+        }).join('');
+        tlStopSig_ = sig;
+      }
+      if (document.activeElement !== sel) sel.value = code;
+    }
+
+    function renderTimetable_() {
+      const card = document.getElementById('timetableCard');
+      if (!card) return;
+      const lecs = appState && appState.lectures;
+      if (!appState || isFriendView_() || !lecs || !lecs.length) { card.classList.add('hidden'); return; }
+      const cfg = tlLoad_();
+      const pos = tlPositions_();
+      const now = getIstNowMins();
+      const inp = tlInput_(cfg, pos, now.mins);
+      const offDay = cfg.kind === 'hrs' && cfg.hrs === null && inp.planHrs <= 0; // no lecture hours planned and none chosen
+      card.classList.toggle('hidden', offDay);
+      if (offDay) return;
+      const tl = buildTimeline_(inp);
+
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = v; };
+      setVal('tlStartIn', tlHHMM_(cfg.startMin));
+      setVal('tlBreakIn', String(cfg.breakMin));
+      setVal('tlLunchIn', tlHHMM_(cfg.lunchStartMin));
+      setVal('tlLunchMinIn', String(cfg.lunchMin));
+      setVal('tlHrsIn', String(Math.round(inp.hrs * 100) / 100));
+      document.querySelectorAll('.tl-target-btn').forEach(b => b.classList.toggle('active', b.dataset.tltarget === cfg.kind));
+      const hrsIn = document.getElementById('tlHrsIn');
+      const sel = document.getElementById('tlStopSel');
+      if (hrsIn) hrsIn.classList.toggle('hidden', cfg.kind !== 'hrs');
+      if (sel) {
+        sel.classList.toggle('hidden', cfg.kind !== 'lec');
+        if (cfg.kind === 'lec') tlFillStopSelect_(sel, pos, inp.target.code);
+      }
+      const note = document.getElementById('tlAnchorNote');
+      if (note) note.textContent = tl.anchored ? `Re-planned from ${fmtClockTime(cfg.anchor.atMin)}` : `Times from ${fmtClockTime(cfg.startMin)}`;
+      const reset = document.getElementById('tlResetBtn');
+      if (reset) reset.classList.toggle('hidden', !tl.anchored);
+
+      const pill = document.getElementById('tlHeadPill');
+      const sub = document.getElementById('tlHeadSub');
+      const lecBlocks = tl.blocks.filter(b => b.kind === 'lec');
+      const PILL = 'rounded-full border px-2 py-0.5 text-[10px] font-semibold tabular-nums whitespace-nowrap ';
+      if (pill) {
+        if (!lecBlocks.length) { pill.className = PILL + 'bg-white/80 border-blue-200/80 text-[#1d4ed8]'; pill.textContent = '—'; }
+        else if (tl.allDone) { pill.className = PILL + 'bg-emerald-100/90 border-emerald-300/80 text-emerald-800'; pill.textContent = 'Done ✓'; }
+        else if (tl.behindMin !== null && tl.behindMin > 5) { pill.className = PILL + 'bg-amber-100/80 border-amber-300/80 text-amber-800'; pill.textContent = `Behind ${fmtHM(tl.behindMin / 60)}`; }
+        else { pill.className = PILL + 'bg-white/80 border-blue-200/80 text-[#1d4ed8]'; pill.textContent = `Ends ${fmtClockTime(tl.finishMin)}`; }
+      }
+      if (sub) {
+        const live = tl.liveIdx >= 0 ? tl.blocks[tl.liveIdx] : null, next = tl.nextIdx >= 0 ? tl.blocks[tl.nextIdx] : null;
+        if (!lecBlocks.length) sub.textContent = tl.targetPassed ? 'That lecture is already done' : 'No lectures to plan';
+        else if (tl.allDone) sub.textContent = `All ${fmtHM(tl.lecMin / 60)} of today's lectures done`;
+        else if (live || next) sub.textContent = [live ? `Now ${shortLecCode(live.code)}` : '', next ? `Next ${shortLecCode(next.code)} · ${fmtClockTime(next.startMin)}` : ''].filter(Boolean).join(' · ');
+        else sub.textContent = `${fmtHM(tl.lecMin / 60)} lectures · till ${shortLecCode(tl.stopCode)}`;
+      }
+
+      const list = document.getElementById('tlBlocks');
+      if (list) list.innerHTML = lecBlocks.length ? tl.blocks.map(tlBlockRow_).join('') : `<div class="px-3 py-2 text-[11px] text-[#556070]">${tl.targetPassed ? 'Your stop lecture is already behind today\'s start.' : 'No lectures left in this window.'}</div>`;
+      const foot = document.getElementById('tlFoot');
+      if (foot) foot.textContent = lecBlocks.length
+        ? `Ends ~${fmtClockTime(tl.finishMin)} · ${fmtHM(tl.lecMin / 60)} lectures at 1.0x · till ${shortLecCode(tl.stopCode)}${tl.capped ? ' (end of the lecture list)' : ''}`
+        : '';
+    }
+
     function renderLiveTodaySection() {
       if (!appState) return;
       const ov = appState.overall;
@@ -8661,7 +9082,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       `;
     }
 
-    setInterval(() => { if (document.hidden) return; if (appState) { renderClockPaceCard(); try { renderNextBodyMove_(); } catch (e) {} } }, 60000); // v12.8.18: + time-aware body move
+    setInterval(() => { if (document.hidden) return; if (appState) { renderClockPaceCard(); try { renderNextBodyMove_(); } catch (e) {} try { renderTimetable_(); } catch (e) { console.error('Timetable:', e); } } }, 60000); // v12.8.18: + time-aware body move; v13.4.0: + timetable
 
     function toggleSlotCard(id) {
       const body = document.getElementById(`slotBody-${id}`);
@@ -8712,10 +9133,12 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       if (slSub) slSub.textContent = di.avgDaysBehind === undefined ? 'of 25' : (di.avgDaysBehind > 0.05 ? `avg ${Number(di.avgDaysBehind).toFixed(1)}d behind` : 'on plan');
     }
 
-    // ===== v12.8.21: 1-Tap Weekend Mode Switch (Form tab, Sat/Sun rows only) =====
+    // ===== v13.4.0: Day Mode on any day, AFM and FR (was the v12.8.21 1-tap weekend switch) =====
+    // Weekdays: Normal | WFH (7L/0R, 10L/0R, 12L/0R or custom L / R) | Off (Y). Weekends: Normal Wknd | WFH (5h) | Off (Y) + custom L / R.
     let wkndModeInFlight_ = false;
+    let dayPlanHoursOpen_ = false;
     function getActiveWeekendInfo_() {
-      if (!appState || !appState.todayISO) return { isWeekend: false, iso: '', mode: 'normal', label: '' };
+      if (!appState || !appState.todayISO) return { isWeekend: false, show: false, iso: '', mode: 'normal', label: '', lecHrs: null, revHrs: null };
       const iso = String(appState.todayISO || '').trim();
       let isWknd = false;
       if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
@@ -8725,56 +9148,137 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         const ds = String(appState.todayDayShort || '').trim().toLowerCase();
         isWknd = ds.startsWith('sat') || ds.startsWith('sun');
       }
-      let mode = appState.todayWeekendMode || null;
+      const serverHasDayMode = typeof appState.todayDayMode === 'string'; // v13.4.0 server (older ones refuse weekday writes)
+      let mode = serverHasDayMode ? appState.todayDayMode : (appState.todayWeekendMode || null);
       if (!mode) {
         if (appState.todayIsRain || appState.todayIsPlannedOff) mode = 'off';
         else if (Math.round(appState.todayTargetMins || 0) === 300 && Math.round(appState.todayRevTargetMins || 0) === 0) mode = 'wfh';
         else mode = 'normal';
       }
+      const ov = appState.todayOverride || {};
       return {
         isWeekend: isWknd,
+        show: !isFriendView_() && (isWknd || serverHasDayMode),
         iso: iso,
         mode: mode,
-        label: appState.todayLabel || iso
+        label: appState.todayLabel || iso,
+        lecHrs: typeof ov.lecHrs === 'number' ? ov.lecHrs : null,
+        revHrs: typeof ov.revHrs === 'number' ? ov.revHrs : null
       };
+    }
+
+    const fmtDayPlanH_ = (h) => String(Math.round(h * 100) / 100);
+    function dayPlanHoursLbl_(info) {
+      if (info.mode !== 'wfh' || info.lecHrs === null) return '';
+      return `${fmtDayPlanH_(info.lecHrs)}L / ${info.revHrs === null ? 'plan ' : fmtDayPlanH_(info.revHrs)}R`;
     }
 
     function renderWeekendModeRow_() {
       const row = document.getElementById('weekendModeRow');
       if (!row) return;
       const info = getActiveWeekendInfo_();
-      row.classList.toggle('hidden', !info.isWeekend);
-      if (!info.isWeekend) return;
+      row.classList.toggle('hidden', !info.show);
+      if (!info.show) return;
+      const kind = document.getElementById('dayPlanKindLbl');
+      if (kind) kind.textContent = info.isWeekend ? 'Weekend' : 'Weekday';
       const lbl = document.getElementById('weekendModeDateLbl');
-      if (lbl) lbl.textContent = info.label || info.iso;
+      const hrsLbl = dayPlanHoursLbl_(info);
+      if (lbl) lbl.textContent = (info.label || info.iso) + (hrsLbl ? ` · ${hrsLbl}` : '');
+      const names = info.isWeekend ? { normal: 'Normal Wknd', wfh: 'WFH (5h)', off: 'Off (Y)' } : { normal: 'Normal', wfh: 'WFH', off: 'Off (Y)' };
       const seg = document.getElementById('weekendModeSeg');
       if (seg) {
         seg.classList.toggle('wknd-mode-seg-busy', wkndModeInFlight_);
         seg.querySelectorAll('.wknd-mode-btn').forEach(btn => {
+          btn.textContent = names[btn.dataset.wkndmode] || btn.textContent;
           btn.classList.toggle('active', btn.dataset.wkndmode === info.mode);
           btn.disabled = wkndModeInFlight_;
         });
       }
+      const hoursRow = document.getElementById('dayPlanHoursRow');
+      if (hoursRow) {
+        hoursRow.classList.toggle('hidden', !dayPlanHoursOpen_);
+        hoursRow.classList.toggle('wknd-mode-seg-busy', wkndModeInFlight_);
+        const presets = document.getElementById('dayPlanPresetSeg');
+        if (presets) {
+          presets.classList.toggle('hidden', info.isWeekend);
+          presets.querySelectorAll('.dp-preset-btn').forEach(btn => {
+            btn.classList.toggle('active', info.mode === 'wfh' && info.lecHrs === Number(btn.dataset.dplec) && (info.revHrs || 0) === 0);
+            btn.disabled = wkndModeInFlight_;
+          });
+        }
+      }
+    }
+
+    /** Opens / closes the hours row and fills it with today's override (blank when there is none). */
+    function toggleDayPlanHours_(open) {
+      const info = getActiveWeekendInfo_();
+      if (!info.show) return;
+      dayPlanHoursOpen_ = typeof open === 'boolean' ? open : !dayPlanHoursOpen_;
+      if (dayPlanHoursOpen_) {
+        const lIn = document.getElementById('dayPlanLecIn');
+        const rIn = document.getElementById('dayPlanRevIn');
+        if (lIn) lIn.value = info.mode === 'wfh' && info.lecHrs !== null ? fmtDayPlanH_(info.lecHrs) : '';
+        if (rIn) rIn.value = info.mode === 'wfh' && info.revHrs !== null ? fmtDayPlanH_(info.revHrs) : '';
+      }
+      renderWeekendModeRow_();
     }
 
     function setWeekendDayMode(mode) {
       if (!['normal', 'wfh', 'off'].includes(mode)) return;
       const info = getActiveWeekendInfo_();
-      if (!info.isWeekend || !info.iso) return;
-      if (wkndModeInFlight_ || info.mode === mode) return;
+      if (!info.show || !info.iso || wkndModeInFlight_) return;
+      if (mode === 'wfh' && !info.isWeekend) { toggleDayPlanHours_(); return; } // weekday WFH: pick the hours first
+      const isWknd5h = info.lecHrs === 5 && (info.revHrs || 0) === 0;
+      if (info.mode === mode && (mode !== 'wfh' || isWknd5h)) return; // a custom weekend override + WFH (5h) goes back to 5L / 0R
+      const labels = info.isWeekend ? { normal: 'Normal Wknd', wfh: 'WFH (5h)', off: 'Off (Y)' } : { normal: 'Normal', off: 'Off (Y)' };
+      sendDayMode_({ mode: mode }, labels[mode] || mode);
+    }
+
+    function setDayPlanPreset_(lecHrs) {
+      sendDayMode_({ mode: 'wfh', lecHrs: lecHrs, revHrs: 0 }, `WFH ${lecHrs}L/0R`);
+    }
+
+    function saveDayPlanCustom_() {
+      const lRaw = String((document.getElementById('dayPlanLecIn') || {}).value || '').trim();
+      const rRaw = String((document.getElementById('dayPlanRevIn') || {}).value || '').trim();
+      const lec = lRaw === '' ? NaN : Number(lRaw);
+      const rev = rRaw === '' ? 0 : Number(rRaw);
+      if (!isFinite(lec) || lec < 0 || lec > 16) { showToast('Lecture hours: 0 to 16'); return; }
+      if (!isFinite(rev) || rev < 0 || rev > 10) { showToast('Revision hours: 0 to 10'); return; }
+      if (lec + rev <= 0) { showToast('0h + 0h — use Off (Y) instead'); return; }
+      sendDayMode_({ mode: 'wfh', lecHrs: lec, revHrs: rev }, `WFH ${fmtDayPlanH_(lec)}L/${fmtDayPlanH_(rev)}R`);
+    }
+
+    /** One write to the sheet; a v13.4.0 server answers with the fresh app state (no second load). */
+    function sendDayMode_(fields, label) {
+      const info = getActiveWeekendInfo_();
+      if (!info.show || !info.iso || wkndModeInFlight_) return;
       if (!hasGasRun() || !serverSubjectOk_) {
         showToast('Offline / preview mode — cannot update sheet');
         return;
       }
       wkndModeInFlight_ = true;
       renderWeekendModeRow_();
-      const labels = { normal: 'Normal Wknd', wfh: 'WFH (5h)', off: 'Off (Y)' };
-      showToast(`Setting ${labels[mode] || mode}…`);
+      showToast(`Setting ${label}…`);
+      const reqTok = captureUiModeReadToken_();
       google.script.run
-        .withSuccessHandler(() => {
+        .withSuccessHandler((fresh) => {
           wkndModeInFlight_ = false;
-          loadFromSheet(true, { forceFresh: true });
-          showToast(`${labels[mode] || mode} saved — refreshing…`);
+          dayPlanHoursOpen_ = false;
+          if (fresh && fresh.todayISO && isMySubject_(fresh)) {
+            const st = Object.assign({}, fresh);
+            delete st.dayModeWrite;
+            applyIncomingAppState_(st, reqTok);
+            lastSyncTs = Date.now();
+            saveLocalCache(appState);
+            if (!isLogDirty) populateDropdowns();
+            renderAll();
+            showToast(`${label} saved ✓`);
+          } else {
+            renderWeekendModeRow_();
+            loadFromSheet(true, { forceFresh: true });
+            showToast(`${label} saved — refreshing…`);
+          }
         })
         .withFailureHandler((err) => {
           wkndModeInFlight_ = false;
@@ -8784,10 +9288,10 @@ border: 1px solid rgba(255, 255, 255, 0.80);
             showToast('API Key required — open Health panel');
             if (typeof toggleHealthModal === 'function') toggleHealthModal(true);
           } else {
-            showToast('Weekend mode failed: ' + msg);
+            showToast('Day mode failed: ' + msg);
           }
         })
-        .setDayMode({ subject: SUBJECT_, targetISO: info.iso, mode: mode, apiKey: getLocalApiKey() });
+        .setDayMode(Object.assign({ subject: SUBJECT_, targetISO: info.iso, apiKey: getLocalApiKey() }, fields));
     }
 
     function fmtLifeMins(m) {

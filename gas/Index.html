@@ -1,4 +1,4 @@
-<!-- AFM WC 27 · Index.html · v13.3.2 -->
+<!-- AFM WC 27 · Index.html · v13.4.0 -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -256,6 +256,61 @@
         <div id="todaySlotsBox" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
       </div>
 
+      <!-- v13.4.0: Today's Timetable — built on this phone from the lecture list (no sheet writes); inputs saved on this phone, per subject and day -->
+      <div id="timetableCard" class="hidden paper-card rounded-2xl overflow-hidden">
+        <button type="button" onclick="toggleTimetable_()" class="w-full text-left px-3 py-2.5 space-y-0.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-broadcast text-[11px] font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Today's Timetable</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span id="tlHeadPill" class="rounded-full bg-white/80 border border-blue-200/80 px-2 py-0.5 text-[10px] font-semibold text-[#1d4ed8] tabular-nums whitespace-nowrap">—</span>
+              <svg id="tlChev" class="h-3.5 w-3.5 text-[#556070] transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </div>
+          </div>
+          <div id="tlHeadSub" class="text-[10px] font-medium text-[#556070] tabular-nums truncate">—</div>
+        </button>
+        <div id="tlBody" class="accordion-body">
+          <div>
+            <div class="px-3 pb-3 space-y-2.5">
+              <div class="grid grid-cols-2 gap-2 items-end">
+                <div class="min-w-0">
+                  <label for="tlStartIn" class="block font-broadcast text-[10px] font-semibold uppercase tracking-wider text-[#475569] mb-1 text-center">Start</label>
+                  <input id="tlStartIn" type="time" onchange="onTimetableInput_()" class="block min-w-0 w-full max-w-full appearance-none rounded-full border border-white/85 bg-white/80 px-2.5 py-1.5 text-center text-xs font-semibold text-[#0f172a] tabular-nums shadow-sm" />
+                </div>
+                <div class="min-w-0">
+                  <label for="tlBreakIn" class="block font-broadcast text-[10px] font-semibold uppercase tracking-wider text-[#475569] mb-1 text-center">Break between (min)</label>
+                  <input id="tlBreakIn" type="number" min="0" max="120" step="5" inputmode="numeric" onfocus="this.select()" oninput="onTimetableInput_()" class="block min-w-0 w-full max-w-full appearance-none rounded-full border border-white/85 bg-white/80 px-2.5 py-1.5 text-center text-xs font-semibold text-[#0f172a] tabular-nums shadow-sm" />
+                </div>
+                <div class="min-w-0">
+                  <label for="tlLunchIn" class="block font-broadcast text-[10px] font-semibold uppercase tracking-wider text-[#475569] mb-1 text-center">Lunch at</label>
+                  <input id="tlLunchIn" type="time" onchange="onTimetableInput_()" class="block min-w-0 w-full max-w-full appearance-none rounded-full border border-white/85 bg-white/80 px-2.5 py-1.5 text-center text-xs font-semibold text-[#0f172a] tabular-nums shadow-sm" />
+                </div>
+                <div class="min-w-0">
+                  <label for="tlLunchMinIn" class="block font-broadcast text-[10px] font-semibold uppercase tracking-wider text-[#475569] mb-1 text-center">Lunch (min)</label>
+                  <input id="tlLunchMinIn" type="number" min="0" max="180" step="5" inputmode="numeric" onfocus="this.select()" oninput="onTimetableInput_()" class="block min-w-0 w-full max-w-full appearance-none rounded-full border border-white/85 bg-white/80 px-2.5 py-1.5 text-center text-xs font-semibold text-[#0f172a] tabular-nums shadow-sm" />
+                </div>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <div class="day-mode-seg inline-flex items-center rounded-full p-0.5 gap-0.5 shrink-0" role="group" aria-label="Timetable target">
+                  <button type="button" data-tltarget="hrs" onclick="setTimetableTarget_('hrs')" class="day-mode-btn tl-target-btn active rounded-full px-2 py-1 font-broadcast text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap">Target hrs</button>
+                  <button type="button" data-tltarget="lec" onclick="setTimetableTarget_('lec')" class="day-mode-btn tl-target-btn rounded-full px-2 py-1 font-broadcast text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap">Stop at</button>
+                </div>
+                <input id="tlHrsIn" aria-label="Lecture hours today" type="number" min="0" max="16" step="0.25" inputmode="decimal" onfocus="this.select()" oninput="onTimetableInput_()" class="block min-w-0 w-full max-w-full appearance-none rounded-full border border-white/85 bg-white/80 px-2.5 py-1.5 text-center text-xs font-semibold text-[#0f172a] tabular-nums shadow-sm" />
+                <select id="tlStopSel" aria-label="Stop at lecture" onchange="onTimetableInput_()" class="hidden flex-1 min-w-0 rounded-full border border-white/85 bg-white/80 px-3.5 py-2 text-xs font-semibold text-[#0f172a] shadow-sm"></select>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span id="tlAnchorNote" class="text-[10px] font-medium text-[#556070] truncate min-w-0">Times from the start time</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" id="tlResetBtn" onclick="resetTimetableAnchor_()" class="hidden day-mode-btn rounded-full px-2 py-1 font-broadcast text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap">Reset</button>
+                  <button type="button" onclick="recalcTimetableFromNow_()" class="day-mode-btn active rounded-full px-2.5 py-1 font-broadcast text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap">Recalc from now</button>
+                </div>
+              </div>
+              <div id="tlBlocks" class="glass-sub rounded-2xl overflow-hidden border border-white/80 divide-y divide-white/55"></div>
+              <div id="tlFoot" class="text-[10px] font-medium text-[#556070] tabular-nums px-0.5"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- 4x4 BACKLOG RECONCILIATION TABLE (BOTTOM OF LIVE) -->
       <div class="paper-card p-3 space-y-2">
         <div class="flex items-center justify-between gap-2 px-0.5">
@@ -285,16 +340,37 @@
 
       <!-- SUB-TAB 1: FORM (5-SECOND DAILY SCAN) -->
       <div id="card-panel-form" class="space-y-3">
-        <!-- v12.8.21: 1-Tap Weekend Mode Switch (Form tab, Sat/Sun rows only) -->
-        <div id="weekendModeRow" class="hidden paper-card px-3 py-2 flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <div class="font-broadcast text-[10px] font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Weekend</div>
-            <div id="weekendModeDateLbl" class="text-[10px] font-medium text-[#556070] tabular-nums truncate">—</div>
+        <!-- v13.4.0: Day Mode on any day (was the v12.8.21 1-tap weekend switch). Writes Day off? (S) and the override hours (AF:AG). -->
+        <div id="weekendModeRow" class="hidden paper-card px-3 py-2 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" id="dayPlanKindBtn" onclick="toggleDayPlanHours_()" class="min-w-0 text-left" aria-label="Custom lecture and revision hours">
+              <div id="dayPlanKindLbl" class="font-broadcast text-[10px] font-semibold uppercase tracking-widest text-[#1d4ed8] whitespace-nowrap">Weekend</div>
+              <div id="weekendModeDateLbl" class="text-[10px] font-medium text-[#556070] tabular-nums truncate">—</div>
+            </button>
+            <div id="weekendModeSeg" class="day-mode-seg inline-flex items-center rounded-full p-0.5 gap-0.5 shrink-0" role="group" aria-label="Day Mode">
+              <button type="button" data-wkndmode="normal" onclick="setWeekendDayMode('normal')" class="day-mode-btn wknd-mode-btn active rounded-full px-2 py-1 font-broadcast text-[10px] font-semibold tracking-wider whitespace-nowrap">Normal Wknd</button>
+              <button type="button" data-wkndmode="wfh" onclick="setWeekendDayMode('wfh')" class="day-mode-btn wknd-mode-btn rounded-full px-2 py-1 font-broadcast text-[10px] font-semibold tracking-wider whitespace-nowrap">WFH (5h)</button>
+              <button type="button" data-wkndmode="off" onclick="setWeekendDayMode('off')" class="day-mode-btn wknd-mode-btn rounded-full px-2 py-1 font-broadcast text-[10px] font-semibold tracking-wider whitespace-nowrap">Off (Y)</button>
+            </div>
           </div>
-          <div id="weekendModeSeg" class="day-mode-seg inline-flex items-center rounded-full p-0.5 gap-0.5 shrink-0" role="group" aria-label="Weekend Day Mode">
-            <button type="button" data-wkndmode="normal" onclick="setWeekendDayMode('normal')" class="day-mode-btn wknd-mode-btn active rounded-full px-2 py-1 font-broadcast text-[10px] font-semibold tracking-wider whitespace-nowrap">Normal Wknd</button>
-            <button type="button" data-wkndmode="wfh" onclick="setWeekendDayMode('wfh')" class="day-mode-btn wknd-mode-btn rounded-full px-2 py-1 font-broadcast text-[10px] font-semibold tracking-wider whitespace-nowrap">WFH (5h)</button>
-            <button type="button" data-wkndmode="off" onclick="setWeekendDayMode('off')" class="day-mode-btn wknd-mode-btn rounded-full px-2 py-1 font-broadcast text-[10px] font-semibold tracking-wider whitespace-nowrap">Off (Y)</button>
+          <!-- WFH hours: presets on weekdays, custom L / R on any day -->
+          <div id="dayPlanHoursRow" class="hidden flex flex-wrap items-center justify-between gap-2">
+            <div id="dayPlanPresetSeg" class="day-mode-seg inline-flex items-center rounded-full p-0.5 gap-0.5" role="group" aria-label="WFH presets">
+              <button type="button" data-wkndmode="wfh" data-dplec="7" onclick="setDayPlanPreset_(7)" class="day-mode-btn dp-preset-btn rounded-full px-2 py-1 font-broadcast text-[10px] font-semibold tracking-wider whitespace-nowrap">7L/0R</button>
+              <button type="button" data-wkndmode="wfh" data-dplec="10" onclick="setDayPlanPreset_(10)" class="day-mode-btn dp-preset-btn rounded-full px-2 py-1 font-broadcast text-[10px] font-semibold tracking-wider whitespace-nowrap">10L/0R</button>
+              <button type="button" data-wkndmode="wfh" data-dplec="12" onclick="setDayPlanPreset_(12)" class="day-mode-btn dp-preset-btn rounded-full px-2 py-1 font-broadcast text-[10px] font-semibold tracking-wider whitespace-nowrap">12L/0R</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <div class="inline-flex items-center rounded-full border border-white/85 bg-white/80 shadow-sm px-1 py-0.5">
+                <span class="pl-1 text-[10px] font-semibold text-[#1d4ed8]">L</span>
+                <input id="dayPlanLecIn" aria-label="WFH lecture hours" type="number" min="0" max="16" step="0.25" placeholder="h" class="w-9 bg-transparent text-center text-xs font-semibold text-[#0b1526] tabular-nums focus:outline-none" inputmode="decimal" onfocus="this.select()" />
+              </div>
+              <div class="inline-flex items-center rounded-full border border-white/85 bg-white/80 shadow-sm px-1 py-0.5">
+                <span class="pl-1 text-[10px] font-semibold text-amber-800">R</span>
+                <input id="dayPlanRevIn" aria-label="WFH revision hours" type="number" min="0" max="10" step="0.25" placeholder="0" class="w-9 bg-transparent text-center text-xs font-semibold text-[#0b1526] tabular-nums focus:outline-none" inputmode="decimal" onfocus="this.select()" />
+              </div>
+              <button type="button" onclick="saveDayPlanCustom_()" class="day-mode-btn active rounded-full px-2.5 py-1 font-broadcast text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap">Set</button>
+            </div>
           </div>
         </div>
 

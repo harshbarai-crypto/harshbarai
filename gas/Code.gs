@@ -1,9 +1,9 @@
 "use strict";
-// AFM WC 27 · Code.gs · v13.3.2
+// AFM WC 27 · Code.gs · v13.4.0
 // GENERATED from src/server/*.ts by `npm run build`. Do not edit here: edit the .ts files.
 const APP_ = (function () {
 // ---- 00_config.ts ----
-// AFM WC 27 · 00_config.ts · v13.3.2
+// AFM WC 27 · 00_config.ts · v13.4.0
 // AFM World Cup Tracker: the Apps Script server. Settings and the shapes every other file shares.
 const OPPONENTS = [
     { id: 1, chapter: 'Portfolio Mgmt', opp: 'New Zealand', code: 'NZL', color: '#111827', lastLec: 'Amend_PM', specialist: false, tier: 'A' },
@@ -21,7 +21,7 @@ const OPPONENTS = [
 const SHEETS = { SUMMARY: 'Summary', DAILY: 'Daily Plan', LECTURES: 'Lectures', LOCK_BACKUP: 'Lock backup' };
 const MAIN_SYLLABUS_END_LEC = 'Amend_IRRM';
 const CONFIG = {
-    VERSION: '13.3.2',
+    VERSION: '13.4.0',
     DEADLINE_ISO: '2026-12-31', // lectures finish line (Summary "Hard deadline" wins)
     REV_DEADLINE_ISO: '2027-01-05', // 3:1 revision finish line (Summary "Revision deadline" wins)
     DEFAULT_MAIN_SYLLABUS_HRS: 246.07,
@@ -69,7 +69,7 @@ const OFFICE_DLS_ = {
 };
 
 // ---- 00_subjects.ts ----
-// AFM WC 27 · 00_subjects.ts · v13.3.2
+// AFM WC 27 · 00_subjects.ts · v13.4.0
 // The two tournaments: AFM WC 27 and FR WC 27. Each has its own workbook, matches, finish line and saved data.
 // AFM is the default everywhere (widget, triggers, older clients), and its keys carry no prefix.
 /** FR 10 Regular (Bhavik Chokshi): 35 chapters in teaching order, grouped into 11 matches. */
@@ -127,7 +127,7 @@ function runFrJob(source, job) {
 }
 
 // ---- 01_util.ts ----
-// AFM WC 27 · 01_util.ts · v13.3.2
+// AFM WC 27 · 01_util.ts · v13.4.0
 // Small pure helpers: text, numbers, dates. IST dates are 'yyyy-MM-dd' strings everywhere.
 const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -291,7 +291,7 @@ function numOrDefault(v, d) {
 }
 
 // ---- 02_gas.ts ----
-// AFM WC 27 · 02_gas.ts · v13.3.2
+// AFM WC 27 · 02_gas.ts · v13.4.0
 // Apps Script plumbing: script properties, cache, the script lock, the PIN check and the workbook.
 const props = () => PropertiesService.getScriptProperties();
 const cache = () => CacheService.getScriptCache();
@@ -412,7 +412,7 @@ function getSheet_(ss, name) {
 }
 
 // ---- 03_sheets.ts ----
-// AFM WC 27 · 03_sheets.ts · v13.3.2
+// AFM WC 27 · 03_sheets.ts · v13.4.0
 // Reading the workbook: header lookup, the Daily Plan grid, the Summary plan and the Lectures list.
 /** First row (of the top 15) holding a cell equal to header, else row 0. */
 function findHeaderRow_(values, header) {
@@ -564,7 +564,7 @@ function parseLectures_(lecVals) {
 }
 
 // ---- 04_locks.ts ----
-// AFM WC 27 · 04_locks.ts · v13.3.2
+// AFM WC 27 · 04_locks.ts · v13.4.0
 // Past-day target locks (Daily Plan W/X + Summary!B10), their audit tab, and the onEdit trigger.
 const LOCK_BACKUP_HEADERS = ['Timestamp (IST)', 'Function', 'Row date', 'Old W', 'Old X', 'Old B10', 'New W', 'New X', 'New B10'];
 /** Audit rows go to the hidden "Lock backup" tab BEFORE any W/X/B10 write; a failure here aborts the write. */
@@ -743,7 +743,7 @@ function lockAfterRateEdit(range, old) {
 }
 
 // ---- 10_facts.ts ----
-// AFM WC 27 · 10_facts.ts · v13.3.2
+// AFM WC 27 · 10_facts.ts · v13.4.0
 // Daily Plan rows -> per-day facts (watched, revised, trust) and the running syllabus position.
 const SHEET_ERROR_FIELDS = [
     ['lecHrs', 'lecTargetHrs', 'Lecture hrs'], ['revHrs', 'revTargetHrs', 'Revision hrs'], ['planPos', 'planPos', 'Plan position'],
@@ -768,13 +768,15 @@ function parseDayCells(row, col, iso, warnings) {
     const revTargetHrs = read('revHrs', num, 0);
     const dayOffY = isY(at('dayOff'));
     const isDayOff = dayOffY || (ok('lecHrs') && ok('revHrs') && lecTargetHrs <= 0 && revTargetHrs <= 0);
-    const wfh = optNumCell(at('ovLec')) === 5 && optNumCell(at('ovRev')) === 0;
+    const ovLecHrs = optNumCell(at('ovLec')), ovRevHrs = optNumCell(at('ovRev'));
+    const wfh = ovLecHrs === 5 && ovRevHrs === 0;
     const notes = txt(at('notes'));
     const isRainExplicit = isDayOff && /\brain\b/i.test(notes);
     return {
         dayShort, dayType, lecTargetHrs, revTargetHrs, dayOffY, isDayOff, notes, isRainExplicit,
         hasRowErr: err.size > 0, lecErr: !ok('lecHrs'),
         weekendMode: weekendModeOf(dayType, dayOffY, wfh),
+        dayPlan: dayPlanOf(dayOffY, ovLecHrs, ovRevHrs),
         done: txt(at('done')).toLowerCase() === 'yes',
         stopLec: read('stopLec', txt, ''),
         stopTimeHrs: read('stopTime', toHours_, 0),
@@ -804,6 +806,12 @@ function weekendModeOf(dayType, dayOffY, wfh) {
     if (dayOffY)
         return 'off';
     return wfh ? 'wfh' : 'normal';
+}
+/** v13.4.0: the Day Mode the row's own cells say, on any day. An override in either AF or AG counts as WFH. */
+function dayPlanOf(dayOffY, lecHrs, revHrs) {
+    if (dayOffY)
+        return { mode: 'off', lecHrs, revHrs };
+    return { mode: lecHrs !== null || revHrs !== null ? 'wfh' : 'normal', lecHrs, revHrs };
 }
 function buildChapters(lecByCode) {
     let prevEnd = 0;
@@ -967,7 +975,7 @@ function dayRowOf(ctx, d, credit) {
         revDoneHrs, hasRevProgress: revDoneHrs > 0.01, isRevOnlyWin: watchedHrs <= 0.01 && revDoneHrs > 0.01,
         pct: c.lecErr ? null : pctOfTarget(credit.scoreWatchedHrs, c.lecTargetHrs),
         cumHrs: d.cumAtDay, planPos: c.planPos, startPos: c.startPos, aheadHrs: c.aheadHrs,
-        testHrs: c.testHrs, revTill: c.revTill, notes: c.notes, weekendMode: c.weekendMode
+        testHrs: c.testHrs, revTill: c.revTill, notes: c.notes, weekendMode: c.weekendMode, dayPlan: c.dayPlan
     };
 }
 function factsOf(w, ctx, lectures, plan) {
@@ -1011,7 +1019,7 @@ function todayMins(t, plan) {
 }
 
 // ---- 11_fair.ts ----
-// AFM WC 27 · 11_fair.ts · v13.3.2
+// AFM WC 27 · 11_fair.ts · v13.4.0
 // How a day is judged. Plan Target = lectures + revision target (syllabus truth). Fair Target (office DLS)
 // lowers it when office ran late and raises it when office ended early; it judges hits, streaks and crashes only.
 const dayTotTgtHrs_ = (d) => pos(d.lecTargetHrs) + pos(d.revTargetHrs);
@@ -1116,7 +1124,7 @@ function settleCapMode(d, capped, planT) {
 }
 
 // ---- 12_baseline.ts ----
-// AFM WC 27 · 12_baseline.ts · v13.3.2
+// AFM WC 27 · 12_baseline.ts · v13.4.0
 // Life workbook side tabs: the 6-month Health Baseline (RHR, HRV, social jetlag) and the Settings row in force.
 /** Social jetlag = mean sleep midpoint on free mornings (Sat/Sun) minus work mornings (Mon-Fri), in hours. */
 function socialJetlagFromMids_(mids) {
@@ -1208,7 +1216,7 @@ function parseLifeSettings_(values, todayISO) {
 }
 
 // ---- 12_lifefeed.ts ----
-// AFM WC 27 · 12_lifefeed.ts · v13.3.2
+// AFM WC 27 · 12_lifefeed.ts · v13.4.0
 // Read-only Life Data feed (separate workbook, Script Property LIFE_DATA_SPREADSHEET_ID):
 // 'WC27 Feed' (daily summary), 'Daily Raw' (sleep times + location pings), 'Settings', 'Health Baseline …'.
 const SHEET_ERROR_RE_ = /^#(?:N\/A|VALUE!|REF!|DIV\/0!|NAME\?|NUM!|NULL!|ERROR!|LOADING\.\.\.)$/i;
@@ -1594,7 +1602,7 @@ function readLifeDataFeed_(todayISO, forceFresh) {
 }
 
 // ---- 13_match.ts ----
-// AFM WC 27 · 13_match.ts · v13.3.2
+// AFM WC 27 · 13_match.ts · v13.4.0
 // The live match: each chapter is a match (6 runs per lecture hour); each study day is an innings.
 /** How a finished day bats: badge, dismissal text and wickets lost (0-2). */
 function judgeDay(d) {
@@ -1710,7 +1718,7 @@ function ballOf(d, todayISO) {
 }
 
 // ---- 14_stats.ts ----
-// AFM WC 27 · 14_stats.ts · v13.3.2
+// AFM WC 27 · 14_stats.ts · v13.4.0
 // Study stats: the goal (two finish lines), recent form, Performance Index, streaks, hours lost.
 function calcStats_(arr) {
     var _a;
@@ -2057,7 +2065,7 @@ function paceStats(a, facts, out) {
 }
 
 // ---- 15_quant.ts ----
-// AFM WC 27 · 15_quant.ts · v13.3.2
+// AFM WC 27 · 15_quant.ts · v13.4.0
 // Forecasts: Monte Carlo finish dates (replaying real past days), SPI/TCPI, XmR, Markov hit odds, Bayes weekends.
 function mulberry32_(seed) {
     let a = seed >>> 0;
@@ -2404,7 +2412,7 @@ function littlesLawOf(facts, todayISO) {
 }
 
 // ---- 16_trends.ts ----
-// AFM WC 27 · 16_trends.ts · v13.3.2
+// AFM WC 27 · 16_trends.ts · v13.4.0
 // Trends tab ("v1146"): day-by-day backlog ledger, EWMA load ratio, crash risk, sleep debt, 14-day forecast.
 /** Backlog = plan position minus syllabus position, plus unrevised lecture hours / 3. An open, unlogged today holds yesterday's. */
 function buildLedger(facts, todayISO) {
@@ -2655,7 +2663,7 @@ function forecastStats(facts, todayISO, ledger, subs) {
 }
 
 // ---- 17_guardrails.ts ----
-// AFM WC 27 · 17_guardrails.ts · v13.3.2
+// AFM WC 27 · 17_guardrails.ts · v13.4.0
 // Sleep plan and the guardrail ladder: Recovery > Chain-Breaker > Boom-Bust > Monday Guard > always-on pace cap.
 // Tonight's hard cap is the earliest active cutoff, so a higher guardrail never relaxes a stricter one.
 /** v12.8.5: pace cap = wake target − sleep target − 15m wind-down (8 PM..11:59 PM); Boom-Bust −15m, Chain-Breaker −30m, Recovery −45m. */
@@ -2830,7 +2838,7 @@ function kobeTodayOrder_(left) {
 }
 
 // ---- 18_coach.ts ----
-// AFM WC 27 · 18_coach.ts · v13.3.2
+// AFM WC 27 · 18_coach.ts · v13.4.0
 // Coach: up to 4 cards, most urgent first. Sleep guardrails override hero-marathon orders.
 const card = (c) => { var _a; return ({ ...c, tapeLine: (_a = c.tapeLine) !== null && _a !== void 0 ? _a : c.copy }); };
 function crashRiskLine_(v) {
@@ -3173,7 +3181,7 @@ function computeCoach_(i) {
 }
 
 // ---- 19_discipline.ts ----
-// AFM WC 27 · 19_discipline.ts · v13.3.2
+// AFM WC 27 · 19_discipline.ts · v13.4.0
 // Discipline Index.
 /** Hours actually done on a day: shared gap lecture hours + revision (an unlogged gap day counts its share). */
 function disciplineActual(d) {
@@ -3252,7 +3260,7 @@ function computeDisciplineIndex_(facts, todayISO) {
 }
 
 // ---- 20_life.ts ----
-// AFM WC 27 · 20_life.ts · v13.3.2
+// AFM WC 27 · 20_life.ts · v13.4.0
 // v12.8.7 Life tab (owner only): Time Audit, What Moves Your AFM (levers), Last 7 Days, Body & Focus. Plus the worm chart.
 /** Commute minutes from one day's pings: Home -> (Library ->) Office -> Home. Only legs with both ends (≤ 4h) count. */
 function lifeTravelMin_(h) {
@@ -3527,7 +3535,7 @@ function computeWorm_(facts, goal, todayISO) {
 }
 
 // ---- 21_modes.ts ----
-// AFM WC 27 · 21_modes.ts · v13.3.2
+// AFM WC 27 · 21_modes.ts · v13.4.0
 // Saved UI modes (today's day mode + the planner scenario) and the weekend mode switch.
 const DAY_MODES = ['commute', 'home', 'recovery'];
 const SCENARIOS = ['normal', 'backlog', 'nrr'];
@@ -3644,12 +3652,15 @@ function postedScenario(payload, current, updatedAt) {
         throw new Error('Invalid scenarioMode: ' + sm);
     return { ...current, mode: sm, updatedAt };
 }
-// ----- v12.8.21: 1-tap weekend mode (Sat/Sun rows): wfh = override 5h lectures / 0h revision; off = Day off Y -----
-const WEEKEND_WRITES = {
-    wfh: { ovLec: 5, ovRev: 0, dayOff: '' }, off: { ovLec: '', ovRev: '', dayOff: 'Y' }, normal: { ovLec: '', ovRev: '', dayOff: '' }
-};
+// ----- v13.4.0: Day Mode on any day, AFM and FR (was weekend-only, v12.8.21) -----
+// Writes Day off? (S) and the overrides (AF:AG) itself, never through onEdit (FR has no onEdit trigger).
+//   normal = S, AF, AG blank · off = S 'Y', AF:AG blank · wfh = AF lecture hrs, AG revision hrs, S blank.
+//   WFH needs lecHrs on a weekday (presets 7, 10, 12 or custom); on Sat / Sun no hours = the 1-tap WFH (5h) = 5L / 0R.
+const DAY_PLAN_MODES = ['normal', 'wfh', 'off'];
+const WEEKEND_WFH = { lec: 5, rev: 0 };
+const MAX_OVERRIDE_HRS = { lec: 16, rev: 10 };
 /** setDayMode(payload) or the older setDayMode(targetISO, mode, auth). */
-function weekendPayload(a1, a2, a3) {
+function dayModePayload(a1, a2, a3) {
     if (isObj(a1))
         return a1;
     const p = { targetISO: a1, mode: a2 };
@@ -3661,41 +3672,73 @@ function weekendPayload(a1, a2, a3) {
                 p[k] = a3[k];
     return p;
 }
+/** Posted hours: blank = null; anything else must be a number from 0 to max (2 decimals kept). */
+const isBlankPost = (v) => v === null || v === undefined || (typeof v === 'string' && v.trim() === ''); // a real 0 is not blank
+function postedHrs(v, max, what) {
+    if (isBlankPost(v))
+        return null;
+    const plain = typeof v === 'number' || typeof v === 'string';
+    const n = plain ? Number(v) : NaN;
+    if (isFinite(n) && n >= 0 && n <= max)
+        return r2(n);
+    throw new Error(`Invalid ${what} hours: ${(plain ? String(v) : typeof v).slice(0, 12)} (0 to ${max})`);
+}
+function dayModeWrites(p, mode, isWeekend) {
+    if (mode === 'off')
+        return { ovLec: '', ovRev: '', dayOff: 'Y' };
+    if (mode === 'normal')
+        return { ovLec: '', ovRev: '', dayOff: '' };
+    const lec = postedHrs(p.lecHrs, MAX_OVERRIDE_HRS.lec, 'lecture'), rev = postedHrs(p.revHrs, MAX_OVERRIDE_HRS.rev, 'revision');
+    if (lec === null && !isWeekend)
+        throw new Error('WFH on a weekday needs lecture hours (lecHrs).');
+    const w = lec === null ? WEEKEND_WFH : { lec, rev: rev !== null && rev !== void 0 ? rev : 0 };
+    if (w.lec + w.rev <= 0)
+        throw new Error('WFH with 0h lectures and 0h revision: use Off (Y) instead.');
+    return { ovLec: w.lec, ovRev: w.rev, dayOff: '' };
+}
+/** AF:AG in one write when they sit side by side (both input cells); S on its own. S, AF, AG when headers are missing. */
+function writeDayModeCells(g, sheetRow, w) {
+    const colOr = (c, dflt) => (c >= 0 ? c : dflt) + 1;
+    const lecCol = colOr(g.col.ovLec, 31), revCol = colOr(g.col.ovRev, 32);
+    if (revCol === lecCol + 1) {
+        g.sheet.getRange(sheetRow, lecCol, 1, 2).setValues([[w.ovLec, w.ovRev]]);
+    }
+    else {
+        g.sheet.getRange(sheetRow, lecCol).setValue(w.ovLec);
+        g.sheet.getRange(sheetRow, revCol).setValue(w.ovRev);
+    }
+    g.sheet.getRange(sheetRow, colOr(g.col.dayOff, 18)).setValue(w.dayOff);
+}
+/** Saves the Day Mode and answers with the fresh app state (today's target, pace, scores, forecast), like saveEndOfDay. */
 function setDayMode(a1, a2, a3) {
-    const p = weekendPayload(a1, a2, a3);
+    const p = dayModePayload(a1, a2, a3);
     useSubject_(p);
     assertClientAuthorized_(p);
-    const mode = optionOf(p.mode, ['normal', 'wfh', 'off']);
+    const mode = optionOf(p.mode, DAY_PLAN_MODES);
     if (mode === undefined)
-        throw new Error('Invalid weekend mode: ' + str(p.mode).trim().toLowerCase());
+        throw new Error('Invalid day mode: ' + str(p.mode).trim().toLowerCase().slice(0, 20));
     const targetISO = firstStr(str(p.targetISO), str(p.iso), getCurrentStudyDayISO_()).trim();
     if (!isValidCalendarIso_(targetISO))
         throw new Error('Invalid date: ' + targetISO);
-    const notWeekend = 'Weekend mode switch only applies to Saturday or Sunday rows.';
-    if (isWeekdayDow(isoDow_(targetISO)))
-        throw new Error(notWeekend);
     invalidateAppStateCache_();
     return withScriptLock(null, () => {
         const g = readDaily(getSubjectSpreadsheet_());
         const hit = datedRows(g).find((x) => x.iso === targetISO);
         if (!hit)
             throw new Error(`No row for ${targetISO} in Daily Plan — add the date row first.`);
-        const day = txt(cellAt(hit.row, g.col.day)).toLowerCase();
-        if (day !== '' && !day.startsWith('sat') && !day.startsWith('sun'))
-            throw new Error(notWeekend);
-        const w = WEEKEND_WRITES[mode];
-        const colOr = (c, dflt) => (c >= 0 ? c : dflt) + 1; // S, AF, AG when headers are missing
-        g.sheet.getRange(hit.r + 1, colOr(g.col.ovLec, 31)).setValue(w.ovLec);
-        g.sheet.getRange(hit.r + 1, colOr(g.col.ovRev, 32)).setValue(w.ovRev);
-        g.sheet.getRange(hit.r + 1, colOr(g.col.dayOff, 18)).setValue(w.dayOff);
+        const day = txt(cellAt(hit.row, g.col.day));
+        const isWeekend = day !== '' ? dayTypeOf(day) !== 'wd' : !isWeekdayDow(isoDow_(targetISO));
+        const w = dayModeWrites(p, mode, isWeekend);
+        writeDayModeCells(g, hit.r + 1, w);
         SpreadsheetApp.flush();
         invalidateAppStateCache_();
-        return { ok: true, targetISO, mode };
+        const lecHrs = typeof w.ovLec === 'number' ? w.ovLec : null, revHrs = typeof w.ovRev === 'number' ? w.ovRev : null;
+        return { ...appStateFor(p, true), dayModeWrite: { ok: true, targetISO, mode, lecHrs, revHrs } };
     });
 }
 
 // ---- 22_save.ts ----
-// AFM WC 27 · 22_save.ts · v13.3.2
+// AFM WC 27 · 22_save.ts · v13.4.0
 // End-of-day save (also Rain Day and Undo). Guarded by: the PIN, a yesterday..today write window, per-row revision
 // numbers (Undo never erases another device's newer save), a 10-ID mutation log (lost-ack retries) and a clock check.
 function parseSave(p) {
@@ -3947,7 +3990,7 @@ function recordSave(c, mutIds) {
 }
 
 // ---- 23_state.ts ----
-// AFM WC 27 · 23_state.ts · v13.3.2
+// AFM WC 27 · 23_state.ts · v13.4.0
 // App state: read the workbook once, compute every view, cache for 3 min. Friends (no PIN) get a whitelisted copy.
 function readHealthMeta_() {
     let handlers = [];
@@ -4036,7 +4079,8 @@ function computeAppState_(raw, todayISO) {
         todaySheetRow: facts.todayRowIdx, todayTargetMins: facts.todayTargetMins, todayWatchedMins: facts.todayWatchedMins,
         todayRevDoneMins: facts.todayRevDoneMins, todayRevTargetMins: facts.todayRevTargetMins,
         todayDone: tv.done, todayIsRain: tv.isRain, todayIsPlannedOff: tv.isPlannedOff,
-        todayWeekendMode: tv.weekendMode, todayStopLec: tv.stopLec, todayStopTimeHrs: tv.stopTimeHrs,
+        todayWeekendMode: tv.weekendMode, todayDayMode: tv.dayPlan.mode, todayOverride: { lecHrs: tv.dayPlan.lecHrs, revHrs: tv.dayPlan.revHrs },
+        todayStopLec: tv.stopLec, todayStopTimeHrs: tv.stopTimeHrs,
         todayRevTill: tv.revTill, latestStopLec: facts.latestStopLec, latestStopTimeHrs: facts.latestStopTimeHrs,
         prevRevLectureHrs: r2(facts.prevRevLectureHrs), todayNotes: tv.notes,
         todayStartPos: tv.startPos,
@@ -4084,12 +4128,12 @@ function todayView(facts, todayISO) {
     if (!t) {
         return {
             label: formatIsoToShort_(todayISO), dayShort: '', done: false, isRain: false, isPlannedOff: false,
-            weekendMode: null, stopLec: '', stopTimeHrs: 0, revTill: '', notes: '', startPos: facts.basePrevCumHrs
+            weekendMode: null, dayPlan: dayPlanOf(false, null, null), stopLec: '', stopTimeHrs: 0, revTill: '', notes: '', startPos: facts.basePrevCumHrs
         };
     }
     return {
         label: t.label, dayShort: t.dayShort, done: t.done, isRain: t.isRainExplicit, isPlannedOff: t.isPlannedOff,
-        weekendMode: t.weekendMode, stopLec: t.stopLec, stopTimeHrs: t.stopLec !== '' ? t.stopTimeHrs : 0, revTill: t.revTill, notes: t.notes, startPos: t.startPos
+        weekendMode: t.weekendMode, dayPlan: t.dayPlan, stopLec: t.stopLec, stopTimeHrs: t.stopLec !== '' ? t.stopTimeHrs : 0, revTill: t.revTill, notes: t.notes, startPos: t.startPos
     };
 }
 function overallOf(facts, match) {
@@ -4193,7 +4237,7 @@ function appStateFor(authArg, afterSave) {
 }
 
 // ---- 24_web.ts ----
-// AFM WC 27 · 24_web.ts · v13.3.2
+// AFM WC 27 · 24_web.ts · v13.4.0
 // Web entry points (page, widget JSON, RPC) and the installed triggers / editor-only audits.
 const ALLOWED_INCLUDES_ = ['Styles', 'AppScript'];
 function include(filename) {
@@ -4468,7 +4512,7 @@ function runLiveAudits() {
 }
 
 // ---- 25_commute.ts ----
-// AFM WC 27 · 25_commute.ts · v13.3.2
+// AFM WC 27 · 25_commute.ts · v13.4.0
 // v13.1.1 Commute tab (owner only): study vs commute by day type, every day benchmarked on Mon 7 Dec.
 // Study = the app's own logged lectures + revision (the same numbers as Form and Stats). Commute, steps and health come
 // from the Life Data 'Analysis' tab; the legs come from the Daily Raw pings. A missing number is null, never 0.

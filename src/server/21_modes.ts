@@ -1,4 +1,4 @@
-// AFM WC 27 · 21_modes.ts · v13.3.2
+// AFM WC 27 · 21_modes.ts · v13.4.0
 // Saved UI modes (today's day mode + the planner scenario) and the weekend mode switch.
 
 const DAY_MODES = ['commute', 'home', 'recovery'] as const;
@@ -112,14 +112,18 @@ function postedScenario(payload: Record<string, unknown>, current: Record<string
   return { ...current, mode: sm, updatedAt };
 }
 
-// ----- v12.8.21: 1-tap weekend mode (Sat/Sun rows): wfh = override 5h lectures / 0h revision; off = Day off Y -----
+// ----- v13.4.0: Day Mode on any day, AFM and FR (was weekend-only, v12.8.21) -----
+// Writes Day off? (S) and the overrides (AF:AG) itself, never through onEdit (FR has no onEdit trigger).
+//   normal = S, AF, AG blank · off = S 'Y', AF:AG blank · wfh = AF lecture hrs, AG revision hrs, S blank.
+//   WFH needs lecHrs on a weekday (presets 7, 10, 12 or custom); on Sat / Sun no hours = the 1-tap WFH (5h) = 5L / 0R.
 
-const WEEKEND_WRITES: Record<WeekendMode, { ovLec: Cell; ovRev: Cell; dayOff: Cell }> = {
-  wfh: { ovLec: 5, ovRev: 0, dayOff: '' }, off: { ovLec: '', ovRev: '', dayOff: 'Y' }, normal: { ovLec: '', ovRev: '', dayOff: '' }
-};
+const DAY_PLAN_MODES = ['normal', 'wfh', 'off'] as const;
+const WEEKEND_WFH = { lec: 5, rev: 0 };
+const MAX_OVERRIDE_HRS = { lec: 16, rev: 10 };
+interface DayModeWrites { ovLec: Cell; ovRev: Cell; dayOff: Cell }
 
 /** setDayMode(payload) or the older setDayMode(targetISO, mode, auth). */
-function weekendPayload(a1: unknown, a2: unknown, a3: unknown): Record<string, unknown> {
+function dayModePayload(a1: unknown, a2: unknown, a3: unknown): Record<string, unknown> {
   if (isObj(a1)) return a1;
   const p: Record<string, unknown> = { targetISO: a1, mode: a2 };
   if (typeof a3 === 'string') p.apiKey = a3;
@@ -127,30 +131,61 @@ function weekendPayload(a1: unknown, a2: unknown, a3: unknown): Record<string, u
   return p;
 }
 
+/** Posted hours: blank = null; anything else must be a number from 0 to max (2 decimals kept). */
+const isBlankPost = (v: unknown): boolean => v === null || v === undefined || (typeof v === 'string' && v.trim() === ''); // a real 0 is not blank
+
+function postedHrs(v: unknown, max: number, what: string): number | null {
+  if (isBlankPost(v)) return null;
+  const plain = typeof v === 'number' || typeof v === 'string';
+  const n = plain ? Number(v) : NaN;
+  if (isFinite(n) && n >= 0 && n <= max) return r2(n);
+  throw new Error(`Invalid ${what} hours: ${(plain ? String(v) : typeof v).slice(0, 12)} (0 to ${max})`);
+}
+
+function dayModeWrites(p: Record<string, unknown>, mode: DayPlanMode, isWeekend: boolean): DayModeWrites {
+  if (mode === 'off') return { ovLec: '', ovRev: '', dayOff: 'Y' };
+  if (mode === 'normal') return { ovLec: '', ovRev: '', dayOff: '' };
+  const lec = postedHrs(p.lecHrs, MAX_OVERRIDE_HRS.lec, 'lecture'), rev = postedHrs(p.revHrs, MAX_OVERRIDE_HRS.rev, 'revision');
+  if (lec === null && !isWeekend) throw new Error('WFH on a weekday needs lecture hours (lecHrs).');
+  const w = lec === null ? WEEKEND_WFH : { lec, rev: rev ?? 0 };
+  if (w.lec + w.rev <= 0) throw new Error('WFH with 0h lectures and 0h revision: use Off (Y) instead.');
+  return { ovLec: w.lec, ovRev: w.rev, dayOff: '' };
+}
+
+/** AF:AG in one write when they sit side by side (both input cells); S on its own. S, AF, AG when headers are missing. */
+function writeDayModeCells(g: DailyGrid, sheetRow: number, w: DayModeWrites): void {
+  const colOr = (c: number, dflt: number): number => (c >= 0 ? c : dflt) + 1;
+  const lecCol = colOr(g.col.ovLec, 31), revCol = colOr(g.col.ovRev, 32);
+  if (revCol === lecCol + 1) {
+    g.sheet.getRange(sheetRow, lecCol, 1, 2).setValues([[w.ovLec, w.ovRev]]);
+  } else {
+    g.sheet.getRange(sheetRow, lecCol).setValue(w.ovLec);
+    g.sheet.getRange(sheetRow, revCol).setValue(w.ovRev);
+  }
+  g.sheet.getRange(sheetRow, colOr(g.col.dayOff, 18)).setValue(w.dayOff);
+}
+
+/** Saves the Day Mode and answers with the fresh app state (today's target, pace, scores, forecast), like saveEndOfDay. */
 function setDayMode(a1: unknown, a2?: unknown, a3?: unknown) {
-  const p = weekendPayload(a1, a2, a3);
+  const p = dayModePayload(a1, a2, a3);
   useSubject_(p);
   assertClientAuthorized_(p);
-  const mode = optionOf(p.mode, ['normal', 'wfh', 'off'] as const);
-  if (mode === undefined) throw new Error('Invalid weekend mode: ' + str(p.mode).trim().toLowerCase());
+  const mode = optionOf(p.mode, DAY_PLAN_MODES);
+  if (mode === undefined) throw new Error('Invalid day mode: ' + str(p.mode).trim().toLowerCase().slice(0, 20));
   const targetISO = firstStr(str(p.targetISO), str(p.iso), getCurrentStudyDayISO_()).trim();
   if (!isValidCalendarIso_(targetISO)) throw new Error('Invalid date: ' + targetISO);
-  const notWeekend = 'Weekend mode switch only applies to Saturday or Sunday rows.';
-  if (isWeekdayDow(isoDow_(targetISO))) throw new Error(notWeekend);
   invalidateAppStateCache_();
   return withScriptLock(null, () => {
     const g = readDaily(getSubjectSpreadsheet_());
     const hit = datedRows(g).find((x) => x.iso === targetISO);
     if (!hit) throw new Error(`No row for ${targetISO} in Daily Plan — add the date row first.`);
-    const day = txt(cellAt(hit.row, g.col.day)).toLowerCase();
-    if (day !== '' && !day.startsWith('sat') && !day.startsWith('sun')) throw new Error(notWeekend);
-    const w = WEEKEND_WRITES[mode];
-    const colOr = (c: number, dflt: number): number => (c >= 0 ? c : dflt) + 1; // S, AF, AG when headers are missing
-    g.sheet.getRange(hit.r + 1, colOr(g.col.ovLec, 31)).setValue(w.ovLec);
-    g.sheet.getRange(hit.r + 1, colOr(g.col.ovRev, 32)).setValue(w.ovRev);
-    g.sheet.getRange(hit.r + 1, colOr(g.col.dayOff, 18)).setValue(w.dayOff);
+    const day = txt(cellAt(hit.row, g.col.day));
+    const isWeekend = day !== '' ? dayTypeOf(day) !== 'wd' : !isWeekdayDow(isoDow_(targetISO));
+    const w = dayModeWrites(p, mode, isWeekend);
+    writeDayModeCells(g, hit.r + 1, w);
     SpreadsheetApp.flush();
     invalidateAppStateCache_();
-    return { ok: true, targetISO, mode };
+    const lecHrs = typeof w.ovLec === 'number' ? w.ovLec : null, revHrs = typeof w.ovRev === 'number' ? w.ovRev : null;
+    return { ...appStateFor(p, true), dayModeWrite: { ok: true, targetISO, mode, lecHrs, revHrs } };
   });
 }

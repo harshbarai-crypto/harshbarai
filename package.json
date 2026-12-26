@@ -9,7 +9,9 @@
     "golden": "node test/golden.mjs",
     "subjects": "node test/subjects.mjs",
     "scores": "node test/scores.mjs",
-    "check": "npm run typecheck && npm run lint && npm run build && npm run golden && npm run subjects && npm run scores && npm run stamps",
+    "daymode": "node test/daymode.mjs",
+    "timeline": "node test/timeline.mjs",
+    "check": "npm run typecheck && npm run lint && npm run build && npm run golden && npm run subjects && npm run scores && npm run daymode && npm run timeline && npm run stamps",
     "stamps": "node scripts/check-stamps.mjs"
   },
   "devDependencies": {
