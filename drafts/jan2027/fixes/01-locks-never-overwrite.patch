@@ -1,13 +1,49 @@
 diff --git a/src/server/04_locks.ts b/src/server/04_locks.ts
-index 367f644..8ae6275 100644
+index 367f644..6ac4fa0 100644
 --- a/src/server/04_locks.ts
 +++ b/src/server/04_locks.ts
-@@ -75,7 +75,7 @@ function pastLockChanges(g: DailyGrid, run: LockRun): { updates: LockUpdate[]; b
+@@ -18,6 +18,18 @@ function appendLockBackupRows_(ss: Spreadsheet, rows: Cell[][]): void {
+   for (const row of rows) sh.appendRow(row);
+ }
+ 
++/**
++ * How far the locks have got, from the "New B10" column of the audit tab ('' = no lock yet). Filled W/X cells alone don't
++ * mean "locked": the AFM sheet has old numbers in them for days to come. Dates after todayISO (a typo in B10) don't count.
++ */
++function lockedUntil(ss: Spreadsheet, todayISO: string): string {
++  const sh = ss.getSheetByName(SHEETS.LOCK_BACKUP);
++  const rows = sh ? sh.getLastRow() - 1 : 0;
++  if (!sh || rows < 1) return '';
++  const vals = sh.getRange(2, LOCK_BACKUP_HEADERS.length, rows, 1).getValues() as Grid;
++  return vals.map((r) => isoCell(r[0]) ?? '').reduce((max, iso) => (iso > max && iso <= todayISO ? iso : max), '');
++}
++
+ interface LockEditCtx { editedRow?: number; oldValue?: number | null; caller?: string }
+ 
+ /**
+@@ -33,7 +45,7 @@ function lockPastPlanTargets_(ss: Spreadsheet, cutoffISO: string, editCtx?: Lock
+     const oldB10 = sum.plan.newHoursFromISO;
+     const advance = oldB10 === '' || cutoffISO > oldB10;
+     const run: LockRun = {
+-      cutoffISO, oldB10, newB10: advance ? cutoffISO : oldB10, rates: ratesBeforeEdit(sum.plan, editCtx), ts: formatTimestampIST_(),
++      cutoffISO, doneUntil: lockedUntil(ss, cutoffISO), oldB10, newB10: advance ? cutoffISO : oldB10, rates: ratesBeforeEdit(sum.plan, editCtx), ts: formatTimestampIST_(),
+       fnName: editCtx === undefined ? 'lockPastPlanTargets_' : firstStr(str(editCtx.caller), 'onEdit')
+     };
+     const { updates, backup } = pastLockChanges(g, run);
+@@ -49,7 +61,7 @@ function lockPastPlanTargets_(ss: Spreadsheet, cutoffISO: string, editCtx?: Lock
+   });
+ }
+ 
+-interface LockRun { cutoffISO: string; oldB10: string; newB10: string; rates: Rates; ts: string; fnName: string }
++interface LockRun { cutoffISO: string; doneUntil: string; oldB10: string; newB10: string; rates: Rates; ts: string; fnName: string }
+ interface LockUpdate { row: number; w: number; x: number }
+ 
+ function lockColsMissing(g: DailyGrid): boolean {
+@@ -75,6 +87,7 @@ function pastLockChanges(g: DailyGrid, run: LockRun): { updates: LockUpdate[]; b
      const { w, x } = lockedTargetsOf(g, row, run.rates);
      const oldW = blankAsEmpty(row[g.col.lockLec]);
      const oldX = blankAsEmpty(row[g.col.lockRev]);
--    if (oldW === w && oldX === x) continue;
-+    if (oldW !== '' && oldX !== '') continue; // already locked: a blank, broken or moved-back B10 never re-prices it
++    if (iso < run.doneUntil && oldW !== '' && oldX !== '') continue; // locked before: a blank, broken or moved-back B10 never re-prices it
+     if (oldW === w && oldX === x) continue;
      updates.push({ row: r + 1, w, x });
      backup.push([run.ts, run.fnName, iso, oldW, oldX, run.oldB10, w, x, run.newB10]);
-   }

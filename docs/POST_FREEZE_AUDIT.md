@@ -1,12 +1,16 @@
 # Post-freeze audit, January 2027
 
 Audited: app v13.4.4 (`627a367`), widgets 07a / 07b v12.5, Life Data Logger v13.1.2.
-Nothing here is live. No app code, Google Sheet or deployment was changed.
+This branch changes no app code, Google Sheet or deployment.
+
+**Update, 26 Dec 2026:** P1-1, P1-2 (with P2-2), P1-3, P1-4 and P1-6 are fixed in **v13.4.5** on `main` (`c5802e1`). P1-5 and P1-7 are in the Logger project, which is updated by hand. The rest of this page describes v13.4.4, as audited.
+
+**Correction:** the first draft of patch 01 was wrong and was never released. It took any filled W/X cell as "locked", but the AFM sheet has old numbers in W/X for days to come, so those days would have kept them. Patches 01 and 08 below are the corrected, released versions: they read how far the locks have got from the "Lock backup" tab.
 
 ## In short
 
 - **No P0.** Nothing found loses or corrupts data in normal use.
-- **7 P1s.** Fix these first. All seven have a tested fix, not applied.
+- **7 P1s.** Fix these first. All seven have a tested fix.
 - **11 P2s.** Small, rare or cosmetic.
 - **Sunday sleep:** the Logger has no weekday rule. It can lose a night without telling you, on any day (P1-7).
 - **Direct commute:** the sheet already had the right formula in the 22 Dec backup. The script that writes formulas still has the old one and can bring it back (P1-5).
@@ -38,12 +42,12 @@ Patches are in `drafts/jan2027/fixes/`. Patches 01-06 and 08 were applied togeth
 In the test, one blank `B10` changed 13 locked days. It only matters if your rates have changed since. The old values are kept in the hidden "Lock backup" tab, which is why this is not a P0.
 
 ```diff
- // src/server/04_locks.ts:78
--    if (oldW === w && oldX === x) continue;
-+    if (oldW !== '' && oldX !== '') continue; // already locked: a blank, broken or moved-back B10 never re-prices it
+ // src/server/04_locks.ts:78 (doneUntil = the latest "New B10" in the Lock backup tab, never after today)
++    if (iso < run.doneUntil && oldW !== '' && oldX !== '') continue; // locked before: never re-priced
+     if (oldW === w && oldX === x) continue;
 ```
 
-Trade-off: to re-price old days on purpose, you would clear their W and X cells first.
+Trade-off: to re-price an old day on purpose, clear its W and X cells first. If the "Lock backup" tab is deleted, the lock works as it did in v13.4.4.
 
 ### P1-2. RECALC FROM NOW after 1 AM (reproduced)
 
@@ -79,7 +83,7 @@ The page reloads when you come back to the app, but not at 1 AM while it stays o
 - Off, locked, then set back to Normal: the target stays 0 / 0.
 - Marked Off the next morning: the full target stays.
 
-The lock only looks at days from `B10` on, so it never visits that day again. How much it shows depends on the sheet's own target formulas, which were not inspected.
+The lock only looks at days from `B10` on, so it never visits that day again. In the sheet, the target formulas already show 0 for an Off day and the typed hours for a WFH day (seen in the 26 Dec backup). So the visible problem was the first one: Off back to Normal stayed at 0.
 
 Patch 08 locks that day again when its Off mark or WFH hours really change. It covers Day Mode, the rain button and Undo:
 

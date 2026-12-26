@@ -1,8 +1,8 @@
 diff --git a/src/server/04_locks.ts b/src/server/04_locks.ts
-index 309c193..761e392 100644
+index 6ac4fa0..eda6d8d 100644
 --- a/src/server/04_locks.ts
 +++ b/src/server/04_locks.ts
-@@ -89,6 +89,32 @@ function lockedTargetsOf(g: DailyGrid, row: Cell[], rates: Rates): { w: number;
+@@ -101,6 +101,32 @@ function lockedTargetsOf(g: DailyGrid, row: Cell[], rates: Rates): { w: number;
    return { w: numCell(cellAt(row, g.col.ovLec)) ?? base.lec, x: numCell(cellAt(row, g.col.ovRev)) ?? base.rev };
  }
  
@@ -19,14 +19,14 @@ index 309c193..761e392 100644
 + */
 +function relockDay_(ss: Spreadsheet, g: DailyGrid, ref: DailyRowRef, next: DayPlanCells): void {
 +  const { col } = g;
-+  if (lockColsMissing(g)) return;
 +  const old: DayPlanCells = { dayOff: cellAt(ref.row, col.dayOff), ovLec: cellAt(ref.row, col.ovLec), ovRev: cellAt(ref.row, col.ovRev) };
-+  const oldW = blankAsEmpty(ref.row[col.lockLec]), oldX = blankAsEmpty(ref.row[col.lockRev]);
-+  if (oldW === '' || oldX === '' || samePlanCells(old, next)) return; // a day that isn't locked yet: the nightly run will do it
++  if (lockColsMissing(g) || samePlanCells(old, next)) return;
++  const { plan } = readSummary(ss), b10 = plan.newHoursFromISO;
++  if (ref.iso >= b10 && ref.iso >= lockedUntil(ss, getCurrentStudyDayISO_())) return; // not locked yet: the nightly run will do it
 +  const row = [...ref.row];
 +  for (const k of ['dayOff', 'ovLec', 'ovRev'] as const) if (col[k] >= 0) row[col[k]] = next[k] ?? '';
-+  const { plan } = readSummary(ss), b10 = plan.newHoursFromISO;
 +  const { w, x } = lockedTargetsOf(g, row, plan);
++  const oldW = blankAsEmpty(ref.row[col.lockLec]), oldX = blankAsEmpty(ref.row[col.lockRev]);
 +  if (oldW === w && oldX === x) return;
 +  appendLockBackupRows_(ss, [[formatTimestampIST_(), 'relockDay_', ref.iso, oldW, oldX, b10, w, x, b10]]);
 +  writeLockCells(g, [{ row: ref.r + 1, w, x }]);

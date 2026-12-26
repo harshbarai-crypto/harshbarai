@@ -125,11 +125,19 @@ await suite('proposed fixes', {
     assert.equal(w.backups().length, rows);
   },
   '08: FR days work the same and never touch AFM': () => {
-    const w = fixed('2027-01-20T10:00', { fr: true }), D = '2027-01-18';
-    w.setCell(D, 22, 5, 'FR'); w.setCell(D, 23, 1, 'FR');
+    const w = fixed('2027-01-19T01:30', { fr: true }), D = '2027-01-18';
+    w.run('autoCloseDay_()');
+    const afm = w.lock('2026-12-07'), rows = w.backups().length;
+    w.setNow('2027-01-20T10:00');
     w.call('setDayMode', { subject: 'FR', targetISO: D, mode: 'off' });
     assert.deepEqual(w.lock(D, 'FR'), [0, 0]);
-    assert.equal(w.backups().length, 0);
+    assert.deepEqual([w.lock('2026-12-07'), w.backups().length], [afm, rows]);
+  },
+  '01: old numbers already in W/X for days to come are replaced, never taken for locked days': () => {
+    const w = fixed('2026-12-07T01:42');
+    for (const d of ['2026-12-06', '2026-12-07', '2026-12-08']) { w.setCell(d, 22, 7); w.setCell(d, 23, 0); }
+    for (const night of ['2026-12-07', '2026-12-08', '2026-12-09']) { w.setNow(night + 'T01:42'); w.run('autoCloseDay_()'); }
+    assert.deepEqual([w.lock('2026-12-07'), w.lock('2026-12-08')], [[4, 1], [4, 1]]);
   },
   '07 Logger: missing sleep is reported, and the same event_id can bring it later': () => {
     const { 'Logger.gs': src } = applyPatches({ 'Logger.gs': read('test/audit/fixtures/Logger.v13.1.2.gs') }, ['drafts/jan2027/fixes/07-logger-say-when-sleep-is-missing.patch']);
