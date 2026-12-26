@@ -1,5 +1,5 @@
 <style>
-/* AFM WC 27 · Styles.html · v13.4.3 */
+/* AFM WC 27 · Styles.html · v13.4.4 */
 /* Prebuilt Utility CSS (v12.2 — Zero Tailwind CDN, <1s phone first paint) */
 *,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}
 button,input,select,textarea{font-family:inherit;font-size:100%;margin:0;padding:0}
@@ -1737,25 +1737,37 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       user-select: none;
       -webkit-tap-highlight-color: transparent;
     }
-    .apple-chart-hairline {
-      stroke: rgba(15, 23, 42, 0.08);
-      stroke-width: 1;
+    /* v13.4.4: muted right-hand axis, 0.5px dashed hairlines, one solid baseline under bars */
+    .apple-chart-hairline { stroke: rgba(15, 23, 42, 0.08); stroke-width: 0.5; stroke-dasharray: 3 3; }
+    body.dark-mode .apple-chart-hairline { stroke: rgba(255, 255, 255, 0.08); }
+    .apple-chart-base { stroke: rgba(15, 23, 42, 0.32); stroke-width: 0.5; }
+    body.dark-mode .apple-chart-base { stroke: rgba(255, 255, 255, 0.34); }
+    .apple-chart-axis-txt, .chart-val-txt, .chart-in-bar-txt { font-size: 10px; font-weight: 500; font-variant-numeric: tabular-nums; }
+    .apple-chart-axis-txt { fill: rgba(15, 23, 42, 0.42); }
+    body.dark-mode .apple-chart-axis-txt { fill: rgba(241, 245, 249, 0.45); }
+    .chart-val-txt { fill: #475569; font-weight: 600; }
+    body.dark-mode .chart-val-txt { fill: #cbd5e1; }
+    .chart-in-bar-txt { fill: #fff; font-weight: 600; }
+    .chart-now-dot, .chart-pick-dot { stroke: #fff; stroke-width: 2; }
+    body.dark-mode .chart-now-dot, body.dark-mode .chart-pick-dot { stroke: #0f172a; }
+    .chart-pick-dot { fill: #334155; }
+    body.dark-mode .chart-pick-dot { fill: #e2e8f0; }
+    .chart-guide { stroke: rgba(15, 23, 42, 0.40); stroke-width: 1; }
+    body.dark-mode .chart-guide { stroke: rgba(241, 245, 249, 0.50); }
+    .chart-touch { position: relative; touch-action: pan-y; cursor: pointer; }
+    .chart-callout {
+      position: absolute; z-index: 5; pointer-events: none; width: max-content; max-width: min(230px, 72%);
+      padding: 6px 11px; border-radius: 14px; font-size: 11px; line-height: 1.35; font-weight: 500; color: #334155;
+      background: rgba(255, 255, 255, 0.78); border: 1px solid rgba(255, 255, 255, 0.92);
+      -webkit-backdrop-filter: blur(18px) saturate(190%); backdrop-filter: blur(18px) saturate(190%);
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.16), 0 0 0 0.5px rgba(15, 23, 42, 0.08);
+      animation: chartCalloutIn 140ms ease-out;
     }
-    body.dark-mode .apple-chart-hairline {
-      stroke: rgba(255, 255, 255, 0.09);
-    }
-    .apple-chart-axis-txt {
-      fill: #64748b;
-      font-size: 9px;
-      font-weight: 600;
-    }
-    body.dark-mode .apple-chart-axis-txt {
-      fill: #94a3b8;
-    }
-    .apple-chart-scrub {
-      min-height: 20px;
-      transition: opacity 0.18s ease;
-    }
+    .chart-callout b { display: block; font-weight: 700; color: #0b1526; }
+    body.dark-mode .chart-callout { color: #cbd5e1; background: rgba(30, 41, 59, 0.80); border-color: rgba(255, 255, 255, 0.18); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
+    body.dark-mode .chart-callout b { color: #f8fafc; }
+    @keyframes chartCalloutIn { from { opacity: 0; transform: translateY(3px); } }
+    @media (prefers-reduced-motion: reduce) { .chart-callout { animation: none; } }
 
 
     /* ===== v12.2: Emil Design-Eng & Apple Fluid Tactile Polish ===== */
@@ -1768,16 +1780,6 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     [onclick^="showStatTip"]:active,
     #bkDayByDayWrap > summary:active {
       transform: scale(0.97);
-    }
-    .apple-chart-scrub {
-      min-height: 24px;
-      padding: 4px 10px;
-      border-radius: 0.65rem;
-      background: rgba(15, 23, 42, 0.045);
-      transition: opacity 160ms var(--ease-apple);
-    }
-    body.dark-mode .apple-chart-scrub {
-      background: rgba(255, 255, 255, 0.065);
     }
     #v10StatTipModal:not(.hidden) > div {
       transform-origin: center;
@@ -3284,9 +3286,8 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     /* Timetable: long Stop-at names end in … before the arrow */
     #tlFoot { padding-bottom: 12px; }
     #tlStopSel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    /* Backlog Queue: one fixed duration column, "of 1h 46m" on its own line */
-    .bk-dur { width: 58px; text-align: right; line-height: 1.15; }
-    .bk-dur small { display: block; font-size: 10px; font-weight: 500; opacity: 0.8; }
+    /* Backlog Queue: the duration stays on one line, "4m / 1h 46m" (v13.4.4) */
+    .bk-dur small { font-size: 10px; font-weight: 500; opacity: 0.75; }
 
     /* ===== v13.4.2: System Health = thick frosted glass, so the page behind never shows through the words ===== */
     #healthModal { background-color: rgba(15, 23, 42, 0.38) !important; }
@@ -3316,16 +3317,37 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     .wk-out-lec { fill: #2563eb; }
     .wk-out-rev { fill: #f59e0b; }
     .wk-out-plan { stroke: #334155; stroke-width: 1.6; stroke-linecap: round; }
-    .wk-out-hit { fill: transparent; }
-    .wk-out-sel { fill: rgba(37, 99, 235, 0.09); }
     .wk-out-sw { display: inline-block; width: 9px; height: 9px; border-radius: 3px; }
     .wk-out-sw-lec { background: #2563eb; }
     .wk-out-sw-rev { background: #f59e0b; }
     .wk-out-sw-plan { border-color: #334155; }
     body.dark-mode .wk-out-lec { fill: #3b82f6; }
     body.dark-mode .wk-out-plan { stroke: #e2e8f0; }
-    body.dark-mode .wk-out-sel { fill: rgba(148, 163, 184, 0.16); }
     body.dark-mode .wk-out-sw-lec { background: #3b82f6; }
     body.dark-mode .wk-out-sw-plan { border-color: #e2e8f0; }
+
+    /* ===== v13.4.4: Apple Health tiles, grouped lever list, fixed code badges ===== */
+    .kpi-tile { padding: 10px 12px; min-width: 0; text-align: left; }
+    .kpi-tile > div:nth-child(-n+3) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kpi-tile > div:nth-child(1) { font-size: 10px !important; line-height: 14px; letter-spacing: 0.03em; }
+    .kpi-tile > div:nth-child(2) { font-size: 19px !important; line-height: 24px !important; font-weight: 600; margin-top: 2px; }
+    .kpi-tile > div:nth-child(3) { font-size: 11px !important; line-height: 15px; margin-top: 1px; }
+    .kpi-tile > div:nth-child(2) small { font-size: 11px; line-height: 1; font-weight: 500; margin-left: 4px; }
+    .kpi-tile.has-i > div:nth-child(1)::after { content: "\00a0ⓘ"; text-transform: none; }
+    @media (max-width: 400px) {
+      .kpi-tile { padding: 10px; }
+      .kpi-tile > div:nth-child(1) { letter-spacing: 0; }
+      .kpi-tile > div:nth-child(2) { font-size: 18px !important; }
+      .kpi-tile > div:nth-child(3) { font-size: 10px !important; }
+    }
+    .lever-row { position: relative; padding: 10px 14px; }
+    .lever-row + .lever-row::before { content: ""; position: absolute; top: 0; right: 0; left: 0; margin-left: 14px; height: 0.5px; background: rgba(15, 23, 42, 0.14); }
+    body.dark-mode .lever-row + .lever-row::before { background: rgba(255, 255, 255, 0.16); }
+    .bk-code {
+      flex: 0 0 72px; width: 72px; padding: 2px 5px; border-radius: 9999px; text-align: center; font-size: 12px; line-height: 16px; font-weight: 600;
+      font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .bk-code.is-rev { background: rgba(245, 158, 11, 0.12); color: #b45309; }
+    body.dark-mode .bk-code.is-rev { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
 
 </style>

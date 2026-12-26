@@ -1,4 +1,4 @@
-<!-- AFM WC 27 · Index.html · v13.4.3 -->
+<!-- AFM WC 27 · Index.html · v13.4.4 -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -34,7 +34,7 @@
   <link rel="preconnect" href="https://script.google.com" crossorigin />
   <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin />
 <style>
-/* AFM WC 27 · Styles.html · v13.4.3 */
+/* AFM WC 27 · Styles.html · v13.4.4 */
 /* Prebuilt Utility CSS (v12.2 — Zero Tailwind CDN, <1s phone first paint) */
 *,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}
 button,input,select,textarea{font-family:inherit;font-size:100%;margin:0;padding:0}
@@ -1772,25 +1772,37 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       user-select: none;
       -webkit-tap-highlight-color: transparent;
     }
-    .apple-chart-hairline {
-      stroke: rgba(15, 23, 42, 0.08);
-      stroke-width: 1;
+    /* v13.4.4: muted right-hand axis, 0.5px dashed hairlines, one solid baseline under bars */
+    .apple-chart-hairline { stroke: rgba(15, 23, 42, 0.08); stroke-width: 0.5; stroke-dasharray: 3 3; }
+    body.dark-mode .apple-chart-hairline { stroke: rgba(255, 255, 255, 0.08); }
+    .apple-chart-base { stroke: rgba(15, 23, 42, 0.32); stroke-width: 0.5; }
+    body.dark-mode .apple-chart-base { stroke: rgba(255, 255, 255, 0.34); }
+    .apple-chart-axis-txt, .chart-val-txt, .chart-in-bar-txt { font-size: 10px; font-weight: 500; font-variant-numeric: tabular-nums; }
+    .apple-chart-axis-txt { fill: rgba(15, 23, 42, 0.42); }
+    body.dark-mode .apple-chart-axis-txt { fill: rgba(241, 245, 249, 0.45); }
+    .chart-val-txt { fill: #475569; font-weight: 600; }
+    body.dark-mode .chart-val-txt { fill: #cbd5e1; }
+    .chart-in-bar-txt { fill: #fff; font-weight: 600; }
+    .chart-now-dot, .chart-pick-dot { stroke: #fff; stroke-width: 2; }
+    body.dark-mode .chart-now-dot, body.dark-mode .chart-pick-dot { stroke: #0f172a; }
+    .chart-pick-dot { fill: #334155; }
+    body.dark-mode .chart-pick-dot { fill: #e2e8f0; }
+    .chart-guide { stroke: rgba(15, 23, 42, 0.40); stroke-width: 1; }
+    body.dark-mode .chart-guide { stroke: rgba(241, 245, 249, 0.50); }
+    .chart-touch { position: relative; touch-action: pan-y; cursor: pointer; }
+    .chart-callout {
+      position: absolute; z-index: 5; pointer-events: none; width: max-content; max-width: min(230px, 72%);
+      padding: 6px 11px; border-radius: 14px; font-size: 11px; line-height: 1.35; font-weight: 500; color: #334155;
+      background: rgba(255, 255, 255, 0.78); border: 1px solid rgba(255, 255, 255, 0.92);
+      -webkit-backdrop-filter: blur(18px) saturate(190%); backdrop-filter: blur(18px) saturate(190%);
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.16), 0 0 0 0.5px rgba(15, 23, 42, 0.08);
+      animation: chartCalloutIn 140ms ease-out;
     }
-    body.dark-mode .apple-chart-hairline {
-      stroke: rgba(255, 255, 255, 0.09);
-    }
-    .apple-chart-axis-txt {
-      fill: #64748b;
-      font-size: 9px;
-      font-weight: 600;
-    }
-    body.dark-mode .apple-chart-axis-txt {
-      fill: #94a3b8;
-    }
-    .apple-chart-scrub {
-      min-height: 20px;
-      transition: opacity 0.18s ease;
-    }
+    .chart-callout b { display: block; font-weight: 700; color: #0b1526; }
+    body.dark-mode .chart-callout { color: #cbd5e1; background: rgba(30, 41, 59, 0.80); border-color: rgba(255, 255, 255, 0.18); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
+    body.dark-mode .chart-callout b { color: #f8fafc; }
+    @keyframes chartCalloutIn { from { opacity: 0; transform: translateY(3px); } }
+    @media (prefers-reduced-motion: reduce) { .chart-callout { animation: none; } }
 
 
     /* ===== v12.2: Emil Design-Eng & Apple Fluid Tactile Polish ===== */
@@ -1803,16 +1815,6 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     [onclick^="showStatTip"]:active,
     #bkDayByDayWrap > summary:active {
       transform: scale(0.97);
-    }
-    .apple-chart-scrub {
-      min-height: 24px;
-      padding: 4px 10px;
-      border-radius: 0.65rem;
-      background: rgba(15, 23, 42, 0.045);
-      transition: opacity 160ms var(--ease-apple);
-    }
-    body.dark-mode .apple-chart-scrub {
-      background: rgba(255, 255, 255, 0.065);
     }
     #v10StatTipModal:not(.hidden) > div {
       transform-origin: center;
@@ -3319,9 +3321,8 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     /* Timetable: long Stop-at names end in … before the arrow */
     #tlFoot { padding-bottom: 12px; }
     #tlStopSel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    /* Backlog Queue: one fixed duration column, "of 1h 46m" on its own line */
-    .bk-dur { width: 58px; text-align: right; line-height: 1.15; }
-    .bk-dur small { display: block; font-size: 10px; font-weight: 500; opacity: 0.8; }
+    /* Backlog Queue: the duration stays on one line, "4m / 1h 46m" (v13.4.4) */
+    .bk-dur small { font-size: 10px; font-weight: 500; opacity: 0.75; }
 
     /* ===== v13.4.2: System Health = thick frosted glass, so the page behind never shows through the words ===== */
     #healthModal { background-color: rgba(15, 23, 42, 0.38) !important; }
@@ -3351,17 +3352,38 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     .wk-out-lec { fill: #2563eb; }
     .wk-out-rev { fill: #f59e0b; }
     .wk-out-plan { stroke: #334155; stroke-width: 1.6; stroke-linecap: round; }
-    .wk-out-hit { fill: transparent; }
-    .wk-out-sel { fill: rgba(37, 99, 235, 0.09); }
     .wk-out-sw { display: inline-block; width: 9px; height: 9px; border-radius: 3px; }
     .wk-out-sw-lec { background: #2563eb; }
     .wk-out-sw-rev { background: #f59e0b; }
     .wk-out-sw-plan { border-color: #334155; }
     body.dark-mode .wk-out-lec { fill: #3b82f6; }
     body.dark-mode .wk-out-plan { stroke: #e2e8f0; }
-    body.dark-mode .wk-out-sel { fill: rgba(148, 163, 184, 0.16); }
     body.dark-mode .wk-out-sw-lec { background: #3b82f6; }
     body.dark-mode .wk-out-sw-plan { border-color: #e2e8f0; }
+
+    /* ===== v13.4.4: Apple Health tiles, grouped lever list, fixed code badges ===== */
+    .kpi-tile { padding: 10px 12px; min-width: 0; text-align: left; }
+    .kpi-tile > div:nth-child(-n+3) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kpi-tile > div:nth-child(1) { font-size: 10px !important; line-height: 14px; letter-spacing: 0.03em; }
+    .kpi-tile > div:nth-child(2) { font-size: 19px !important; line-height: 24px !important; font-weight: 600; margin-top: 2px; }
+    .kpi-tile > div:nth-child(3) { font-size: 11px !important; line-height: 15px; margin-top: 1px; }
+    .kpi-tile > div:nth-child(2) small { font-size: 11px; line-height: 1; font-weight: 500; margin-left: 4px; }
+    .kpi-tile.has-i > div:nth-child(1)::after { content: "\00a0ⓘ"; text-transform: none; }
+    @media (max-width: 400px) {
+      .kpi-tile { padding: 10px; }
+      .kpi-tile > div:nth-child(1) { letter-spacing: 0; }
+      .kpi-tile > div:nth-child(2) { font-size: 18px !important; }
+      .kpi-tile > div:nth-child(3) { font-size: 10px !important; }
+    }
+    .lever-row { position: relative; padding: 10px 14px; }
+    .lever-row + .lever-row::before { content: ""; position: absolute; top: 0; right: 0; left: 0; margin-left: 14px; height: 0.5px; background: rgba(15, 23, 42, 0.14); }
+    body.dark-mode .lever-row + .lever-row::before { background: rgba(255, 255, 255, 0.16); }
+    .bk-code {
+      flex: 0 0 72px; width: 72px; padding: 2px 5px; border-radius: 9999px; text-align: center; font-size: 12px; line-height: 16px; font-weight: 600;
+      font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .bk-code.is-rev { background: rgba(245, 158, 11, 0.12); color: #b45309; }
+    body.dark-mode .bk-code.is-rev { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
 
 </style>
   <style>
@@ -3940,7 +3962,6 @@ border: 1px solid rgba(255, 255, 255, 0.80);
           </div>
           <div id="v1146AcwrHeadline" class="text-xs font-semibold text-[#0b1526] leading-snug">—</div>
           <div id="v1146AcwrSvgWrap" class="pt-1"></div>
-          <div id="v1146AcwrScrub" class="apple-chart-scrub text-[10px] font-medium text-[#475569] tabular-nums">Green band 0.8-1.3 · Red line 1.5 overload</div>
         </div>
 
         <!-- v12.8.7: Scoring Comparison (cricket worm): cumulative lectures + revision, actual vs plan vs required pace -->
@@ -3956,7 +3977,6 @@ border: 1px solid rgba(255, 255, 255, 0.80);
             <span class="worm-key"><span class="worm-swatch worm-sw-plan"></span>Plan so far</span>
             <span class="worm-key"><span class="worm-swatch worm-sw-req"></span>Required</span>
           </div>
-          <div id="wormScrub" class="apple-chart-scrub text-[10px] font-medium text-[#475569] tabular-nums">Tap any day to inspect</div>
         </div>
 
         <!-- v12.2: Apple Health / Screen Time Interactive SVG Charts -->
@@ -3969,7 +3989,6 @@ border: 1px solid rgba(255, 255, 255, 0.80);
             </div>
             <div id="v1146BkHeadline" class="text-xs font-semibold text-[#0b1526] leading-snug">—</div>
             <div id="v1146BkSvgWrap" class="pt-1"></div>
-            <div id="v1146BkScrub" class="apple-chart-scrub text-[10px] font-medium text-[#475569] tabular-nums">Tap any point to inspect exact backlog</div>
           </div>
 
           <!-- Chart 2: Mon-Sun Day-of-Week Attainment Bars -->
@@ -3980,7 +3999,6 @@ border: 1px solid rgba(255, 255, 255, 0.80);
             </div>
             <div id="v1146DowHeadline" class="text-xs font-semibold text-[#0b1526] leading-snug">—</div>
             <div id="v1146DowSvgWrap" class="pt-1"></div>
-            <div id="v1146DowScrub" class="apple-chart-scrub text-[10px] font-medium text-[#475569] tabular-nums">Tap any day bar for median vs. mean</div>
           </div>
         </div>
 
@@ -3997,7 +4015,6 @@ border: 1px solid rgba(255, 255, 255, 0.80);
             <span class="worm-key"><span class="wk-out-sw wk-out-sw-rev"></span>Revision</span>
             <span class="worm-key"><span class="worm-swatch wk-out-sw-plan"></span>Plan</span>
           </div>
-          <div id="weekOutScrub" class="apple-chart-scrub text-[10px] font-medium text-[#475569] tabular-nums">Tap any week to inspect</div>
         </div>
 
         <!-- 7-Day Leak Heatmap (Mon -> Sun) -->
@@ -4054,23 +4071,23 @@ border: 1px solid rgba(255, 255, 255, 0.80);
                   </table>
                 </div>
 
-                <div class="grid grid-cols-2 gap-2 text-center">
-                  <div class="glass-sub rounded-xl px-2.5 py-2">
+                <div class="grid grid-cols-2 gap-2 text-left">
+                  <div class="glass-sub kpi-tile rounded-xl">
                     <div class="text-[10px] font-medium uppercase tracking-wider text-[#556070]">Hit Rate</div>
                     <div id="statHitRate" class="font-broadcast text-base font-semibold text-emerald-800 tabular-nums mt-0.5">0%</div>
                     <div id="statStreak" class="text-[10px] text-[#556070] tabular-nums">Streak 0d</div>
                   </div>
-                  <div class="glass-sub rounded-xl px-2.5 py-2">
+                  <div class="glass-sub kpi-tile rounded-xl">
                     <div class="text-[10px] font-medium uppercase tracking-wider text-[#556070]">7d Trend</div>
                     <div id="statTrend7d" class="font-broadcast text-base font-semibold text-[#0b1526] tabular-nums mt-0.5">0h</div>
                     <div class="text-[10px] text-[#556070]">vs prior 7d</div>
                   </div>
-                  <div class="glass-sub rounded-xl px-2.5 py-2">
+                  <div class="glass-sub kpi-tile rounded-xl">
                     <div class="text-[10px] font-medium uppercase tracking-wider text-[#556070]">Best / Low</div>
                     <div id="statBestDay" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">0h / 0h</div>
                     <div id="statBestRangeSub" class="text-[10px] text-[#556070]">All logged days</div>
                   </div>
-                  <div class="glass-sub rounded-xl px-2.5 py-2">
+                  <div class="glass-sub kpi-tile rounded-xl">
                     <div id="statPaceTitle" class="text-[10px] font-medium tracking-wider text-[#556070]"><span id="statPaceTitleText">PACE VS CUTOFF</span></div>
                     <div id="statPaceGap" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
                     <div id="statPaceSub" class="text-[10px] text-[#556070] tabular-nums">7d avg vs req/day</div>
@@ -4078,37 +4095,27 @@ border: 1px solid rgba(255, 255, 255, 0.80);
                 </div>
 
                 <div id="statGridWindow" class="text-[10px] font-medium text-[#556070] px-0.5">All logged days</div>
-                <!-- v13.4.1: 6 metrics, 2 columns (Markov moved here from Forecast & Risk Diagnostics) -->
-                <div class="grid grid-cols-2 gap-2 text-center">
-                  <div class="glass-sub rounded-xl px-2.5 py-2">
+                <!-- v13.4.4: 4 metrics, 2 x 2 (Wknd Hours and Wk Pace removed) -->
+                <div class="grid grid-cols-2 gap-2 text-left">
+                  <div class="glass-sub kpi-tile rounded-xl">
                     <div class="text-[10px] font-medium uppercase tracking-wider text-[#556070]">Markov Long-Run Hit</div>
                     <div id="statMarkov" class="font-broadcast text-base font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
                     <div id="statMarkovSub" class="text-[10px] text-[#556070] tabular-nums">Bounce-back —</div>
                   </div>
-                  <div class="glass-sub rounded-xl px-2.5 py-2">
+                  <div class="glass-sub kpi-tile rounded-xl">
                     <div class="text-[10px] font-medium uppercase tracking-wider text-[#556070]">MTBF</div>
                     <div id="statIqr" class="font-broadcast text-base font-semibold text-[#334155] tabular-nums mt-0.5">—</div>
                     <div class="text-[10px] text-[#556070] tabular-nums">Between &lt;50% days</div>
                   </div>
-                  <div class="glass-sub rounded-xl px-2.5 py-2">
+                  <div class="glass-sub kpi-tile rounded-xl">
                     <div class="text-[10px] font-medium uppercase tracking-wider text-[#556070]">Zero Days</div>
                     <div id="statZeroRate" class="font-broadcast text-base font-semibold text-rose-700 tabular-nums mt-0.5">0%</div>
                     <div class="text-[10px] text-[#556070] tabular-nums">Crash %</div>
                   </div>
-                  <div class="glass-sub rounded-xl px-2.5 py-2">
+                  <div class="glass-sub kpi-tile rounded-xl">
                     <div class="text-[10px] font-medium uppercase tracking-wider text-[#556070]">Wknd %</div>
                     <div id="statWkndShare" class="font-broadcast text-base font-semibold text-[#0b1526] tabular-nums mt-0.5">0%</div>
                     <div class="text-[10px] text-[#556070] tabular-nums">Sat + Sun share of hours</div>
-                  </div>
-                  <div class="glass-sub rounded-xl px-2.5 py-2">
-                    <div class="text-[10px] font-medium uppercase tracking-wider text-[#556070]">Wknd Hours</div>
-                    <div id="statWkndHrs" class="font-broadcast text-base font-semibold text-[#1d4ed8] tabular-nums mt-0.5">—</div>
-                    <div id="statWkndHrsSub" class="text-[10px] text-[#556070] tabular-nums">Lec + Rev / wknd</div>
-                  </div>
-                  <div class="glass-sub rounded-xl px-2.5 py-2">
-                    <div class="text-[10px] font-medium uppercase tracking-wider text-[#556070]">Wk Pace</div>
-                    <div id="statWkPace" class="font-broadcast text-base font-semibold text-[#1d4ed8] tabular-nums mt-0.5">0h</div>
-                    <div class="text-[10px] text-[#556070] tabular-nums">Lectures / wk</div>
                   </div>
                 </div>
           </div>
@@ -4173,35 +4180,35 @@ border: 1px solid rgba(255, 255, 255, 0.80);
             <div id="sigNextBodyMove" class="flex items-start gap-1.5 text-[10px] leading-snug text-[#334155]"><span id="sigNextBodyDot" class="move-dot move-dot-muted"></span><span id="sigNextBodyMoveTxt" class="min-w-0">—</span></div>
           </div>
           <div id="healthMissSig" class="hidden health-miss-banner"></div>
-          <div class="grid grid-cols-2 gap-2 text-center">
-            <div class="glass-sub rounded-xl px-2 py-2">
+          <div class="grid grid-cols-2 gap-2 text-left">
+            <div class="glass-sub kpi-tile has-i rounded-xl">
               <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Sleep &amp; 7d Debt</div>
               <div id="sigSleepVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
               <div id="sigSleepSub" class="text-[9px] text-[#556070] tabular-nums">7d avg —</div>
             </div>
-            <div id="sigWakeCard" class="glass-sub rounded-xl px-2 py-2">
+            <div id="sigWakeCard" class="glass-sub kpi-tile has-i rounded-xl">
               <div id="sigWakeLbl" class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Wake (≤4:20 AM)</div>
               <div id="sigWakeVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
               <div id="sigWakeSub" class="text-[9px] text-[#556070] tabular-nums">Cliff guardrail</div>
             </div>
-            <div id="sigCrashCard" class="glass-sub rounded-xl px-2 py-2">
+            <div id="sigCrashCard" class="glass-sub kpi-tile has-i rounded-xl">
               <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Crash Risk</div>
               <div id="sigCrashVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
               <div id="sigCrashSub" class="text-[9px] text-[#556070] tabular-nums">—</div>
             </div>
-            <div id="sigBedCard" class="glass-sub rounded-xl px-2 py-2">
+            <div id="sigBedCard" class="glass-sub kpi-tile has-i rounded-xl">
               <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Bedtime (7d)</div>
               <div id="sigBedVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
               <div id="sigBedSub" class="text-[9px] text-[#556070] tabular-nums">Swing —</div>
               <div id="sigJetlagPill" class="hidden mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-semibold tabular-nums whitespace-nowrap jetlag-pill">—</div>
             </div>
-            <div class="glass-sub rounded-xl px-2 py-2">
+            <div class="glass-sub kpi-tile has-i rounded-xl">
               <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">iPhone Total</div>
               <div id="sigScreenVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
               <div id="sigScreenSub" class="text-[9px] text-[#556070]">Prev day</div>
             </div>
             <!-- v12.8.18: tile 6 = Steps & Exercise (HRV / RHR now live once, in the Physical Circuit hero above) -->
-            <div id="sigMoveCard" class="glass-sub rounded-xl px-2 py-2">
+            <div id="sigMoveCard" class="glass-sub kpi-tile has-i rounded-xl">
               <div class="text-[9px] font-semibold uppercase tracking-wider text-[#556070]">Steps &amp; Exercise</div>
               <div id="sigMoveVal" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5 whitespace-nowrap">—</div>
               <div id="sigMoveSub" class="text-[9px] text-[#556070] tabular-nums whitespace-nowrap">—</div>
@@ -5032,7 +5039,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     })();
   </script>
   <script>
-// AFM WC 27 · AppScript.html · v13.4.3
+// AFM WC 27 · AppScript.html · v13.4.4
     // v13.1.1: two tournaments, AFM WC 27 and FR WC 27. The pick is read once per page load; switching reloads the page,
     // so nothing in memory carries over. AFM keeps its old storage keys, FR's end in _fr. PIN and dark mode are shared.
     const SUBJECT_KEY = 'wc27_subject_v1';
@@ -5876,6 +5883,11 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       return String(code || '').replace(/^Amend_/i, 'A_');
     }
 
+    /** v13.4.4: a lecture code for the Backlog list's fixed 72px badge: "64_1 (2nd file)" -> "64_1 (2)", "AI Qs Part 3" -> "AI Qs 3". */
+    function badgeLecCode_(code) {
+      return shortLecCode(code).replace(/\s*\((\d+)(?:st|nd|rd|th)\s+(?:file|part)\)/i, ' ($1)').replace(/\bPart\s+/i, '');
+    }
+
     function populateDropdowns() {
       const lecSel = document.getElementById('eodLectureSelect');
       const revSel = document.getElementById('eodRevisedSelect');
@@ -6177,17 +6189,119 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     }
 
     
-    // ===== v12.2: Apple Health / Screen Time Interactive SVG Charts + Live-Number Explainers =====
-    function scrubV1146Chart(elId, msg) {
-      const el = document.getElementById(elId);
-      if (el) el.textContent = msg;
+    // ===== v13.4.4: shared chart kit (Swift Charts style): right axis, smooth lines, grounded bars, tap / drag callout =====
+    /** The chart's width in real px, so 10px text is 10px. A hidden tab measures 0: use the phone width less the card's sides. */
+    function chartW_(wrap) { return Math.round((wrap && wrap.clientWidth) || Math.min(860, Math.max(280, window.innerWidth - 53))); }
+    /** Monotone cubic through [x, y] points: smooth, and never above or below the real values between two days. */
+    function smoothPath_(pts) {
+      const n = pts.length, f = v => v.toFixed(1);
+      if (!n) return '';
+      if (n < 3) return 'M' + pts.map(p => `${f(p[0])},${f(p[1])}`).join('L');
+      const s = [], t = [];
+      for (let i = 0; i < n - 1; i++) s.push((pts[i + 1][1] - pts[i][1]) / ((pts[i + 1][0] - pts[i][0]) || 1));
+      t[0] = s[0]; t[n - 1] = s[n - 2];
+      for (let i = 1; i < n - 1; i++) t[i] = s[i - 1] * s[i] <= 0 ? 0 : 2 * s[i - 1] * s[i] / (s[i - 1] + s[i]);
+      let d = `M${f(pts[0][0])},${f(pts[0][1])}`;
+      for (let i = 0; i < n - 1; i++) {
+        const h = (pts[i + 1][0] - pts[i][0]) / 3;
+        d += `C${f(pts[i][0] + h)},${f(pts[i][1] + t[i] * h)} ${f(pts[i + 1][0] - h)},${f(pts[i + 1][1] - t[i + 1] * h)} ${f(pts[i + 1][0])},${f(pts[i + 1][1])}`;
+      }
+      return d;
     }
+    /** A bar standing on the axis: top corners rounded, bottom square. */
+    function barPath_(x, y, w, h, r) {
+      const q = Math.max(0, Math.min(r, h, w / 2)), f = v => v.toFixed(1);
+      return `M${f(x)},${f(y + h)}V${f(y + q)}Q${f(x)},${f(y)} ${f(x + q)},${f(y)}H${f(x + w - q)}Q${f(x + w)},${f(y)} ${f(x + w)},${f(y + q)}V${f(y + h)}Z`;
+    }
+    /** Round axis values inside [lo, hi], at most `most` steps. */
+    function niceTicks_(lo, hi, most) {
+      const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500].find(s => (hi - lo) / s <= most) || 1000, out = [];
+      for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(v === 0 ? 0 : v);
+      return out;
+    }
+    /** Dashed hairline + its number at the right edge; ticks = [value, label]. */
+    function chartGrid_(W, padL, padR, yOf, ticks) {
+      return ticks.map(([v, lbl]) => `<line x1="${padL}" x2="${W - padR}" y1="${yOf(v).toFixed(1)}" y2="${yOf(v).toFixed(1)}" class="apple-chart-hairline"/><text x="${W - 1}" y="${(yOf(v) + 3.5).toFixed(1)}" text-anchor="end" class="apple-chart-axis-txt">${lbl}</text>`).join('');
+    }
+    const chartVLine_ = (x, y1, y2) => `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${y1.toFixed(1)}" y2="${y2.toFixed(1)}" class="apple-chart-hairline"/>`;
+    const chartNowDot_ = (x, y, fill) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="${fill}" class="chart-now-dot"/>`;
+    /** Date labels under a line chart; the start or end label steps aside when "Now" is close to it. */
+    function chartXLabels_(y, x0, x1, startLbl, nowX, endLbl) {
+      const t = (x, a, s) => `<text x="${x.toFixed(1)}" y="${y}" text-anchor="${a}" class="apple-chart-axis-txt">${escapeHtml_(s)}</text>`;
+      const nowA = nowX == null ? '' : (nowX > x1 - 14 ? 'end' : (nowX < x0 + 14 ? 'start' : 'middle'));
+      return (nowX == null || nowX - x0 > 56 ? t(x0, 'start', startLbl) : '') + (nowX == null ? '' : t(nowA === 'end' ? x1 : (nowA === 'start' ? x0 : nowX), nowA, 'Now'))
+        + (endLbl && (nowX == null || x1 - nowX > 56) ? t(x1, 'end', endLbl) : '');
+    }
+
+    let chartPick_ = null; // the open callout: { wrap, i }
+    function closeChartPick_() {
+      if (!chartPick_) return;
+      chartPick_.wrap.querySelectorAll('.chart-callout, .chart-guide, .chart-pick-dot').forEach(el => el.remove());
+      chartPick_ = null;
+    }
+    /** Draws a chart and makes it tappable. pts = [{ x, y, title, text }] in chart px; o = { top, base, dot }. */
+    function mountChart_(wrap, svg, pts, o) {
+      if (chartPick_ && chartPick_.wrap === wrap) chartPick_ = null; // redrawn: the old callout goes with it
+      wrap.innerHTML = svg;
+      wrap.classList.add('chart-touch');
+      wrap.chart_ = { pts, o };
+      if (wrap.dataset.pickWired) return;
+      wrap.dataset.pickWired = '1';
+      let down = null;
+      const at = (e) => {
+        const box = wrap.getBoundingClientRect(), vb = wrap.firstElementChild.viewBox.baseVal;
+        const x = (e.clientX - box.left) * vb.width / (box.width || 1);
+        let best = -1;
+        wrap.chart_.pts.forEach((p, i) => { if (best < 0 || Math.abs(p.x - x) < Math.abs(wrap.chart_.pts[best].x - x)) best = i; });
+        return best;
+      };
+      wrap.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, drag: false }; });
+      wrap.addEventListener('pointermove', (e) => {
+        if (!down) return;
+        if (!down.drag && Math.abs(e.clientX - down.x) > 6 && Math.abs(e.clientX - down.x) > Math.abs(e.clientY - down.y)) {
+          down.drag = true;
+          try { wrap.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+        if (down.drag) openChartPick_(wrap, at(e));
+      });
+      wrap.addEventListener('pointerup', (e) => {
+        const d = down;
+        down = null;
+        if (!d || d.drag || Math.abs(e.clientY - d.y) > 10) return;
+        const i = at(e);
+        if (chartPick_ && chartPick_.wrap === wrap && chartPick_.i === i) closeChartPick_(); else openChartPick_(wrap, i);
+      });
+      wrap.addEventListener('pointercancel', () => { down = null; }); // the page took over the touch to scroll
+    }
+    function openChartPick_(wrap, i) {
+      const p = wrap.chart_.pts[i], o = wrap.chart_.o;
+      if (!p || (chartPick_ && chartPick_.wrap === wrap && chartPick_.i === i)) return;
+      closeChartPick_();
+      chartPick_ = { wrap, i };
+      const svg = wrap.firstElementChild, k = wrap.clientWidth / svg.viewBox.baseVal.width;
+      svg.insertAdjacentHTML('afterbegin', `<line x1="${p.x.toFixed(1)}" x2="${p.x.toFixed(1)}" y1="${o.top}" y2="${(o.dot ? o.base : p.y).toFixed(1)}" class="chart-guide"/>`);
+      if (o.dot) svg.insertAdjacentHTML('beforeend', `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" class="chart-pick-dot"/>`);
+      const pill = document.createElement('div');
+      pill.className = 'chart-callout tabular-nums';
+      pill.setAttribute('role', 'status');
+      pill.innerHTML = `<b>${escapeHtml_(p.title)}</b>${escapeHtml_(p.text)}`;
+      wrap.appendChild(pill);
+      // Above the point; with no room there, beside it, so the point itself stays visible
+      const w = pill.offsetWidth, h = pill.offsetHeight, x = p.x * k, y = p.y * k, maxL = wrap.clientWidth - w;
+      const above = y - h - 10 >= -10;
+      const left = above ? x - w / 2 : (x + 16 + w <= wrap.clientWidth ? x + 16 : x - 16 - w);
+      pill.style.left = `${Math.max(0, Math.min(maxL, left)).toFixed(1)}px`;
+      pill.style.top = `${(above ? y - h - 10 : Math.max(-4, Math.min(y - 8, o.base * k - h))).toFixed(1)}px`;
+    }
+    document.addEventListener('pointerdown', (e) => { if (chartPick_ && !chartPick_.wrap.contains(e.target)) closeChartPick_(); }, { passive: true });
+    // ===== end chart kit =====
 
     function renderV1146Charts_() {
       const v = appState && appState.v1146;
       if (!v) return;
+      const sgn = (n) => `${n >= 0 ? '+' : ''}${n.toFixed(1)}h`;
 
-      // 1. Backlog & 14-Day Regime Forecast (Apple Stocks-style Dual SVG)
+      // 1. Backlog & 14-day forecast
       const bkWrap = document.getElementById('v1146BkSvgWrap');
       const bkHead = document.getElementById('v1146BkHeadline');
       const bkBadge = document.getElementById('v1146BkFcBadge');
@@ -6198,96 +6312,70 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         const endSq = v.fcEndSqBacklog != null ? v.fcEndSqBacklog : curBk;
         const endPr = v.fcEndPrBacklog != null ? v.fcEndPrBacklog : curBk;
         const saved = Math.round((endSq - endPr) * 10) / 10;
-        if (bkBadge) bkBadge.textContent = `Now ${curBk >= 0 ? '+' : ''}${curBk.toFixed(1)}h`;
+        if (bkBadge) bkBadge.textContent = `Now ${sgn(curBk)}`;
         if (bkHead) bkHead.textContent = fc.length
-          ? `14d forecast: ${endSq >= 0 ? '+' : ''}${endSq.toFixed(1)}h status quo vs. ${endPr >= 0 ? '+' : ''}${endPr.toFixed(1)}h if weekends hold (${saved > 0 ? '-' + saved.toFixed(1) + 'h saved' : 'on pace'}).`
+          ? `14d forecast: ${sgn(endSq)} status quo vs. ${sgn(endPr)} if weekends hold (${saved > 0 ? '-' + saved.toFixed(1) + 'h saved' : 'on pace'}).`
           : `Current total backlog sits at ${curBk.toFixed(1)}h (${v.revDebtHrs || 0}h unrevised).`;
 
         const allY = hist.map(r => r.totalBacklog).concat(fc.map(r => r.sqBacklog)).concat(fc.map(r => r.prBacklog)).concat([0]);
         const minY = Math.min.apply(null, allY) - 2;
         const maxY = Math.max.apply(null, allY) + 3;
-        const W = 320, H = 122, padL = 26, padR = 10, padT = 10, padB = 22;
-        const totalN = hist.length + fc.length;
-        const xOf = idx => padL + (idx / Math.max(1, totalN - 1)) * (W - padL - padR);
-        const yOf = val => padT + (1 - (val - minY) / Math.max(1, maxY - minY)) * (H - padT - padB);
-
-        const histPts = hist.map((r, i) => `${xOf(i).toFixed(1)},${yOf(r.totalBacklog).toFixed(1)}`).join(' ');
-        const lastHIdx = hist.length - 1;
-        const sqPts = [`${xOf(lastHIdx).toFixed(1)},${yOf(curBk).toFixed(1)}`]
-          .concat(fc.map((r, i) => `${xOf(hist.length + i).toFixed(1)},${yOf(r.sqBacklog).toFixed(1)}`)).join(' ');
-        const prPts = [`${xOf(lastHIdx).toFixed(1)},${yOf(curBk).toFixed(1)}`]
-          .concat(fc.map((r, i) => `${xOf(hist.length + i).toFixed(1)},${yOf(r.prBacklog).toFixed(1)}`)).join(' ');
-
-        const yZero = yOf(0);
-        const yMid = yOf((minY + maxY) / 2);
-        const dots = hist.map((r, i) => {
-          const msg = `${r.label} (${r.dayShort}): Total ${r.totalBacklog >= 0 ? '+' : ''}${r.totalBacklog.toFixed(1)}h (Lec ${r.lecBacklog.toFixed(1)}h · Rev ${r.revBacklog.toFixed(1)}h)`;
-          return `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(r.totalBacklog).toFixed(1)}" r="4.5" fill="transparent" class="cursor-pointer" data-msg="${escapeHtml_(msg)}" onclick="scrubV1146Chart('v1146BkScrub',this.dataset.msg)" />`
-            + `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(r.totalBacklog).toFixed(1)}" r="2.2" fill="#1d4ed8" pointer-events="none" />`;
-        }).join('') + fc.map((r, i) => {
-          const msg = `Forecast ${r.label} (${r.dayShort}): Status quo ${r.sqBacklog >= 0 ? '+' : ''}${r.sqBacklog.toFixed(1)}h · Protected wkend ${r.prBacklog >= 0 ? '+' : ''}${r.prBacklog.toFixed(1)}h`;
-          return `<circle cx="${xOf(hist.length + i).toFixed(1)}" cy="${yOf(r.sqBacklog).toFixed(1)}" r="5" fill="transparent" class="cursor-pointer" data-msg="${escapeHtml_(msg)}" onclick="scrubV1146Chart('v1146BkScrub',this.dataset.msg)" />`;
-        }).join('');
-
-        bkWrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="apple-chart-svg">
+        const W = chartW_(bkWrap), H = 105, padL = 5, padR = 34, padT = 8, padB = 18, base = H - padB;
+        const xOf = idx => padL + (idx / Math.max(1, hist.length + fc.length - 1)) * (W - padL - padR);
+        const yOf = val => padT + (1 - (val - minY) / Math.max(1, maxY - minY)) * (base - padT);
+        const lastH = hist.length - 1, nowPt = [xOf(lastH), yOf(curBk)];
+        const histD = smoothPath_(hist.map((r, i) => [xOf(i), yOf(r.totalBacklog)]));
+        const fcD = key => smoothPath_([nowPt].concat(fc.map((r, i) => [xOf(hist.length + i), yOf(r[key])])));
+        const pts = hist.map((r, i) => ({ x: xOf(i), y: yOf(r.totalBacklog), title: `${r.label} · ${sgn(r.totalBacklog)}`, text: `Lec ${r.lecBacklog.toFixed(1)}h · Rev ${r.revBacklog.toFixed(1)}h` }))
+          .concat(fc.map((r, i) => ({ x: xOf(hist.length + i), y: yOf(r.sqBacklog), title: `${r.label} · forecast`, text: `Status quo ${sgn(r.sqBacklog)} · Weekends hold ${sgn(r.prBacklog)}` })));
+        mountChart_(bkWrap, `<svg viewBox="0 0 ${W} ${H}" class="apple-chart-svg" role="img" aria-label="Backlog over the last 14 days and the next 14">
           <defs>
             <linearGradient id="bkGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stop-color="#1d4ed8" stop-opacity="0.22"/>
               <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.01"/>
             </linearGradient>
           </defs>
-          <line x1="${padL}" y1="${yZero.toFixed(1)}" x2="${W - padR}" y2="${yZero.toFixed(1)}" class="apple-chart-hairline" stroke-dasharray="3 3"/>
-          <line x1="${padL}" y1="${yMid.toFixed(1)}" x2="${W - padR}" y2="${yMid.toFixed(1)}" class="apple-chart-hairline"/>
-          <line x1="${xOf(lastHIdx).toFixed(1)}" y1="${padT}" x2="${xOf(lastHIdx).toFixed(1)}" y2="${H - padB}" class="apple-chart-hairline" stroke-dasharray="2 3"/>
-          <polygon points="${xOf(0).toFixed(1)},${(H - padB).toFixed(1)} ${histPts} ${xOf(lastHIdx).toFixed(1)},${(H - padB).toFixed(1)}" fill="url(#bkGrad)"/>
-          <polyline points="${histPts}" fill="none" stroke="#1d4ed8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-          ${fc.length ? `<polyline points="${sqPts}" fill="none" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="4 3" stroke-linecap="round"/>` : ''}
-          ${fc.length ? `<polyline points="${prPts}" fill="none" stroke="#059669" stroke-width="1.8" stroke-linecap="round"/>` : ''}
-          ${dots}
-          <text x="2" y="${(yZero + 3).toFixed(1)}" class="apple-chart-axis-txt">0h</text>
-          <text x="2" y="${(padT + 8).toFixed(1)}" class="apple-chart-axis-txt">${Math.round(maxY)}h</text>
-          <text x="${padL}" y="${H - 5}" class="apple-chart-axis-txt">${escapeHtml_(hist[0].label)}</text>
-          <text x="${xOf(lastHIdx).toFixed(1)}" y="${H - 5}" text-anchor="middle" class="apple-chart-axis-txt">Now</text>
-          ${fc.length ? `<text x="${(W - padR).toFixed(1)}" y="${H - 5}" text-anchor="end" class="apple-chart-axis-txt">${escapeHtml_(fc[fc.length - 1].label)}</text>` : ''}
-        </svg>`;
+          ${chartGrid_(W, padL, padR, yOf, niceTicks_(minY, maxY, 3).map(t => [t, `${t}h`]))}
+          ${chartVLine_(nowPt[0], padT, base)}
+          <path d="${histD}L${nowPt[0].toFixed(1)},${base}L${padL},${base}Z" fill="url(#bkGrad)"/>
+          ${fc.length ? `<path d="${fcD('sqBacklog')}" fill="none" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="4 3" stroke-linecap="round"/>
+          <path d="${fcD('prBacklog')}" fill="none" stroke="#059669" stroke-width="1.8" stroke-linecap="round"/>` : ''}
+          <path d="${histD}" fill="none" stroke="#1d4ed8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          ${chartNowDot_(nowPt[0], nowPt[1], '#1d4ed8')}
+          ${chartXLabels_(H - 4, padL, W - padR, hist[0].label, nowPt[0], fc.length ? fc[fc.length - 1].label : '')}
+        </svg>`, pts, { top: 2, base, dot: true });
       }
 
-      // 2. Mon-Sun Day-of-Week Attainment Bars (Apple Screen Time style)
+      // 2. Mon-Sun attainment bars
       const dowWrap = document.getElementById('v1146DowSvgWrap');
       const dowHead = document.getElementById('v1146DowHeadline');
       const dowBadge = document.getElementById('v1146DowBadge');
       if (dowWrap && Array.isArray(v.dowBars) && v.dowBars.length) {
         if (dowBadge) dowBadge.textContent = `Wkday ${v.wkdayMedPct}% · Sun ${v.sunMedPct}%`;
         if (dowHead) dowHead.textContent = `Weekdays hit ${v.wkdayHits}/${v.wkdayN} (${v.wkdayMedPct}% med) vs. Sundays ${v.sunHits}/${v.sunN} (${v.sunMedPct}% med).`;
-        const W = 320, H = 114, padL = 26, padR = 8, padT = 12, padB = 20;
-        const maxP = Math.max(140, Math.max.apply(null, v.dowBars.map(b => b.medPct)) + 15);
-        const yOf = val => padT + (1 - Math.min(val, maxP) / maxP) * (H - padT - padB);
-        const slotW = (W - padL - padR) / 7;
-        const barW = Math.min(26, slotW * 0.56);
-        const y100 = yOf(100);
-
+        const W = chartW_(dowWrap), H = 132, padL = 2, padR = 36, padT = 14, padB = 20, base = H - padB;
+        const maxP = Math.max(115, Math.max.apply(null, v.dowBars.map(b => b.medPct)) + 12);
+        const yOf = val => padT + (1 - Math.min(val, maxP) / maxP) * (base - padT);
+        const slotW = (W - padL - padR) / 7, barW = Math.min(30, slotW * 0.56), y100 = yOf(100);
+        const pts = [];
         const barsSvg = v.dowBars.map((b, i) => {
-          const cx = padL + i * slotW + slotW / 2;
-          const x = cx - barW / 2;
-          const y = yOf(b.medPct);
-          const bh = Math.max(3, (H - padB) - y);
+          const cx = padL + (i + 0.5) * slotW, y = Math.min(yOf(b.medPct), base - 3);
           const fill = b.medPct >= 90 ? '#2563eb' : (b.medPct >= 50 ? '#d97706' : '#dc2626');
-          const msg = `${b.day} (n=${b.n}): Median ${b.medPct}% (${b.medHrs}h vs ${b.avgTarget}h target) · Mean ${b.meanPct}%`;
-          return `<g class="cursor-pointer" data-msg="${escapeHtml_(msg)}" onclick="scrubV1146Chart('v1146DowScrub',this.dataset.msg)">
-            <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="5" fill="${fill}" opacity="0.9"/>
-            <text x="${cx.toFixed(1)}" y="${Math.max(10, y - 3).toFixed(1)}" text-anchor="middle" class="apple-chart-axis-txt">${b.medPct}%</text>
-            <text x="${cx.toFixed(1)}" y="${H - 5}" text-anchor="middle" class="apple-chart-axis-txt">${b.day}</text>
-          </g>`;
+          const inside = Math.abs(y - 7 - y100) < 8 && base - y > 18; // the number would sit on the 100% line: put it in the bar
+          pts.push({ x: cx, y: y - (inside ? 0 : 12), title: `${b.day} · median ${b.medPct}%`, text: `${b.medHrs}h vs ${b.avgTarget}h plan · mean ${b.meanPct}% · ${b.n} days` });
+          return `<path d="${barPath_(cx - barW / 2, y, barW, base - y, 4)}" fill="${fill}" opacity="0.9"/>
+            <text x="${cx.toFixed(1)}" y="${(inside ? y + 12 : y - 4).toFixed(1)}" text-anchor="middle" class="${inside ? 'chart-in-bar-txt' : 'chart-val-txt'}">${b.medPct}%</text>
+            <text x="${cx.toFixed(1)}" y="${H - 5}" text-anchor="middle" class="apple-chart-axis-txt">${b.day}</text>`;
         }).join('');
-
-        dowWrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="apple-chart-svg">
+        mountChart_(dowWrap, `<svg viewBox="0 0 ${W} ${H}" class="apple-chart-svg" role="img" aria-label="Median % of plan by weekday">
+          ${chartGrid_(W, padL, padR, yOf, [[50, '50%'], [100, '100%']])}
           <line x1="${padL}" y1="${y100.toFixed(1)}" x2="${W - padR}" y2="${y100.toFixed(1)}" stroke="#059669" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.75"/>
-          <text x="1" y="${(y100 + 3).toFixed(1)}" class="apple-chart-axis-txt">100%</text>
           ${barsSvg}
-        </svg>`;
+          <line x1="${padL}" x2="${W - padR}" y1="${base}" y2="${base}" class="apple-chart-base"/>
+        </svg>`, pts, { top: 2, base });
       }
 
-      // 3. EWMA ACWR Workload Pulse (Apple Fitness style)
+      // 3. Workload Pulse (EWMA ACWR)
       const acWrap = document.getElementById('v1146AcwrSvgWrap');
       const acHead = document.getElementById('v1146AcwrHeadline');
       const acBadge = document.getElementById('v1146AcwrBadge');
@@ -6297,30 +6385,23 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         const zone = cur > 1.5 ? 'Overload' : (cur >= 0.8 && cur <= 1.3 ? 'Sweet Spot' : 'Underload');
         if (acBadge) acBadge.textContent = `${cur.toFixed(2)} · ${zone}`;
         if (acHead) acHead.textContent = `Acute 7d load (${v.acuteHrs}h) vs. 28d base (${v.chronicHrs}h). ${cur > 1.5 ? 'Redline risk: dial back before a fatigue crash.' : 'Inside safe build range (0.8-1.3).'}`;
-        const W = 320, H = 144, padL = 24, padR = 10, padT = 10, padB = 22; // v13.4.1: a third taller
+        const W = chartW_(acWrap), H = 164, padL = 5, padR = 28, padT = 10, padB = 20, base = H - padB; // same height on the phone as v13.4.1
         const maxY = Math.max(1.8, Math.max.apply(null, ser.map(r => r.acwr)) + 0.15);
         const minY = Math.min(0.4, Math.min.apply(null, ser.map(r => r.acwr)) - 0.1);
         const xOf = i => padL + (i / Math.max(1, ser.length - 1)) * (W - padL - padR);
-        const yOf = val => padT + (1 - (val - minY) / Math.max(0.1, maxY - minY)) * (H - padT - padB);
-        const pts = ser.map((r, i) => `${xOf(i).toFixed(1)},${yOf(r.acwr).toFixed(1)}`).join(' ');
+        const yOf = val => padT + (1 - (val - minY) / Math.max(0.1, maxY - minY)) * (base - padT);
+        const line = ser.map((r, i) => [xOf(i), yOf(r.acwr)]), now = line[line.length - 1];
         const y13 = yOf(1.3), y08 = yOf(0.8), y15 = yOf(1.5);
-        const dots = ser.map((r, i) => {
-          const msg = `${r.label} (${r.dayShort}): ACWR ${r.acwr.toFixed(2)} (7d ${r.acuteHrs}h vs 28d ${r.chronicHrs}h)${r.isCrash ? ' · CRASH <50%' : ''}`;
-          const col = r.isCrash ? '#dc2626' : '#1d4ed8';
-          return `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(r.acwr).toFixed(1)}" r="5" fill="transparent" class="cursor-pointer" data-msg="${escapeHtml_(msg)}" onclick="scrubV1146Chart('v1146AcwrScrub',this.dataset.msg)" />`
-            + `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(r.acwr).toFixed(1)}" r="${r.isCrash ? '3.3' : '2.1'}" fill="${col}" pointer-events="none" />`;
-        }).join('');
-
-        acWrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="apple-chart-svg">
+        const pts = ser.map((r, i) => ({ x: line[i][0], y: line[i][1], title: `${r.label} · ${r.acwr.toFixed(2)}`, text: `7d ${r.acuteHrs}h vs 28d ${r.chronicHrs}h${r.isCrash ? ' · crash day (<50%)' : ''}` }));
+        mountChart_(acWrap, `<svg viewBox="0 0 ${W} ${H}" class="apple-chart-svg" role="img" aria-label="Load ratio over the last 14 days">
           <rect x="${padL}" y="${y13.toFixed(1)}" width="${W - padL - padR}" height="${Math.max(4, y08 - y13).toFixed(1)}" fill="#059669" opacity="0.13" rx="3"/>
+          ${chartGrid_(W, padL, padR, yOf, [[0.8, '0.8'], [1.3, '1.3'], [1.5, '1.5']])}
           <line x1="${padL}" y1="${y15.toFixed(1)}" x2="${W - padR}" y2="${y15.toFixed(1)}" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.8"/>
-          <polyline points="${pts}" fill="none" stroke="#1d4ed8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-          ${dots}
-          <text x="1" y="${(y15 + 3).toFixed(1)}" class="apple-chart-axis-txt">1.5</text>
-          <text x="1" y="${(y08 + 3).toFixed(1)}" class="apple-chart-axis-txt">0.8</text>
-          <text x="${padL}" y="${H - 5}" class="apple-chart-axis-txt">${escapeHtml_(ser[0].label)}</text>
-          <text x="${(W - padR).toFixed(1)}" y="${H - 5}" text-anchor="end" class="apple-chart-axis-txt">${escapeHtml_(ser[ser.length - 1].label)}</text>
-        </svg>`;
+          ${chartVLine_(now[0], padT, base)}
+          <path d="${smoothPath_(line)}" fill="none" stroke="#1d4ed8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          ${chartNowDot_(now[0], now[1], '#1d4ed8')}
+          ${chartXLabels_(H - 4, padL, W - padR, ser[0].label, now[0], '')}
+        </svg>`, pts, { top: 2, base, dot: true });
       }
     }
 
@@ -6355,7 +6436,6 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       const ovSt = st.overall || {};
       const pc = getPlanConfig();
       const dlShort = fmtIsoDayMon(getDeadlineISO()) || 'your cutoff';
-      const planWkLec = Math.round((5 * (pc.wdLec || 0) + (pc.satLec || 0) + (pc.sunLec || 0)) * 10) / 10;
       const mc = q.monteCarlo || {}, mk = q.markov || {};
       const gl = st.goal || {};
       const goalShort = goalShortLabel_();
@@ -6563,24 +6643,6 @@ border: 1px solid rgba(255, 255, 255, 0.80);
             'This week\nThe paler bar is still running, and its % is against the full week\'s plan, like This Week on Form.'
           ],
           act: 'Try to end each week a little closer to its plan line than the last one.'
-        },
-        wkndHrs: {
-          title: `Weekend Hours (${wkndAvgHrs_(st).toFixed(1)}h / weekend)`,
-          bullets: [
-            'What it shows\nYour average Saturday plus your average Sunday, lectures + revision.',
-            `Plan target\n${+wkndPlanHrs_().toFixed(1)}h across both days.`,
-            'Different from Wk Pace\nWk Pace counts lectures only, over the full week.'
-          ],
-          act: 'One more lecture on each weekend day moves this the fastest.'
-        },
-        wkPace: {
-          title: `Weekly Pace (${Math.round(st.weeklyAvgHrs || 0)}h / week)`,
-          bullets: [
-            'What it shows\nYour real lecture hours per calendar week so far (days off count as 0).',
-            `Plan target\n~${planWkLec}h of lectures in a full week.`,
-            'Why weekly\nSmooths out weekday vs weekend swings.'
-          ],
-          act: `Closing the gap between ${Math.round(st.weeklyAvgHrs || 0)}h and ${planWkLec}h/wk removes backlog pressure.`
         }
       };
 
@@ -6705,15 +6767,6 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       m.classList.remove('hidden');
     }
 
-    function wkndAvgHrs_(st) {
-      const t = (st && st.tot) || {};
-      return Number((t.sat && t.sat.avg) || 0) + Number((t.sun && t.sun.avg) || 0);
-    }
-    function wkndPlanHrs_() {
-      const pc = getPlanConfig();
-      return (Number(pc.satLec) || 0) + (Number(pc.satRev) || 0) + (Number(pc.sunLec) || 0) + (Number(pc.sunRev) || 0);
-    }
-
     function wireDistQuantTooltips() {
       const pairs = [
         ['statHitRate', 'hitRate'],
@@ -6722,8 +6775,6 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         ['statPaceGap', 'paceGap'],
         ['statZeroRate', 'zeroDays'],
         ['statWkndShare', 'wkndShare'],
-        ['statWkndHrs', 'wkndHrs'],
-        ['statWkPace', 'wkPace'],
         ['statIqr', 'iqr'],
         ['statMarkov', 'markov']
       ];
@@ -7055,14 +7106,9 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       if (typeof renderV1146Charts_ === 'function') renderV1146Charts_();
       document.getElementById('statZeroRate').textContent = `${st.zeroDayRate || 0}%`;
       document.getElementById('statWkndShare').textContent = `${Math.min(100, Math.max(0, st.weekendSharePct || 0))}%`;
-      // v13.4.2: an average weekend (Sat avg + Sun avg, lectures + revision); same numbers as the Avg column above
-      const wkndTot = st.tot || {}, wkndHasDays = !!((wkndTot.sat && wkndTot.sat.n) || (wkndTot.sun && wkndTot.sun.n));
-      document.getElementById('statWkndHrs').textContent = wkndHasDays ? `${wkndAvgHrs_(st).toFixed(1)}h` : '—';
-      document.getElementById('statWkndHrsSub').textContent = `Lec + Rev · plan ${+wkndPlanHrs_().toFixed(1)}h`;
-      document.getElementById('statWkPace').textContent = `${Math.round(st.weeklyAvgHrs || 0)}h`;
       const pg = Number(st.paceGap || 0);
       const pgEl = document.getElementById('statPaceGap');
-      pgEl.textContent = pg >= 0 ? `+${pg.toFixed(1)}h/d cushion` : `(${Math.abs(pg).toFixed(1)}h/d) gap`;
+      pgEl.innerHTML = pg >= 0 ? `+${pg.toFixed(1)}h/d<small>cushion</small>` : `(${Math.abs(pg).toFixed(1)}h/d)<small>gap</small>`;
       pgEl.className = pg >= 0 ? 'font-broadcast text-sm font-semibold text-emerald-800 tabular-nums mt-0.5' : 'font-broadcast text-sm font-semibold text-rose-700 tabular-nums mt-0.5';
       const paceTitleTextEl = document.getElementById('statPaceTitleText');
       if (paceTitleTextEl) paceTitleTextEl.textContent = 'PACE VS GOAL';
@@ -7287,11 +7333,11 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         lecListEl.innerHTML = pendingLecs.map(l => {
           const sliceHrs = Math.max(0, Math.min(l.endHrs, planPos) - Math.max(l.startHrs, ov.watchedHrs));
           const isPartial = sliceHrs < l.durHrs - 0.015;
-          const durLabel = isPartial ? `${fmtHM(sliceHrs)}<small>of ${fmtHM(l.durHrs)}</small>` : fmtHM(l.durHrs);
+          const durLabel = isPartial ? `${fmtHM(sliceHrs)}<small> / ${fmtHM(l.durHrs)}</small>` : fmtHM(l.durHrs);
           return `
           <div class="flex items-center justify-between gap-2 px-3 py-1.5 text-xs">
             <div class="flex items-center gap-2 min-w-0 flex-1">
-              <span class="inline-flex min-w-[54px] px-1.5 shrink-0 items-center justify-center rounded-full border border-white/85 bg-white/80 py-0.5 font-broadcast text-xs font-semibold text-[#0b1526] whitespace-nowrap">${shortLecCode(l.code)}</span>
+              <span class="bk-code border border-white/85 bg-white/80 text-[#0b1526]" title="${escapeHtml_(l.code)}">${escapeHtml_(badgeLecCode_(l.code))}</span>
               <span class="text-[11px] text-[#475569] line-clamp-2 leading-snug">${l.concepts || l.topic}</span>
             </div>
             <span class="bk-dur shrink-0 font-semibold text-[#1d4ed8] tabular-nums whitespace-nowrap">${durLabel}</span>
@@ -7349,7 +7395,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         revListEl.innerHTML = revItems.map(it => `
             <div class="flex items-center justify-between gap-2 px-3 py-1.5 text-xs">
               <div class="flex items-center gap-2 min-w-0 flex-1">
-                <span class="inline-flex min-w-[54px] px-1.5 shrink-0 items-center justify-center rounded-full border border-amber-200/90 bg-white/85 py-0.5 font-broadcast text-xs font-semibold text-amber-800 whitespace-nowrap">${shortLecCode(it.l.code)}</span>
+                <span class="bk-code is-rev" title="${escapeHtml_(it.l.code)}">${escapeHtml_(badgeLecCode_(it.l.code))}</span>
                 <span class="text-[11px] text-[#475569] line-clamp-2 leading-snug">${it.l.concepts || it.l.topic}</span>
               </div>
               <span class="bk-dur shrink-0 font-semibold text-amber-800 tabular-nums whitespace-nowrap">${it.mins}m</span>
@@ -9788,6 +9834,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       if (!list) return;
       const levers = (L && Array.isArray(L.levers)) ? L.levers : [];
       lifeSetTxt_('leversBadge', L && L.studyDayN != null ? `${L.studyDayN} study days` : '—');
+      list.className = levers.length ? 'glass-sub rounded-2xl overflow-hidden' : '';
       if (!levers.length) { list.innerHTML = '<div class="text-[11px] text-[#556070]">No Life Data yet.</div>'; return; }
       list.innerHTML = levers.map(x => {
         const live = x.status === 'active' && x.deltaHrs != null;
@@ -9796,7 +9843,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         const prelim = x.prelim ? '<span class="lever-prelim">prelim</span>' : '';
         if (!live) {
           const got = Math.min(x.collectN || 0, x.collectOf || 5);
-          return `<div class="glass-sub rounded-xl px-3 py-2 space-y-1">
+          return `<div class="lever-row space-y-1">
             <div class="flex items-center justify-between gap-2"><span class="lever-name">${escapeHtml_(x.label)}</span><span class="lever-collect">Collecting ${got}/${x.collectOf || 5}</span></div>
             <div class="glass-track h-1.5 w-full overflow-hidden rounded-full"><div class="glass-bar-blue h-full rounded-full" style="width:${Math.round(100 * got / (x.collectOf || 5))}%"></div></div>
             <div class="lever-line">Unlocks at ${x.collectOf || 5} days on each side</div>
@@ -9804,7 +9851,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         }
         const pos = x.deltaHrs >= 0;
         const method = x.key === 'home' ? (x.method === 'pings' ? ' · office pings' : ' · steps proxy') : '';
-        return `<div class="glass-sub rounded-xl px-3 py-2 space-y-0.5">
+        return `<div class="lever-row space-y-0.5">
           <div class="flex items-center justify-between gap-2"><span class="lever-name">${escapeHtml_(x.label)}</span><span class="lever-delta ${pos ? 'is-pos' : 'is-neg'}">${pos ? '+' : '−'}${Math.abs(x.deltaHrs).toFixed(1)}h/d</span></div>
           <div class="lever-line">${escapeHtml_(x.aLabel)} ${x.aMedHrs}h · ${escapeHtml_(x.bLabel)} ${x.bMedHrs}h (median)</div>
           <div class="lever-line">Crash ${x.aCrashPct}% vs ${x.bCrashPct}% · n ${x.aN} vs ${x.bN}${method} ${prelim}</div>
@@ -9859,12 +9906,11 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       if (!w || !(w.days > 1) || !w.plan || !w.plan.length) return;
       const gl = (appState.studyStats && appState.studyStats.goal) || {};
       const isoAt = i => { const d = new Date(w.startISO + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + i); return d.toISOString().slice(0, 10); };
-      const W = 320, H = 150, padL = 30, padR = 10, padT = 12, padB = 22;
-      const maxY = Math.ceil((w.target * 1.06) / 50) * 50;
+      const W = chartW_(wrap), H = 105, padL = 5, padR = 30, padT = 16, padB = 18, base = H - padB;
+      const maxY = Math.max(10, w.target * 1.04);
       const xOf = i => padL + (i / Math.max(1, w.days - 1)) * (W - padL - padR);
-      const yOf = v => padT + (1 - v / maxY) * (H - padT - padB);
-      const pts = arr => arr.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ');
-      const reqPts = (w.required || []).map(r => `${xOf(r.i).toFixed(1)},${yOf(r.v).toFixed(1)}`).join(' ');
+      const yOf = v => padT + (1 - v / maxY) * (base - padT);
+      const req = w.required || [];
       const aN = w.actual.length, pN = w.plan.length;
       const actNow = aN ? w.actual[aN - 1] : 0;
       const planAtAct = aN ? w.plan[Math.min(aN, pN) - 1] : 0;
@@ -9875,48 +9921,36 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       const yT = yOf(w.target);
       const lecX = w.lecDeadlineIdx >= 0 ? xOf(w.lecDeadlineIdx) : null;
       const nowX = aN ? xOf(aN - 1) : null;
-      const dots = w.actual.map((v, i) => {
-        const iso = isoAt(i);
-        const msg = `${fmtIsoHuman(iso)}: You ${v}h · Plan ${w.plan[i] != null ? w.plan[i] + 'h' : '—'}`;
-        return `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(v).toFixed(1)}" r="5" fill="transparent" class="cursor-pointer" data-msg="${escapeHtml_(msg)}" onclick="scrubV1146Chart('wormScrub',this.dataset.msg)"/>`;
-      }).join('') + (w.required || []).slice(1).map(r => {
-        const msg = `${fmtIsoHuman(isoAt(r.i))}: Required ${r.v}h`;
-        return `<circle cx="${xOf(r.i).toFixed(1)}" cy="${yOf(r.v).toFixed(1)}" r="5" fill="transparent" class="cursor-pointer" data-msg="${escapeHtml_(msg)}" onclick="scrubV1146Chart('wormScrub',this.dataset.msg)"/>`;
-      }).join('');
-      wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="apple-chart-svg" role="img" aria-label="Cumulative hours: you vs plan vs required">
-        <line x1="${padL}" y1="${yOf(0).toFixed(1)}" x2="${W - padR}" y2="${yOf(0).toFixed(1)}" class="apple-chart-hairline"/>
-        <line x1="${padL}" y1="${yOf(maxY / 2).toFixed(1)}" x2="${W - padR}" y2="${yOf(maxY / 2).toFixed(1)}" class="apple-chart-hairline"/>
+      const pts = w.actual.map((v, i) => ({ x: xOf(i), y: yOf(v), title: fmtIsoHuman(isoAt(i)), text: `You ${v}h · Plan ${w.plan[i] != null ? w.plan[i] + 'h' : '—'}` }))
+        .concat(req.filter(r => r.i >= aN).map(r => ({ x: xOf(r.i), y: yOf(r.v), title: fmtIsoHuman(isoAt(r.i)), text: `Required ${r.v}h` })));
+      const lineD = arr => smoothPath_(arr.map((v, i) => [xOf(i), yOf(v)]));
+      mountChart_(wrap, `<svg viewBox="0 0 ${W} ${H}" class="apple-chart-svg" role="img" aria-label="Cumulative hours: you vs plan vs required">
+        ${chartGrid_(W, padL, padR, yOf, niceTicks_(0, w.target * 0.9, 3).map(t => [t, `${t}h`]))}
         <line x1="${padL}" y1="${yT.toFixed(1)}" x2="${W - padR}" y2="${yT.toFixed(1)}" stroke="#059669" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.8"/>
-        ${lecX !== null ? `<line x1="${lecX.toFixed(1)}" y1="${padT}" x2="${lecX.toFixed(1)}" y2="${H - padB}" class="apple-chart-hairline" stroke-dasharray="2 3"/>` : ''}
-        ${nowX !== null ? `<line x1="${nowX.toFixed(1)}" y1="${padT}" x2="${nowX.toFixed(1)}" y2="${H - padB}" class="apple-chart-hairline" stroke-dasharray="2 3"/>` : ''}
-        <polyline points="${pts(w.plan)}" fill="none" class="worm-plan" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        ${reqPts ? `<polyline points="${reqPts}" fill="none" class="worm-req" stroke-width="1.8" stroke-dasharray="4 3" stroke-linecap="round"/>` : ''}
-        <polyline points="${pts(w.actual)}" fill="none" stroke="#dc2626" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-        ${aN ? `<circle cx="${xOf(aN - 1).toFixed(1)}" cy="${yOf(actNow).toFixed(1)}" r="3" fill="#dc2626"/>` : ''}
-        ${dots}
-        <text x="2" y="${(yOf(0) + 3).toFixed(1)}" class="apple-chart-axis-txt">0</text>
-        <text x="2" y="${(yOf(maxY / 2) + 3).toFixed(1)}" class="apple-chart-axis-txt">${maxY / 2}</text>
-        <text x="${(W - padR).toFixed(1)}" y="${(yT - 4).toFixed(1)}" text-anchor="end" class="apple-chart-axis-txt">Target ${Math.round(w.target)}h</text>
-        ${lecX !== null ? `<text x="${(lecX - 3).toFixed(1)}" y="${(H - padB - 4).toFixed(1)}" text-anchor="end" class="apple-chart-axis-txt">${escapeHtml_(fmtIsoDayMon(w.lecDeadlineISO))}</text>` : ''}
-        <text x="${padL}" y="${H - 5}" class="apple-chart-axis-txt">${escapeHtml_(fmtIsoDayMon(w.startISO))}</text>
-        ${nowX !== null ? `<text x="${nowX.toFixed(1)}" y="${H - 5}" text-anchor="middle" class="apple-chart-axis-txt">Now</text>` : ''}
-        <text x="${(W - padR).toFixed(1)}" y="${H - 5}" text-anchor="end" class="apple-chart-axis-txt">${escapeHtml_(fmtIsoDayMon(w.endISO))}</text>
-      </svg>`;
+        ${lecX !== null ? chartVLine_(lecX, padT, base) : ''}
+        ${nowX !== null ? chartVLine_(nowX, padT, base) : ''}
+        <path d="${lineD(w.plan)}" fill="none" class="worm-plan" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        ${req.length ? `<path d="${smoothPath_(req.map(r => [xOf(r.i), yOf(r.v)]))}" fill="none" class="worm-req" stroke-width="1.8" stroke-dasharray="4 3" stroke-linecap="round"/>` : ''}
+        <path d="${lineD(w.actual)}" fill="none" stroke="#dc2626" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        ${aN ? chartNowDot_(nowX, yOf(actNow), '#dc2626') : ''}
+        <text x="${padL}" y="${(yT - 4).toFixed(1)}" class="apple-chart-axis-txt">Target ${Math.round(w.target)}h</text>
+        ${lecX !== null ? `<text x="${(lecX - 3).toFixed(1)}" y="${base - 4}" text-anchor="end" class="apple-chart-axis-txt">${escapeHtml_(fmtIsoDayMon(w.lecDeadlineISO))}</text>` : ''}
+        ${chartXLabels_(H - 4, padL, W - padR, fmtIsoDayMon(w.startISO), nowX, fmtIsoDayMon(w.endISO))}
+      </svg>`, pts, { top: 2, base, dot: true });
     }
 
     // ===== v13.4.3: Weekly Output (Mon–Sun): one stacked bar a week, plan tick, tap to inspect =====
-    let wkOutSel_ = ''; // startISO of the tapped week ('' = the latest)
-    function pickWeekOut_(startISO) { wkOutSel_ = startISO; renderWeeklyOutput_(); }
     const weekOutTotal_ = (w) => Math.round((w.lec + w.rev) * 10) / 10; // the two shown numbers added up
     /** Average of the finished full weeks (not W0, the week still running, or an empty week with no plan); null = none yet. */
     function weekOutAvg_(weeks) {
       const full = weeks.filter(w => w.wk > 0 && !w.isCurrent && w.lecPlan + w.revPlan + weekOutTotal_(w) > 0);
       return full.length ? { n: full.length, avg: full.reduce((s, w) => s + weekOutTotal_(w), 0) / full.length } : null;
     }
+    /** The callout's two lines for one week. */
     function weekOutMsg_(w) {
       const plan = w.lecPlan + w.revPlan, tot = weekOutTotal_(w);
       const dates = w.startISO === w.endISO ? fmtIsoDayMon(w.startISO) : `${fmtIsoDayMon(w.startISO)} – ${fmtIsoDayMon(w.endISO)}`;
-      return `W${w.wk} · ${dates} · Lec ${w.lec.toFixed(1)} + Rev ${w.rev.toFixed(1)} = ${tot.toFixed(1)}h · ${plan > 0 ? Math.round(tot / plan * 100) + '% Plan' + (w.isCurrent ? ' so far' : '') : 'no plan'}`;
+      return { title: `W${w.wk} · ${dates}`, text: `Lec ${w.lec.toFixed(1)} + Rev ${w.rev.toFixed(1)} = ${tot.toFixed(1)}h · ${plan > 0 ? Math.round(tot / plan * 100) + '% Plan' + (w.isCurrent ? ' so far' : '') : 'no plan'}` };
     }
 
     function renderWeeklyOutput_() {
@@ -9925,37 +9959,38 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       const weeks = (appState && appState.studyStats && appState.studyStats.weeklyHistory) || [];
       card.classList.toggle('hidden', !weeks.length); // an older server doesn't send it
       if (!weeks.length) return;
-      const last = weeks[weeks.length - 1], sel = weeks.find(w => w.startISO === wkOutSel_) || last;
+      const last = weeks[weeks.length - 1];
       const av = weekOutAvg_(weeks);
       lifeSetTxt_('weekOutBadge', av ? `Avg ${av.avg.toFixed(1)}h/wk` : 'Avg after W1');
       const best = weeks.filter(w => w.wk > 0).sort((a, b) => weekOutTotal_(b) - weekOutTotal_(a))[0];
       lifeSetTxt_('weekOutHeadline', `${last.isCurrent ? 'This week' : 'Last week'}: ${weekOutTotal_(last).toFixed(1)}h${last.lecPlan + last.revPlan > 0 ? ` of ${(last.lecPlan + last.revPlan).toFixed(1)}h planned` : ', nothing planned'}.${best && weekOutTotal_(best) > 0 ? ` Best: W${best.wk}, ${weekOutTotal_(best).toFixed(1)}h.` : ''}`);
-      lifeSetTxt_('weekOutScrub', weekOutMsg_(sel));
 
-      const W = 320, H = 150, padL = 24, padR = 6, padT = 14, padB = 20, base = H - padB;
+      const wrap = document.getElementById('weekOutSvgWrap');
+      const W = chartW_(wrap), H = 172, padL = 2, padR = 28, padT = 14, padB = 20, base = H - padB;
       const maxY = Math.max(10, Math.ceil(Math.max.apply(null, weeks.map(w => Math.max(weekOutTotal_(w), w.lecPlan + w.revPlan))) / 10) * 10);
       const yOf = v => padT + (1 - v / maxY) * (base - padT);
-      const slotW = (W - padL - padR) / Math.max(weeks.length, 6), barW = Math.min(24, slotW * 0.62);
+      const slotW = (W - padL - padR) / Math.max(weeks.length, 6), barW = Math.min(28, slotW * 0.62), pts = [];
       const every = Math.ceil(weeks.length / 12); // FR runs longer: label every 2nd week when it gets tight
       const bars = weeks.map((w, i) => {
-        const cx = padL + (i + 0.5) * slotW, x = (cx - barW / 2).toFixed(1), tot = weekOutTotal_(w), plan = w.lecPlan + w.revPlan;
+        const cx = padL + (i + 0.5) * slotW, tot = weekOutTotal_(w), plan = w.lecPlan + w.revPlan;
         const yLec = yOf(w.lec), yTop = yOf(tot), yPlan = yOf(plan);
         const nearTick = plan > 0 && yTop - yPlan < 13 && yTop - yPlan > -3; // the number would sit on the plan tick: put it above
         const yTxt = (nearTick ? Math.min(yPlan, yTop) : yTop) - 4;
         const showLbl = (weeks.length - 1 - i) % every === 0;
-        return `<g class="cursor-pointer" onclick="pickWeekOut_('${escapeHtml_(w.startISO)}')">
-          <rect x="${(cx - slotW / 2).toFixed(1)}" y="0" width="${slotW.toFixed(1)}" height="${H}" rx="6" class="${w === sel ? 'wk-out-sel' : 'wk-out-hit'}"/>
-          <g${w.isCurrent ? ' opacity="0.62"' : ''}>
-            ${w.lec > 0 ? `<rect x="${x}" y="${yLec.toFixed(1)}" width="${barW.toFixed(1)}" height="${(base - yLec).toFixed(1)}" rx="2.5" class="wk-out-lec"/>` : ''}
-            ${w.rev > 0 ? `<rect x="${x}" y="${yTop.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(1, yLec - yTop - (w.lec > 0 ? 1 : 0)).toFixed(1)}" rx="2.5" class="wk-out-rev"/>` : ''}
+        pts.push(Object.assign({ x: cx, y: yTxt - 10 }, weekOutMsg_(w)));
+        const revH = Math.max(1, yLec - yTop - (w.lec > 0 ? 1 : 0));
+        return `<g${w.isCurrent ? ' opacity="0.62"' : ''}>
+            ${w.lec > 0 ? `<path d="${barPath_(cx - barW / 2, yLec, barW, base - yLec, w.rev > 0 ? 0 : 4)}" class="wk-out-lec"/>` : ''}
+            ${w.rev > 0 ? `<path d="${barPath_(cx - barW / 2, yTop, barW, revH, 4)}" class="wk-out-rev"/>` : ''}
           </g>
           ${plan > 0 ? `<line x1="${(cx - barW / 2 - 2).toFixed(1)}" x2="${(cx + barW / 2 + 2).toFixed(1)}" y1="${yPlan.toFixed(1)}" y2="${yPlan.toFixed(1)}" class="wk-out-plan"/>` : ''}
-          ${showLbl ? `<text x="${cx.toFixed(1)}" y="${yTxt.toFixed(1)}" text-anchor="middle" class="apple-chart-axis-txt">${Math.round(tot)}</text>
-          <text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle" class="apple-chart-axis-txt">W${w.wk}</text>` : ''}
-        </g>`;
+          ${showLbl ? `<text x="${cx.toFixed(1)}" y="${yTxt.toFixed(1)}" text-anchor="middle" class="chart-val-txt">${Math.round(tot)}</text>
+          <text x="${cx.toFixed(1)}" y="${H - 5}" text-anchor="middle" class="apple-chart-axis-txt">W${w.wk}</text>` : ''}`;
       }).join('');
-      const grid = [0, maxY / 2, maxY].map(v => `<line x1="${padL}" x2="${W - padR}" y1="${yOf(v).toFixed(1)}" y2="${yOf(v).toFixed(1)}" class="apple-chart-hairline"/><text x="2" y="${(yOf(v) + 3).toFixed(1)}" class="apple-chart-axis-txt">${v}${v === 0 ? 'h' : ''}</text>`).join('');
-      document.getElementById('weekOutSvgWrap').innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="apple-chart-svg" role="img" aria-label="Hours a week, lectures plus revision, against the plan">${grid}${bars}</svg>`;
+      mountChart_(wrap, `<svg viewBox="0 0 ${W} ${H}" class="apple-chart-svg" role="img" aria-label="Hours a week, lectures plus revision, against the plan">
+        ${chartGrid_(W, padL, padR, yOf, [maxY / 2, maxY].map(v => [v, `${v}h`]))}${bars}
+        <line x1="${padL}" x2="${W - padR}" y1="${base}" y2="${base}" class="apple-chart-base"/>
+      </svg>`, pts, { top: 2, base });
     }
 
     function renderLifeDataSignals() {
@@ -10032,7 +10067,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
             // v12.8.4: yesterday's wake says so; an older one is never shown as today's
             const wkTgt = sleepPlanMin_('wakeMin');
             const wkLate = typeof v11s.wakeMin === 'number' && v11s.wakeMin > wkTgt;
-            const wkState = v11s.wakeLate ? `Past ${String(v11s.wakeLateAfterLabel || '5:00 AM').replace(' AM', '')} cliff` : (wkLate ? `Later than ${sleepPlanLbl_('wakeMin').replace(' AM', '')} target` : `On time (≤${sleepPlanLbl_('wakeMin').replace(' AM', '')})`);
+            const wkState = v11s.wakeLate ? `Past ${String(v11s.wakeLateAfterLabel || '5:00 AM').replace(' AM', '')} cliff` : (wkLate ? `After ${sleepPlanLbl_('wakeMin').replace(' AM', '')} target` : `On time (≤${sleepPlanLbl_('wakeMin').replace(' AM', '')})`);
             const wkLblEl = document.getElementById('sigWakeLbl');
             if (wkLblEl) wkLblEl.textContent = `Wake (≤${sleepPlanLbl_('wakeMin')})`;
             wkSub.textContent = v11s.wakeLabel
@@ -10065,7 +10100,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
               const sw = b7.swingMin !== null ? `±${b7.swingMin}m` : '—';
               const miss = (b7.missingNights && b7.missingNights > 0) ? ` · ${b7.missingNights}m miss` : '';
               const cov = (b7.missingNights && b7.missingNights > 0) ? ` · ${b7.n}/7 logged` : '';
-              bedSub.textContent = b7.isDrifting ? `Drift Watch · ${sw}${cov}` : `Swing ${sw}${cov}`;
+              bedSub.textContent = b7.isDrifting ? `Drift${cov ? '' : ' Watch'} · ${sw}${cov}` : `Swing ${sw}${cov}`;
               bedSub.className = b7.isDrifting
                 ? 'text-[9px] font-semibold text-amber-800 tabular-nums'
                 : 'text-[9px] text-[#556070] tabular-nums';
