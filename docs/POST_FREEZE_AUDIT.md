@@ -5,6 +5,8 @@ This branch changes no app code, Google Sheet or deployment.
 
 **Update, 26 Dec 2026:** P1-1, P1-2 (with P2-2), P1-3, P1-4 and P1-6 are fixed in **v13.4.5** on `main` (`c5802e1`). P1-5 and P1-7 are in the Logger project, which is updated by hand. The rest of this page describes v13.4.4, as audited.
 
+**Update 2, 26 Dec 2026:** P2-1, P2-3, P2-4, P2-5, P2-6, P2-7, P2-10 and P2-11 are fixed in **v13.4.7** on `main` (`27ce313`). P2-8 is fixed in Logger v13.1.4, which is pasted by hand: a home arrival between 00:00 and 03:59 is not stored, and the reply says so. P2-9 is left as it is: when a ping is missing, any time filled in would be a guess.
+
 **Correction:** the first draft of patch 01 was wrong and was never released. It took any filled W/X cell as "locked", but the AFM sheet has old numbers in W/X for days to come, so those days would have kept them. Patches 01 and 08 below are the corrected, released versions: they read how far the locks have got from the "Lock backup" tab.
 
 ## In short
