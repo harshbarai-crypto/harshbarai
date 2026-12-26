@@ -11,7 +11,8 @@
     "scores": "node test/scores.mjs",
     "daymode": "node test/daymode.mjs",
     "timeline": "node test/timeline.mjs",
-    "check": "npm run typecheck && npm run lint && npm run build && npm run golden && npm run subjects && npm run scores && npm run daymode && npm run timeline && npm run stamps",
+    "regress": "node test/regress.mjs",
+    "check": "npm run typecheck && npm run lint && npm run build && npm run golden && npm run subjects && npm run scores && npm run daymode && npm run timeline && npm run regress && npm run stamps",
     "stamps": "node scripts/check-stamps.mjs"
   },
   "devDependencies": {

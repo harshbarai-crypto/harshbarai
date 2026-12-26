@@ -1,4 +1,4 @@
-// AFM WC 27 · 21_modes.ts · v13.4.4
+// AFM WC 27 · 21_modes.ts · v13.4.5
 // Saved UI modes (today's day mode + the planner scenario) and the weekend mode switch.
 
 const DAY_MODES = ['commute', 'home', 'recovery'] as const;
@@ -176,12 +176,14 @@ function setDayMode(a1: unknown, a2?: unknown, a3?: unknown) {
   if (!isValidCalendarIso_(targetISO)) throw new Error('Invalid date: ' + targetISO);
   invalidateAppStateCache_();
   return withScriptLock(null, () => {
-    const g = readDaily(getSubjectSpreadsheet_());
+    const ss = getSubjectSpreadsheet_();
+    const g = readDaily(ss);
     const hit = datedRows(g).find((x) => x.iso === targetISO);
     if (!hit) throw new Error(`No row for ${targetISO} in Daily Plan — add the date row first.`);
     const day = txt(cellAt(hit.row, g.col.day));
     const isWeekend = day !== '' ? dayTypeOf(day) !== 'wd' : !isWeekdayDow(isoDow_(targetISO));
     const w = dayModeWrites(p, mode, isWeekend);
+    relockDay_(ss, g, hit, w);
     writeDayModeCells(g, hit.r + 1, w);
     SpreadsheetApp.flush();
     invalidateAppStateCache_();

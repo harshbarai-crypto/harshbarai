@@ -1,4 +1,4 @@
-// AFM WC 27 · 04_locks.ts · v13.4.4
+// AFM WC 27 · 04_locks.ts · v13.4.5
 // Past-day target locks (Daily Plan W/X + Summary!B10), their audit tab, and the onEdit trigger.
 
 const LOCK_BACKUP_HEADERS = ['Timestamp (IST)', 'Function', 'Row date', 'Old W', 'Old X', 'Old B10', 'New W', 'New X', 'New B10'];
@@ -18,6 +18,18 @@ function appendLockBackupRows_(ss: Spreadsheet, rows: Cell[][]): void {
   for (const row of rows) sh.appendRow(row);
 }
 
+/**
+ * How far the locks have got, from the "New B10" column of the audit tab ('' = no lock yet). Filled W/X cells alone don't
+ * mean "locked": the AFM sheet has old numbers in them for days to come. Dates after todayISO (a typo in B10) don't count.
+ */
+function lockedUntil(ss: Spreadsheet, todayISO: string): string {
+  const sh = ss.getSheetByName(SHEETS.LOCK_BACKUP);
+  const rows = sh ? sh.getLastRow() - 1 : 0;
+  if (!sh || rows < 1) return '';
+  const vals = sh.getRange(2, LOCK_BACKUP_HEADERS.length, rows, 1).getValues() as Grid;
+  return vals.map((r) => isoCell(r[0]) ?? '').reduce((max, iso) => (iso > max && iso <= todayISO ? iso : max), '');
+}
+
 interface LockEditCtx { editedRow?: number; oldValue?: number | null; caller?: string }
 
 /**
@@ -33,7 +45,7 @@ function lockPastPlanTargets_(ss: Spreadsheet, cutoffISO: string, editCtx?: Lock
     const oldB10 = sum.plan.newHoursFromISO;
     const advance = oldB10 === '' || cutoffISO > oldB10;
     const run: LockRun = {
-      cutoffISO, oldB10, newB10: advance ? cutoffISO : oldB10, rates: ratesBeforeEdit(sum.plan, editCtx), ts: formatTimestampIST_(),
+      cutoffISO, doneUntil: lockedUntil(ss, cutoffISO), oldB10, newB10: advance ? cutoffISO : oldB10, rates: ratesBeforeEdit(sum.plan, editCtx), ts: formatTimestampIST_(),
       fnName: editCtx === undefined ? 'lockPastPlanTargets_' : firstStr(str(editCtx.caller), 'onEdit')
     };
     const { updates, backup } = pastLockChanges(g, run);
@@ -49,7 +61,7 @@ function lockPastPlanTargets_(ss: Spreadsheet, cutoffISO: string, editCtx?: Lock
   });
 }
 
-interface LockRun { cutoffISO: string; oldB10: string; newB10: string; rates: Rates; ts: string; fnName: string }
+interface LockRun { cutoffISO: string; doneUntil: string; oldB10: string; newB10: string; rates: Rates; ts: string; fnName: string }
 interface LockUpdate { row: number; w: number; x: number }
 
 function lockColsMissing(g: DailyGrid): boolean {
@@ -75,6 +87,7 @@ function pastLockChanges(g: DailyGrid, run: LockRun): { updates: LockUpdate[]; b
     const { w, x } = lockedTargetsOf(g, row, run.rates);
     const oldW = blankAsEmpty(row[g.col.lockLec]);
     const oldX = blankAsEmpty(row[g.col.lockRev]);
+    if (iso < run.doneUntil && oldW !== '' && oldX !== '') continue; // locked before: a blank, broken or moved-back B10 never re-prices it
     if (oldW === w && oldX === x) continue;
     updates.push({ row: r + 1, w, x });
     backup.push([run.ts, run.fnName, iso, oldW, oldX, run.oldB10, w, x, run.newB10]);
@@ -86,6 +99,32 @@ function lockedTargetsOf(g: DailyGrid, row: Cell[], rates: Rates): { w: number; 
   if (isY(cellAt(row, g.col.dayOff))) return { w: 0, x: 0 };
   const base = rateFor(rates, dayTypeOf(txt(row[g.col.day])));
   return { w: numCell(cellAt(row, g.col.ovLec)) ?? base.lec, x: numCell(cellAt(row, g.col.ovRev)) ?? base.rev };
+}
+
+type DayPlanCells = Record<'dayOff' | 'ovLec' | 'ovRev', Cell | undefined>;
+
+function samePlanCells(a: DayPlanCells, b: DayPlanCells): boolean {
+  return isY(a.dayOff) === isY(b.dayOff) && numCell(a.ovLec) === numCell(b.ovLec) && numCell(a.ovRev) === numCell(b.ovRev);
+}
+
+/**
+ * Off, Normal or WFH is about to change on a day that is already locked: lock it again, with a backup row. Call it before
+ * the day's own cells are written, so a failed try can simply be sent again. The day's old rate isn't stored, so Normal
+ * gets today's rate. A day whose off mark and overrides stay as they are is never re-priced.
+ */
+function relockDay_(ss: Spreadsheet, g: DailyGrid, ref: DailyRowRef, next: DayPlanCells): void {
+  const { col } = g;
+  const old: DayPlanCells = { dayOff: cellAt(ref.row, col.dayOff), ovLec: cellAt(ref.row, col.ovLec), ovRev: cellAt(ref.row, col.ovRev) };
+  if (lockColsMissing(g) || samePlanCells(old, next)) return;
+  const { plan } = readSummary(ss), b10 = plan.newHoursFromISO;
+  if (ref.iso >= b10 && ref.iso >= lockedUntil(ss, getCurrentStudyDayISO_())) return; // not locked yet: the nightly run will do it
+  const row = [...ref.row];
+  for (const k of ['dayOff', 'ovLec', 'ovRev'] as const) if (col[k] >= 0) row[col[k]] = next[k] ?? '';
+  const { w, x } = lockedTargetsOf(g, row, plan);
+  const oldW = blankAsEmpty(ref.row[col.lockLec]), oldX = blankAsEmpty(ref.row[col.lockRev]);
+  if (oldW === w && oldX === x) return;
+  appendLockBackupRows_(ss, [[formatTimestampIST_(), 'relockDay_', ref.iso, oldW, oldX, b10, w, x, b10]]);
+  writeLockCells(g, [{ row: ref.r + 1, w, x }]);
 }
 
 function writeLockCells(g: DailyGrid, updates: readonly LockUpdate[]): void {

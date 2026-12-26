@@ -246,7 +246,7 @@ function getIstNowMins() {
 
 function getTodayIstISO() {
   const now = new Date();
-  const shifted = new Date(now.getTime() + (now.getTimezoneOffset() + 330 - 60) * 60000);
+  const shifted = new Date(now.getTime() + (330 - 60) * 60000); // toISOString() is UTC, so the phone's own offset must not be added
   return shifted.toISOString().slice(0, 10);
 }
 

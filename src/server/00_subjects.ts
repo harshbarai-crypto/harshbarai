@@ -1,4 +1,4 @@
-// AFM WC 27 · 00_subjects.ts · v13.4.4
+// AFM WC 27 · 00_subjects.ts · v13.4.5
 // The two tournaments: AFM WC 27 and FR WC 27. Each has its own workbook, matches, finish line and saved data.
 // AFM is the default everywhere (widget, triggers, older clients), and its keys carry no prefix.
 

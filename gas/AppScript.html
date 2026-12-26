@@ -1,5 +1,5 @@
 <script>
-// AFM WC 27 · AppScript.html · v13.4.4
+// AFM WC 27 · AppScript.html · v13.4.5
     // v13.1.1: two tournaments, AFM WC 27 and FR WC 27. The pick is read once per page load; switching reloads the page,
     // so nothing in memory carries over. AFM keeps its old storage keys, FR's end in _fr. PIN and dark mode are shared.
     const SUBJECT_KEY = 'wc27_subject_v1';
@@ -3330,8 +3330,12 @@
       let blocks;
       if (useAnchor) {
         const pre = tlFlow_(tlSegments_(lectures, startPos, a.posHrs), inp.startMin, o);
-        const kept = pre.blocks.filter(b => b.kind === 'lec' || b.endMin <= a.atMin + 1e-6);
-        const post = tlFlow_(tlSegments_(lectures, a.posHrs, end.endPos), a.atMin, Object.assign({}, o, { lunchDone: kept.some(b => b.kind === 'lunch') }));
+        const early = Math.max(0, pre.endMin - a.atMin); // ahead of plan: the done lectures end at the anchor, not after it
+        const lunchDone = pre.blocks.some(b => b.kind === 'lunch' && b.endMin <= a.atMin + 1e-6);
+        const kept = early > 1e-6
+          ? pre.blocks.filter(b => b.kind === 'lec').map(b => Object.assign({}, b, { startMin: b.startMin - early, endMin: b.endMin - early }))
+          : pre.blocks;
+        const post = tlFlow_(tlSegments_(lectures, a.posHrs, end.endPos), a.atMin, Object.assign({}, o, { lunchDone: lunchDone }));
         blocks = kept.concat(post.blocks);
       } else {
         blocks = tlFlow_(tlSegments_(lectures, startPos, end.endPos), inp.startMin, o).blocks;
@@ -3464,6 +3468,11 @@
 
     function recalcTimetableFromNow_() {
       if (!appState) return;
+      if (appState.todayISO !== getIstStudyDayISO()) { // past 1 AM on yesterday's screen: minutes restart at 60, so load the new day first
+        showToast('New study day — updating first');
+        loadFromSheet(true);
+        return;
+      }
       const cfg = tlLoad_();
       const now = getIstNowMins();
       cfg.anchor = { atMin: now.mins, posHrs: tlPositions_().cur };

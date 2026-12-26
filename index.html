@@ -1,4 +1,4 @@
-<!-- AFM WC 27 · Index.html · v13.4.4 -->
+<!-- AFM WC 27 · Index.html · v13.4.5 -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -34,7 +34,7 @@
   <link rel="preconnect" href="https://script.google.com" crossorigin />
   <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin />
 <style>
-/* AFM WC 27 · Styles.html · v13.4.4 */
+/* AFM WC 27 · Styles.html · v13.4.5 */
 /* Prebuilt Utility CSS (v12.2 — Zero Tailwind CDN, <1s phone first paint) */
 *,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}
 button,input,select,textarea{font-family:inherit;font-size:100%;margin:0;padding:0}
@@ -5000,7 +5000,8 @@ border: 1px solid rgba(255, 255, 255, 0.80);
                 })
                 .catch(function (err) {
                   var outErr = err instanceof Error ? err : new Error(String(err));
-                  if (err instanceof TypeError || (err && err.name === 'AbortError')) {
+                  // Google answers a timeout, quota or outage with a 5xx / 429 or an HTML page: not a refusal, so the save stays queued
+                  if (err instanceof TypeError || (err && err.name === 'AbortError') || /^HTTP (5\d\d|429)$|^Invalid JSON response/.test(outErr.message)) {
                     outErr.isNetwork = true;
                   }
                   if (state.onFailure) state.onFailure(outErr, state.userObject);
@@ -5039,7 +5040,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     })();
   </script>
   <script>
-// AFM WC 27 · AppScript.html · v13.4.4
+// AFM WC 27 · AppScript.html · v13.4.5
     // v13.1.1: two tournaments, AFM WC 27 and FR WC 27. The pick is read once per page load; switching reloads the page,
     // so nothing in memory carries over. AFM keeps its old storage keys, FR's end in _fr. PIN and dark mode are shared.
     const SUBJECT_KEY = 'wc27_subject_v1';
@@ -8370,8 +8371,12 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       let blocks;
       if (useAnchor) {
         const pre = tlFlow_(tlSegments_(lectures, startPos, a.posHrs), inp.startMin, o);
-        const kept = pre.blocks.filter(b => b.kind === 'lec' || b.endMin <= a.atMin + 1e-6);
-        const post = tlFlow_(tlSegments_(lectures, a.posHrs, end.endPos), a.atMin, Object.assign({}, o, { lunchDone: kept.some(b => b.kind === 'lunch') }));
+        const early = Math.max(0, pre.endMin - a.atMin); // ahead of plan: the done lectures end at the anchor, not after it
+        const lunchDone = pre.blocks.some(b => b.kind === 'lunch' && b.endMin <= a.atMin + 1e-6);
+        const kept = early > 1e-6
+          ? pre.blocks.filter(b => b.kind === 'lec').map(b => Object.assign({}, b, { startMin: b.startMin - early, endMin: b.endMin - early }))
+          : pre.blocks;
+        const post = tlFlow_(tlSegments_(lectures, a.posHrs, end.endPos), a.atMin, Object.assign({}, o, { lunchDone: lunchDone }));
         blocks = kept.concat(post.blocks);
       } else {
         blocks = tlFlow_(tlSegments_(lectures, startPos, end.endPos), inp.startMin, o).blocks;
@@ -8504,6 +8509,11 @@ border: 1px solid rgba(255, 255, 255, 0.80);
 
     function recalcTimetableFromNow_() {
       if (!appState) return;
+      if (appState.todayISO !== getIstStudyDayISO()) { // past 1 AM on yesterday's screen: minutes restart at 60, so load the new day first
+        showToast('New study day — updating first');
+        loadFromSheet(true);
+        return;
+      }
       const cfg = tlLoad_();
       const now = getIstNowMins();
       cfg.anchor = { atMin: now.mins, posHrs: tlPositions_().cur };

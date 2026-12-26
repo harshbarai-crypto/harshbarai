@@ -1,4 +1,4 @@
-// AFM WC 27 · 16_trends.ts · v13.4.4
+// AFM WC 27 · 16_trends.ts · v13.4.5
 // Trends tab ("v1146"): day-by-day backlog ledger, EWMA load ratio, crash risk, sleep debt, 14-day forecast.
 
 interface LedgerDay {
