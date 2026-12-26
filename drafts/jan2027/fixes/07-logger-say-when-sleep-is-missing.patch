@@ -1,0 +1,29 @@
+diff --git a/Logger.gs b/Logger.gs
+index 4c56330..8bd20af 100644
+--- a/Logger.gs
++++ b/Logger.gs
+@@ -184,7 +184,9 @@ function doPost(e, optNowIso) {
+     const eventId = (typeof payload.event_id === 'string' && payload.event_id.trim()) ? payload.event_id.trim().slice(0, 120) : '';
+     const cache = (eventId && typeof CacheService !== 'undefined' && CacheService.getScriptCache) ? CacheService.getScriptCache() : null;
+     const cacheKey = eventId ? ('ld_evt_' + dateKey + '_' + eventId) : '';
+-    if (cache && cache.get(cacheKey)) {
++    // Sleep was sent but gave no night (watch not synced yet, or only naps): say so, and let the same event_id try again
++    const sleepMissing = Array.isArray(payload.sleep_intervals) && !parsed.updates.sleep_overnight_min;
++    if (cache && !sleepMissing && cache.get(cacheKey)) {
+       return jsonResponse_({
+         ok: true,
+         date: dateKey,
+@@ -215,11 +217,12 @@ function doPost(e, optNowIso) {
+       if (result && result.ok === false) {
+         return jsonResponse_({ ok: false, error: result.error || 'invalid_sleep_window' });
+       }
+-      if (cache && cacheKey) {
++      if (cache && cacheKey && !sleepMissing) {
+         try { cache.put(cacheKey, '1', 21600); } catch (_ce) {}
+       }
+       const reply = { ok: true, date: dateKey, action: result.action, updated_fields: result.updatedFields };
+       if (result.clearedFields && result.clearedFields.length > 0) reply.cleared_fields = result.clearedFields;
++      if (sleepMissing) reply.warning = 'no_overnight_sleep';
+       return jsonResponse_(reply);
+     } finally {
+       lock.releaseLock();

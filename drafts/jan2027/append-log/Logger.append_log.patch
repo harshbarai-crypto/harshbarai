@@ -1,0 +1,16 @@
+diff --git a/Logger.gs b/Logger.gs
+index 4c56330..00f5e56 100644
+--- a/Logger.gs
++++ b/Logger.gs
+@@ -160,6 +160,11 @@ function doPost(e, optNowIso) {
+       return jsonResponse_({ ok: false, error: 'unauthorized' });
+     }
+ 
++    // Daily Log route (AppendLog.gs). While the flag is off this falls through and answers exactly as before.
++    if (payload.action === 'append_log' && isAppendLogEnabled_(props)) {
++      return jsonResponse_(handleAppendLog_(payload, spreadsheetId));
++    }
++
+     // Validate IST date key and enforce [MIN_ALLOWED_DATE .. today + MAX_FUTURE_DAYS IST]
+     const dateKey = validateIsoDate_(payload.date);
+     if (!dateKey) {

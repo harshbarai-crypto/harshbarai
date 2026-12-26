@@ -1,0 +1,20 @@
+diff --git a/src/server/04_locks.ts b/src/server/04_locks.ts
+index 8ae6275..309c193 100644
+--- a/src/server/04_locks.ts
++++ b/src/server/04_locks.ts
+@@ -45,6 +45,7 @@ function lockPastPlanTargets_(ss: Spreadsheet, cutoffISO: string, editCtx?: Lock
+       sum.sheet.getRange(10, 2).setValue(new Date(y, m - 1, d));
+     }
+     SpreadsheetApp.flush();
++    invalidateAppStateCache_(); // again: a load that ran during the writes may have cached the old targets
+     return { lockedRows: updates.length, cutoffISO };
+   });
+ }
+@@ -133,6 +134,7 @@ function repairLockedTargets_(dryRun?: boolean | { dryRun?: boolean }): { dryRun
+       appendLockBackupRows_(ss, issues.map((i) => [ts, 'repairLockedTargets', i.iso, i.current, i.curX, b10, i.expected, i.curX, b10]));
+       for (const i of issues) g.sheet.getRange(i.row, g.col.lockLec + 1).setValue(i.expected);
+       SpreadsheetApp.flush();
++      invalidateAppStateCache_();
+     }
+     const result = { dryRun: isDry, issues: issues.map(({ iso, row, field, current, expected }) => ({ iso, row, field, current, expected })) };
+     Logger.log(JSON.stringify(result));
