@@ -1,4 +1,4 @@
-// The proposed fixes 01-07: applied together to a throwaway copy, built there, then checked against the bugs. The repo itself is not changed.
+// The proposed fixes 01-08: applied together to a throwaway copy, built there, then checked against the bugs. The repo itself is not changed.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -10,7 +10,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-fixes-'));
 process.on('exit', () => { fs.rmSync(dir, { recursive: true, force: true }); });
 for (const p of ['src', 'gas', 'scripts', 'widgets', 'test', 'tsconfig.json', 'package.json', 'build_pwa.mjs']) fs.cpSync(path.join(root, p), path.join(dir, p), { recursive: true });
 fs.symlinkSync(path.join(root, 'node_modules'), path.join(dir, 'node_modules'));
-const patches = fs.readdirSync(path.join(root, 'drafts/jan2027/fixes')).filter((f) => /^0[1-6].*\.patch$/.test(f)).sort();
+const patches = fs.readdirSync(path.join(root, 'drafts/jan2027/fixes')).filter((f) => /^0[1-68].*\.patch$/.test(f)).sort();
 execFileSync('git', ['apply', ...patches.map((p) => path.join(root, 'drafts/jan2027/fixes', p))], { cwd: dir, stdio: 'pipe' });
 execFileSync(process.execPath, ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.json'], { cwd: dir, stdio: 'pipe' }); // fails on any type error
 execFileSync(process.execPath, ['scripts/build-server.mjs'], { cwd: dir, stdio: 'pipe' });
@@ -19,7 +19,7 @@ const page = read('gas/AppScript.html', dir);
 const NIGHT = '2026-12-20T01:30';
 
 await suite('proposed fixes', {
-  'all six app patches apply and build': () => { assert.equal(patches.length, 6); },
+  'all seven app patches apply and build': () => { assert.equal(patches.length, 7); },
   '01: a blank, text or broken B10 no longer re-prices locked days; blank days are still locked': () => {
     for (const bad of ["''", "'30 Nov'", "'#REF!'"]) {
       const w = fixed(NIGHT);
@@ -82,6 +82,54 @@ await suite('proposed fixes', {
     const q = queuePage(page, pwa, { status: 200, text: JSON.stringify({ ok: false, error: 'Read-only mode: owner PIN required.' }) });
     await q.flush();
     assert.deepEqual(q.rejected(), ['2026-12-26']);
+  },
+  '08: Off back to Normal after the lock gets the target back, at the rate of today': () => {
+    const w = fixed(NIGHT), D = '2026-12-08';
+    w.call('setDayMode', { targetISO: D, mode: 'off' });
+    w.lockTo('2026-12-20');
+    assert.deepEqual(w.lock(D), [0, 0]);
+    w.setSummary(4, 9);
+    w.call('setDayMode', { targetISO: D, mode: 'normal' });
+    assert.deepEqual(w.lock(D), [9, 1]);
+    const b = w.backups().at(-1);
+    assert.deepEqual([b[1], b[2], b[3], b[4], b[6], b[7]], ['relockDay_', D, 0, 0, 9, 1]);
+    assert.equal(w.b10(), '2026-12-20', 'the lock date does not move');
+    assert.deepEqual([w.lock('2026-12-07'), w.lock('2026-12-09')], [[4, 1], [4, 1]], 'other locked days are not touched');
+  },
+  '08: Off or WFH after the lock is taken over too, from both buttons, and Undo works': () => {
+    const w = fixed(NIGHT), D = '2026-12-08';
+    w.lockTo('2026-12-20');
+    w.call('setDayMode', { targetISO: D, mode: 'wfh', lecHrs: 7, revHrs: 2 });
+    assert.deepEqual(w.lock(D), [7, 2]);
+    w.call('setDayMode', { targetISO: D, mode: 'off' });
+    assert.deepEqual(w.lock(D), [0, 0]);
+    const w2 = fixed(NIGHT);
+    w2.lockTo('2026-12-20');
+    const E = '2026-12-19', rain = w2.call('saveEndOfDay', { targetISO: E, isRain: true, clientTs: Date.parse(NIGHT + ':00+05:30'), clientMutationId: 'r1', allowHistoricalEdit: true });
+    assert.deepEqual(w2.lock(E), [0, 0]);
+    const m = rain.lastWriteMeta;
+    w2.call('saveEndOfDay', { ...m.priorSnapshot, expectedRowRevision: m.rowRevision, clientTs: Date.parse(NIGHT + ':00+05:30') + 5000, clientMutationId: 'r2', allowHistoricalEdit: true });
+    assert.notDeepEqual(w2.lock(E), [0, 0], 'Undo brings the target back');
+  },
+  '08: a normal save, the same mode again or a day not locked yet never changes a lock': () => {
+    const w = fixed(NIGHT), D = '2026-12-18';
+    w.lockTo('2026-12-20');
+    const before = w.lock(D), rows = w.backups().length;
+    assert.deepEqual(before, [4, 1]);
+    w.setSummary(4, 9); w.setSummary(5, 9); w.setSummary(6, 9);
+    w.call('setDayMode', { targetISO: D, mode: 'normal' });
+    w.call('saveEndOfDay', { targetISO: D, notes: 'n', isDone: true, clientTs: Date.parse(NIGHT + ':00+05:30'), clientMutationId: 's1', allowHistoricalEdit: true });
+    w.call('setDayMode', { targetISO: '2026-12-20', mode: 'off' });
+    assert.deepEqual(w.lock(D), before);
+    assert.deepEqual(w.lock('2026-12-20'), ['', '']);
+    assert.equal(w.backups().length, rows);
+  },
+  '08: FR days work the same and never touch AFM': () => {
+    const w = fixed('2027-01-20T10:00', { fr: true }), D = '2027-01-18';
+    w.setCell(D, 22, 5, 'FR'); w.setCell(D, 23, 1, 'FR');
+    w.call('setDayMode', { subject: 'FR', targetISO: D, mode: 'off' });
+    assert.deepEqual(w.lock(D, 'FR'), [0, 0]);
+    assert.equal(w.backups().length, 0);
   },
   '07 Logger: missing sleep is reported, and the same event_id can bring it later': () => {
     const { 'Logger.gs': src } = applyPatches({ 'Logger.gs': read('test/audit/fixtures/Logger.v13.1.2.gs') }, ['drafts/jan2027/fixes/07-logger-say-when-sleep-is-missing.patch']);

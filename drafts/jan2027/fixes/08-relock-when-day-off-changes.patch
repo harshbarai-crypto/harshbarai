@@ -1,0 +1,72 @@
+diff --git a/src/server/04_locks.ts b/src/server/04_locks.ts
+index 309c193..761e392 100644
+--- a/src/server/04_locks.ts
++++ b/src/server/04_locks.ts
+@@ -89,6 +89,32 @@ function lockedTargetsOf(g: DailyGrid, row: Cell[], rates: Rates): { w: number;
+   return { w: numCell(cellAt(row, g.col.ovLec)) ?? base.lec, x: numCell(cellAt(row, g.col.ovRev)) ?? base.rev };
+ }
+ 
++type DayPlanCells = Record<'dayOff' | 'ovLec' | 'ovRev', Cell | undefined>;
++
++function samePlanCells(a: DayPlanCells, b: DayPlanCells): boolean {
++  return isY(a.dayOff) === isY(b.dayOff) && numCell(a.ovLec) === numCell(b.ovLec) && numCell(a.ovRev) === numCell(b.ovRev);
++}
++
++/**
++ * Off, Normal or WFH is about to change on a day that is already locked: lock it again, with a backup row. Call it before
++ * the day's own cells are written, so a failed try can simply be sent again. The day's old rate isn't stored, so Normal
++ * gets today's rate. A day whose off mark and overrides stay as they are is never re-priced.
++ */
++function relockDay_(ss: Spreadsheet, g: DailyGrid, ref: DailyRowRef, next: DayPlanCells): void {
++  const { col } = g;
++  if (lockColsMissing(g)) return;
++  const old: DayPlanCells = { dayOff: cellAt(ref.row, col.dayOff), ovLec: cellAt(ref.row, col.ovLec), ovRev: cellAt(ref.row, col.ovRev) };
++  const oldW = blankAsEmpty(ref.row[col.lockLec]), oldX = blankAsEmpty(ref.row[col.lockRev]);
++  if (oldW === '' || oldX === '' || samePlanCells(old, next)) return; // a day that isn't locked yet: the nightly run will do it
++  const row = [...ref.row];
++  for (const k of ['dayOff', 'ovLec', 'ovRev'] as const) if (col[k] >= 0) row[col[k]] = next[k] ?? '';
++  const { plan } = readSummary(ss), b10 = plan.newHoursFromISO;
++  const { w, x } = lockedTargetsOf(g, row, plan);
++  if (oldW === w && oldX === x) return;
++  appendLockBackupRows_(ss, [[formatTimestampIST_(), 'relockDay_', ref.iso, oldW, oldX, b10, w, x, b10]]);
++  writeLockCells(g, [{ row: ref.r + 1, w, x }]);
++}
++
+ function writeLockCells(g: DailyGrid, updates: readonly LockUpdate[]): void {
+   const { lockLec, lockRev } = g.col;
+   for (const u of updates) {
+diff --git a/src/server/21_modes.ts b/src/server/21_modes.ts
+index 1dbcb81..f4e3566 100644
+--- a/src/server/21_modes.ts
++++ b/src/server/21_modes.ts
+@@ -176,12 +176,14 @@ function setDayMode(a1: unknown, a2?: unknown, a3?: unknown) {
+   if (!isValidCalendarIso_(targetISO)) throw new Error('Invalid date: ' + targetISO);
+   invalidateAppStateCache_();
+   return withScriptLock(null, () => {
+-    const g = readDaily(getSubjectSpreadsheet_());
++    const ss = getSubjectSpreadsheet_();
++    const g = readDaily(ss);
+     const hit = datedRows(g).find((x) => x.iso === targetISO);
+     if (!hit) throw new Error(`No row for ${targetISO} in Daily Plan — add the date row first.`);
+     const day = txt(cellAt(hit.row, g.col.day));
+     const isWeekend = day !== '' ? dayTypeOf(day) !== 'wd' : !isWeekdayDow(isoDow_(targetISO));
+     const w = dayModeWrites(p, mode, isWeekend);
++    relockDay_(ss, g, hit, w);
+     writeDayModeCells(g, hit.r + 1, w);
+     SpreadsheetApp.flush();
+     invalidateAppStateCache_();
+diff --git a/src/server/22_save.ts b/src/server/22_save.ts
+index a1388cc..c33f21a 100644
+--- a/src/server/22_save.ts
++++ b/src/server/22_save.ts
+@@ -206,7 +206,9 @@ function saveEndOfDay(payload: unknown) {
+     assertNoNewerSave(c);
+     assertSaveInput(ss, g, ref, s);
+     const prior = priorSnapshotOf(g, ref);
+-    writeSaveCells(g, ref.r + 1, saveWrites(s, prior));
++    const writes = saveWrites(s, prior);
++    relockDay_(ss, g, ref, { dayOff: writes.dayOff, ovLec: cellAt(ref.row, g.col.ovLec), ovRev: cellAt(ref.row, g.col.ovRev) });
++    writeSaveCells(g, ref.r + 1, writes);
+     SpreadsheetApp.flush();
+     const nextRev = recordSave(c, mutIds);
+     invalidateAppStateCache_();

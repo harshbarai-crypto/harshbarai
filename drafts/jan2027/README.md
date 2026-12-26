@@ -35,4 +35,4 @@ The tests use stand-ins for Google's services, so check these for real, on a **c
 2. Snapshot: post twice. Drive must hold one file with the second text. `manifest.example.json` asks for full Drive access; whether the narrower `drive.file` scope is enough is untested.
 3. Direct commute: compare one direct day with the live formula. Only then set the flag to `true`.
 
-`test/audit/fixtures/` holds exports of your Logger and formula script, with no keys or sheet IDs. This repo is public, so decide whether you want them there before pushing this branch.
+`test/audit/fixtures/` holds exports of your Logger and formula script, with no keys or sheet IDs. This repo is public, and you agreed to publish them with this branch (26 Dec 2026).

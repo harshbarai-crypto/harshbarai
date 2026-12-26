@@ -6,7 +6,7 @@ Nothing here is live. No app code, Google Sheet or deployment was changed.
 ## In short
 
 - **No P0.** Nothing found loses or corrupts data in normal use.
-- **7 P1s.** Fix these first. Six have a tested fix; P1-4 has a sketch only.
+- **7 P1s.** Fix these first. All seven have a tested fix, not applied.
 - **11 P2s.** Small, rare or cosmetic.
 - **Sunday sleep:** the Logger has no weekday rule. It can lose a night without telling you, on any day (P1-7).
 - **Direct commute:** the sheet already had the right formula in the 22 Dec backup. The script that writes formulas still has the old one and can bring it back (P1-5).
@@ -16,7 +16,7 @@ Nothing here is live. No app code, Google Sheet or deployment was changed.
 | P1-1 | A blank or broken `Summary!B10` re-prices days that were already locked | `src/server/04_locks.ts:78` | patch 01 |
 | P1-2 | `RECALC FROM NOW` after 1 AM throws the timetable back 24 hours | `gas/AppScript.html:3465-3473` | patch 03 |
 | P1-3 | Both widgets think it is yesterday from 1:00 to 6:29 AM | `widgets/07a…:242`, `07b…:249` | patch 04 |
-| P1-4 | Changing a day to or from Off after its lock leaves the old target | `src/server/21_modes.ts:169-191` | sketch |
+| P1-4 | Changing a day to or from Off after its lock leaves the old target | `src/server/21_modes.ts:169-191` | patch 08 |
 | P1-5 | The formula script can undo the direct-commute fix | `SheetFormulas.gs:707-740, 966` | direct_route patch |
 | P1-6 | A short Google outage takes a queued save out of automatic sync | `build_pwa.mjs:226`, `gas/AppScript.html:650-660` | patch 06 |
 | P1-7 | The Logger says "ok" when the night's sleep was missing, then ignores the retry | `Logger.gs:187, 219, 374, 535, 589` | patch 07 |
@@ -25,7 +25,7 @@ Nothing here is live. No app code, Google Sheet or deployment was changed.
 
 **Proof:** *Reproduced* = a test in `test/audit/` shows it. *Read* = seen in the code only, not reproduced.
 
-Patches are in `drafts/jan2027/fixes/`. Patches 01-06 were applied together to a throwaway copy: it type-checks and builds, and the bugs are gone (`fixes.test.mjs`). `Logger.gs` and `SheetFormulas.gs` line numbers refer to the exports in `test/audit/fixtures/`.
+Patches are in `drafts/jan2027/fixes/`. Patches 01-06 and 08 were applied together to a throwaway copy: it type-checks and builds, and the bugs are gone (`fixes.test.mjs`). `Logger.gs` and `SheetFormulas.gs` line numbers refer to the exports in `test/audit/fixtures/`.
 
 ---
 
@@ -81,14 +81,17 @@ The page reloads when you come back to the app, but not at 1 AM while it stays o
 
 The lock only looks at days from `B10` on, so it never visits that day again. How much it shows depends on the sheet's own target formulas, which were not inspected.
 
-Sketch, **not built or tested**:
+Patch 08 locks that day again when its Off mark or WFH hours really change. It covers Day Mode, the rain button and Undo:
 
 ```diff
- // src/server/21_modes.ts, after writeDayModeCells(g, hit.r + 1, w);
-+    if (targetISO < getCurrentStudyDayISO_()) relockDay_(targetISO); // backup row first, then new W/X
+ // src/server/21_modes.ts:185
++    relockDay_(ss, g, hit, w); // new in 04_locks.ts: backup row first, then new W/X
+     writeDayModeCells(g, hit.r + 1, w);
 ```
 
-Decide first: a day set back to Normal has no saved old rate, so it would get **today's** rate. The rain toggle (`saveEndOfDay`) needs the same call.
+- **Rate (decided 26 Dec 2026):** a day set back to Normal gets **today's** rate, because its old rate isn't stored.
+- A normal save, or tapping the same mode again, never changes a locked target.
+- Off typed straight into the sheet is not covered.
 
 ### P1-5. The formula script can bring the old direct-commute formula back (reproduced)
 
@@ -221,4 +224,4 @@ Proposed: refuse a `home_arrival` before 04:00 when the row already has a later 
 1. P1-1 and P1-3: one-line fixes.
 2. P1-7 and P1-5: these protect your Life Data.
 3. P1-2 with P2-2 (one patch), then P1-6.
-4. Decide on P1-4.
+4. P1-4: patch 08.
