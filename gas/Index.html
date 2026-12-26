@@ -1,4 +1,4 @@
-<!-- AFM WC 27 · Index.html · v13.4.1 -->
+<!-- AFM WC 27 · Index.html · v13.4.2 -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -512,30 +512,9 @@
 
       <!-- SUB-TAB 2: STATS (DEEP DIAGNOSTICS) -->
       <div id="card-panel-stats" class="hidden space-y-3">
-        <!-- v12.8.6: Goal (lectures by Hard deadline + revision by Revision deadline) + 3-Scenario Finish of everything -->
+        <!-- 3-Scenario Finish of everything (v13.4.2: Goal boxes removed) -->
         <div class="fox-bar p-3.5 space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <span class="font-broadcast text-xs font-semibold uppercase tracking-widest text-sky-400">Goal</span>
-            <span id="goalHdrSub" class="text-[10px] font-medium text-slate-200 tabular-nums">—</span>
-          </div>
-          <div class="grid grid-cols-3 gap-2 text-center">
-            <div class="fox-inset rounded-xl p-2">
-              <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">Mon–Fri</div>
-              <div id="goalLecPace" class="font-broadcast text-lg font-semibold text-white tabular-nums mt-0.5">—</div>
-              <div id="goalLecSub" class="text-[10px] text-sky-200 tabular-nums">—</div>
-            </div>
-            <div class="fox-inset rounded-xl p-2">
-              <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">Saturday</div>
-              <div id="goalRevPace" class="font-broadcast text-lg font-semibold text-white tabular-nums mt-0.5">—</div>
-              <div id="goalRevSub" class="text-[10px] text-slate-200 tabular-nums">—</div>
-            </div>
-            <div class="fox-inset rounded-xl p-2">
-              <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">Sunday</div>
-              <div id="goalWkndNeed" class="font-broadcast text-lg font-semibold text-white tabular-nums mt-0.5">—</div>
-              <div id="goalWkndSub" class="text-[10px] text-slate-200 tabular-nums">—</div>
-            </div>
-          </div>
-          <div class="flex items-center justify-between gap-2 pt-1">
             <span class="font-broadcast text-xs font-semibold uppercase tracking-widest text-sky-400">3-Scenario Finish</span>
             <span class="text-[10px] font-medium text-slate-200">Everything · real pace</span>
           </div>
@@ -556,6 +535,17 @@
               <div id="scFinishP25Sub" class="text-[10px] text-slate-200 tabular-nums">P25 stress</div>
             </div>
           </div>
+        </div>
+
+        <!-- EWMA ACWR Workload Pulse (v13.4.2: first of the charts) -->
+        <div class="paper-card p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Workload Pulse (EWMA ACWR)</div>
+            <span id="v1146AcwrBadge" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums">—</span>
+          </div>
+          <div id="v1146AcwrHeadline" class="text-xs font-semibold text-[#0b1526] leading-snug">—</div>
+          <div id="v1146AcwrSvgWrap" class="pt-1"></div>
+          <div id="v1146AcwrScrub" class="apple-chart-scrub text-[10px] font-medium text-[#475569] tabular-nums">Green band 0.8-1.3 · Red line 1.5 overload</div>
         </div>
 
         <!-- v12.8.7: Scoring Comparison (cricket worm): cumulative lectures + revision, actual vs plan vs required pace -->
@@ -596,17 +586,6 @@
             <div id="v1146DowHeadline" class="text-xs font-semibold text-[#0b1526] leading-snug">—</div>
             <div id="v1146DowSvgWrap" class="pt-1"></div>
             <div id="v1146DowScrub" class="apple-chart-scrub text-[10px] font-medium text-[#475569] tabular-nums">Tap any day bar for median vs. mean</div>
-          </div>
-
-          <!-- Chart 3: EWMA ACWR Workload Pulse -->
-          <div class="paper-card p-3.5 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Workload Pulse (EWMA ACWR)</div>
-              <span id="v1146AcwrBadge" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums">—</span>
-            </div>
-            <div id="v1146AcwrHeadline" class="text-xs font-semibold text-[#0b1526] leading-snug">—</div>
-            <div id="v1146AcwrSvgWrap" class="pt-1"></div>
-            <div id="v1146AcwrScrub" class="apple-chart-scrub text-[10px] font-medium text-[#475569] tabular-nums">Green band 0.8-1.3 · Red line 1.5 overload</div>
           </div>
         </div>
 
@@ -688,7 +667,7 @@
                 </div>
 
                 <div id="statGridWindow" class="text-[10px] font-medium text-[#556070] px-0.5">All logged days</div>
-                <!-- v13.4.1: 5 kept metrics, 2 columns (Markov moved here from Forecast & Risk Diagnostics) -->
+                <!-- v13.4.1: 6 metrics, 2 columns (Markov moved here from Forecast & Risk Diagnostics) -->
                 <div class="grid grid-cols-2 gap-2 text-center">
                   <div class="glass-sub rounded-xl px-2.5 py-2">
                     <div class="text-[10px] font-medium uppercase tracking-wider text-[#556070]">Markov Long-Run Hit</div>
@@ -710,7 +689,12 @@
                     <div id="statWkndShare" class="font-broadcast text-base font-semibold text-[#0b1526] tabular-nums mt-0.5">0%</div>
                     <div class="text-[10px] text-[#556070] tabular-nums">Sat + Sun share of hours</div>
                   </div>
-                  <div class="glass-sub rounded-xl px-2.5 py-2 col-span-2">
+                  <div class="glass-sub rounded-xl px-2.5 py-2">
+                    <div class="text-[10px] font-medium uppercase tracking-wider text-[#556070]">Wknd Hours</div>
+                    <div id="statWkndHrs" class="font-broadcast text-base font-semibold text-[#1d4ed8] tabular-nums mt-0.5">—</div>
+                    <div id="statWkndHrsSub" class="text-[10px] text-[#556070] tabular-nums">Lec + Rev / wknd</div>
+                  </div>
+                  <div class="glass-sub rounded-xl px-2.5 py-2">
                     <div class="text-[10px] font-medium uppercase tracking-wider text-[#556070]">Wk Pace</div>
                     <div id="statWkPace" class="font-broadcast text-base font-semibold text-[#1d4ed8] tabular-nums mt-0.5">0h</div>
                     <div class="text-[10px] text-[#556070] tabular-nums">Lectures / wk</div>

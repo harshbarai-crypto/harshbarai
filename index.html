@@ -1,4 +1,4 @@
-<!-- AFM WC 27 · Index.html · v13.4.1 -->
+<!-- AFM WC 27 · Index.html · v13.4.2 -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -34,7 +34,7 @@
   <link rel="preconnect" href="https://script.google.com" crossorigin />
   <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin />
 <style>
-/* AFM WC 27 · Styles.html · v13.4.1 */
+/* AFM WC 27 · Styles.html · v13.4.2 */
 /* Prebuilt Utility CSS (v12.2 — Zero Tailwind CDN, <1s phone first paint) */
 *,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}
 button,input,select,textarea{font-family:inherit;font-size:100%;margin:0;padding:0}
@@ -3323,6 +3323,30 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     .bk-dur { width: 58px; text-align: right; line-height: 1.15; }
     .bk-dur small { display: block; font-size: 10px; font-weight: 500; opacity: 0.8; }
 
+    /* ===== v13.4.2: System Health = thick frosted glass, so the page behind never shows through the words ===== */
+    #healthModal { background-color: rgba(15, 23, 42, 0.38) !important; }
+    #healthModal .health-sheet {
+      background: linear-gradient(165deg, rgba(247, 250, 255, 0.94) 0%, rgba(232, 240, 251, 0.90) 100%) !important;
+      -webkit-backdrop-filter: blur(36px) saturate(180%) !important;
+      backdrop-filter: blur(36px) saturate(180%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.90) !important;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28) !important;
+    }
+    #healthModal .glass-sub {
+      background: rgba(255, 255, 255, 0.72) !important;
+      border: 1px solid rgba(148, 163, 184, 0.26) !important;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05) !important;
+    }
+    #healthModal .border-t { border-color: rgba(148, 163, 184, 0.30) !important; }
+    body.dark-mode #healthModal { background-color: rgba(0, 0, 0, 0.55) !important; }
+    body.dark-mode #healthModal .health-sheet {
+      background: linear-gradient(165deg, rgba(28, 37, 56, 0.94) 0%, rgba(16, 23, 38, 0.92) 100%) !important;
+      -webkit-backdrop-filter: blur(36px) saturate(180%) !important;
+      backdrop-filter: blur(36px) saturate(180%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    }
+    body.dark-mode #healthModal .glass-sub { background: rgba(255, 255, 255, 0.07) !important; border-color: rgba(255, 255, 255, 0.12) !important; }
+
 </style>
   <style>
     /* v12.6.6: one solid top bar. The header itself covers the status-bar area, so there is no gap or grey stripe. */
@@ -3867,30 +3891,9 @@ border: 1px solid rgba(255, 255, 255, 0.80);
 
       <!-- SUB-TAB 2: STATS (DEEP DIAGNOSTICS) -->
       <div id="card-panel-stats" class="hidden space-y-3">
-        <!-- v12.8.6: Goal (lectures by Hard deadline + revision by Revision deadline) + 3-Scenario Finish of everything -->
+        <!-- 3-Scenario Finish of everything (v13.4.2: Goal boxes removed) -->
         <div class="fox-bar p-3.5 space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <span class="font-broadcast text-xs font-semibold uppercase tracking-widest text-sky-400">Goal</span>
-            <span id="goalHdrSub" class="text-[10px] font-medium text-slate-200 tabular-nums">—</span>
-          </div>
-          <div class="grid grid-cols-3 gap-2 text-center">
-            <div class="fox-inset rounded-xl p-2">
-              <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">Mon–Fri</div>
-              <div id="goalLecPace" class="font-broadcast text-lg font-semibold text-white tabular-nums mt-0.5">—</div>
-              <div id="goalLecSub" class="text-[10px] text-sky-200 tabular-nums">—</div>
-            </div>
-            <div class="fox-inset rounded-xl p-2">
-              <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">Saturday</div>
-              <div id="goalRevPace" class="font-broadcast text-lg font-semibold text-white tabular-nums mt-0.5">—</div>
-              <div id="goalRevSub" class="text-[10px] text-slate-200 tabular-nums">—</div>
-            </div>
-            <div class="fox-inset rounded-xl p-2">
-              <div class="text-[10px] font-medium uppercase tracking-wider text-slate-200">Sunday</div>
-              <div id="goalWkndNeed" class="font-broadcast text-lg font-semibold text-white tabular-nums mt-0.5">—</div>
-              <div id="goalWkndSub" class="text-[10px] text-slate-200 tabular-nums">—</div>
-            </div>
-          </div>
-          <div class="flex items-center justify-between gap-2 pt-1">
             <span class="font-broadcast text-xs font-semibold uppercase tracking-widest text-sky-400">3-Scenario Finish</span>
             <span class="text-[10px] font-medium text-slate-200">Everything · real pace</span>
           </div>
@@ -3911,6 +3914,17 @@ border: 1px solid rgba(255, 255, 255, 0.80);
               <div id="scFinishP25Sub" class="text-[10px] text-slate-200 tabular-nums">P25 stress</div>
             </div>
           </div>
+        </div>
+
+        <!-- EWMA ACWR Workload Pulse (v13.4.2: first of the charts) -->
+        <div class="paper-card p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Workload Pulse (EWMA ACWR)</div>
+            <span id="v1146AcwrBadge" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums">—</span>
+          </div>
+          <div id="v1146AcwrHeadline" class="text-xs font-semibold text-[#0b1526] leading-snug">—</div>
+          <div id="v1146AcwrSvgWrap" class="pt-1"></div>
+          <div id="v1146AcwrScrub" class="apple-chart-scrub text-[10px] font-medium text-[#475569] tabular-nums">Green band 0.8-1.3 · Red line 1.5 overload</div>
         </div>
 
         <!-- v12.8.7: Scoring Comparison (cricket worm): cumulative lectures + revision, actual vs plan vs required pace -->
@@ -3951,17 +3965,6 @@ border: 1px solid rgba(255, 255, 255, 0.80);
             <div id="v1146DowHeadline" class="text-xs font-semibold text-[#0b1526] leading-snug">—</div>
             <div id="v1146DowSvgWrap" class="pt-1"></div>
             <div id="v1146DowScrub" class="apple-chart-scrub text-[10px] font-medium text-[#475569] tabular-nums">Tap any day bar for median vs. mean</div>
-          </div>
-
-          <!-- Chart 3: EWMA ACWR Workload Pulse -->
-          <div class="paper-card p-3.5 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Workload Pulse (EWMA ACWR)</div>
-              <span id="v1146AcwrBadge" class="glass-sub rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#475569] tabular-nums">—</span>
-            </div>
-            <div id="v1146AcwrHeadline" class="text-xs font-semibold text-[#0b1526] leading-snug">—</div>
-            <div id="v1146AcwrSvgWrap" class="pt-1"></div>
-            <div id="v1146AcwrScrub" class="apple-chart-scrub text-[10px] font-medium text-[#475569] tabular-nums">Green band 0.8-1.3 · Red line 1.5 overload</div>
           </div>
         </div>
 
@@ -4043,7 +4046,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
                 </div>
 
                 <div id="statGridWindow" class="text-[10px] font-medium text-[#556070] px-0.5">All logged days</div>
-                <!-- v13.4.1: 5 kept metrics, 2 columns (Markov moved here from Forecast & Risk Diagnostics) -->
+                <!-- v13.4.1: 6 metrics, 2 columns (Markov moved here from Forecast & Risk Diagnostics) -->
                 <div class="grid grid-cols-2 gap-2 text-center">
                   <div class="glass-sub rounded-xl px-2.5 py-2">
                     <div class="text-[10px] font-medium uppercase tracking-wider text-[#556070]">Markov Long-Run Hit</div>
@@ -4065,7 +4068,12 @@ border: 1px solid rgba(255, 255, 255, 0.80);
                     <div id="statWkndShare" class="font-broadcast text-base font-semibold text-[#0b1526] tabular-nums mt-0.5">0%</div>
                     <div class="text-[10px] text-[#556070] tabular-nums">Sat + Sun share of hours</div>
                   </div>
-                  <div class="glass-sub rounded-xl px-2.5 py-2 col-span-2">
+                  <div class="glass-sub rounded-xl px-2.5 py-2">
+                    <div class="text-[10px] font-medium uppercase tracking-wider text-[#556070]">Wknd Hours</div>
+                    <div id="statWkndHrs" class="font-broadcast text-base font-semibold text-[#1d4ed8] tabular-nums mt-0.5">—</div>
+                    <div id="statWkndHrsSub" class="text-[10px] text-[#556070] tabular-nums">Lec + Rev / wknd</div>
+                  </div>
+                  <div class="glass-sub rounded-xl px-2.5 py-2">
                     <div class="text-[10px] font-medium uppercase tracking-wider text-[#556070]">Wk Pace</div>
                     <div id="statWkPace" class="font-broadcast text-base font-semibold text-[#1d4ed8] tabular-nums mt-0.5">0h</div>
                     <div class="text-[10px] text-[#556070] tabular-nums">Lectures / wk</div>
@@ -4992,7 +5000,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     })();
   </script>
   <script>
-// AFM WC 27 · AppScript.html · v13.4.1
+// AFM WC 27 · AppScript.html · v13.4.2
     // v13.1.1: two tournaments, AFM WC 27 and FR WC 27. The pick is read once per page load; switching reloads the page,
     // so nothing in memory carries over. AFM keeps its old storage keys, FR's end in _fr. PIN and dark mode are shared.
     const SUBJECT_KEY = 'wc27_subject_v1';
@@ -6514,6 +6522,15 @@ border: 1px solid rgba(255, 255, 255, 0.80);
           ],
           act: 'Start your first Saturday/Sunday lecture before 10 AM to lift this share.'
         },
+        wkndHrs: {
+          title: `Weekend Hours (${wkndAvgHrs_(st).toFixed(1)}h / weekend)`,
+          bullets: [
+            'What it shows\nYour average Saturday plus your average Sunday, lectures + revision.',
+            `Plan target\n${+wkndPlanHrs_().toFixed(1)}h across both days.`,
+            'Different from Wk Pace\nWk Pace counts lectures only, over the full week.'
+          ],
+          act: 'One more lecture on each weekend day moves this the fastest.'
+        },
         wkPace: {
           title: `Weekly Pace (${Math.round(st.weeklyAvgHrs || 0)}h / week)`,
           bullets: [
@@ -6646,6 +6663,15 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       m.classList.remove('hidden');
     }
 
+    function wkndAvgHrs_(st) {
+      const t = (st && st.tot) || {};
+      return Number((t.sat && t.sat.avg) || 0) + Number((t.sun && t.sun.avg) || 0);
+    }
+    function wkndPlanHrs_() {
+      const pc = getPlanConfig();
+      return (Number(pc.satLec) || 0) + (Number(pc.satRev) || 0) + (Number(pc.sunLec) || 0) + (Number(pc.sunRev) || 0);
+    }
+
     function wireDistQuantTooltips() {
       const pairs = [
         ['statHitRate', 'hitRate'],
@@ -6654,6 +6680,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         ['statPaceGap', 'paceGap'],
         ['statZeroRate', 'zeroDays'],
         ['statWkndShare', 'wkndShare'],
+        ['statWkndHrs', 'wkndHrs'],
         ['statWkPace', 'wkPace'],
         ['statIqr', 'iqr'],
         ['statMarkov', 'markov']
@@ -6986,6 +7013,10 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       if (typeof renderV1146Charts_ === 'function') renderV1146Charts_();
       document.getElementById('statZeroRate').textContent = `${st.zeroDayRate || 0}%`;
       document.getElementById('statWkndShare').textContent = `${Math.min(100, Math.max(0, st.weekendSharePct || 0))}%`;
+      // v13.4.2: an average weekend (Sat avg + Sun avg, lectures + revision); same numbers as the Avg column above
+      const wkndTot = st.tot || {}, wkndHasDays = !!((wkndTot.sat && wkndTot.sat.n) || (wkndTot.sun && wkndTot.sun.n));
+      document.getElementById('statWkndHrs').textContent = wkndHasDays ? `${wkndAvgHrs_(st).toFixed(1)}h` : '—';
+      document.getElementById('statWkndHrsSub').textContent = `Lec + Rev · plan ${+wkndPlanHrs_().toFixed(1)}h`;
       document.getElementById('statWkPace').textContent = `${Math.round(st.weeklyAvgHrs || 0)}h`;
       const pg = Number(st.paceGap || 0);
       const pgEl = document.getElementById('statPaceGap');
@@ -7046,28 +7077,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         `;
       }).join('') : '<div class="col-span-7 text-center text-[11px] text-[#556070] self-center">Log days to see 7-day trend</div>';
 
-      // v12.8.6 Goal strip: lectures/day to the Hard deadline, revision/day to the Revision deadline,
-      // and what each weekend day must carry if weekdays run at plan hours (e.g. 5h).
       const gl = st.goal || null;
-      const setTxt_ = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-      if (gl) {
-        const lecDl = fmtIsoDayMon(gl.lecDeadlineISO), revDl = fmtIsoDayMon(gl.revDeadlineISO);
-        setTxt_('goalHdrSub', (revDl && revDl !== lecDl) ? `${lecDl} + ${revDl}` : lecDl);
-        // v12.8.15: row 1 = what each day type needs (lectures + revision) to finish both goals. Weekdays run at plan;
-        // the weekend need is shared between Sat and Sun in the same ratio as their plan hours.
-        const pcG = getPlanConfig();
-        const satPlan = (Number(pcG.satLec) || 0) + (Number(pcG.satRev) || 0), sunPlan = (Number(pcG.sunLec) || 0) + (Number(pcG.sunRev) || 0);
-        const weAvgPlan = (satPlan + sunPlan) / 2;
-        const weF = (gl.weekendNeedHrs != null && weAvgPlan > 0) ? Number(gl.weekendNeedHrs) / weAvgPlan : null;
-        const hTxt = (v) => `${Number(v).toFixed(1)}h`;
-        const pTxt = (v) => `plan ${Number(v).toFixed(v % 1 ? 1 : 0)}h`;
-        setTxt_('goalLecPace', hTxt(gl.wdTargetHrs || 0));
-        setTxt_('goalLecSub', 'at plan');
-        setTxt_('goalRevPace', weF === null ? '—' : hTxt(satPlan * weF));
-        setTxt_('goalRevSub', pTxt(satPlan));
-        setTxt_('goalWkndNeed', weF === null ? '—' : hTxt(sunPlan * weF));
-        setTxt_('goalWkndSub', pTxt(sunPlan));
-      }
       // 3-Scenario Finish of everything (lectures + revision) using per-day-type rates (excl. today)
       const totSt = st.tot || {};
       const remMainH = gl ? Number(gl.totalLeftHrs || 0) : Math.max(0, (ov.mainSyllabusHrs || 246) - (ov.watchedHrs || 0));

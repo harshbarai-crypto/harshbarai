@@ -1,5 +1,5 @@
 <style>
-/* AFM WC 27 · Styles.html · v13.4.1 */
+/* AFM WC 27 · Styles.html · v13.4.2 */
 /* Prebuilt Utility CSS (v12.2 — Zero Tailwind CDN, <1s phone first paint) */
 *,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}
 button,input,select,textarea{font-family:inherit;font-size:100%;margin:0;padding:0}
@@ -3287,5 +3287,29 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     /* Backlog Queue: one fixed duration column, "of 1h 46m" on its own line */
     .bk-dur { width: 58px; text-align: right; line-height: 1.15; }
     .bk-dur small { display: block; font-size: 10px; font-weight: 500; opacity: 0.8; }
+
+    /* ===== v13.4.2: System Health = thick frosted glass, so the page behind never shows through the words ===== */
+    #healthModal { background-color: rgba(15, 23, 42, 0.38) !important; }
+    #healthModal .health-sheet {
+      background: linear-gradient(165deg, rgba(247, 250, 255, 0.94) 0%, rgba(232, 240, 251, 0.90) 100%) !important;
+      -webkit-backdrop-filter: blur(36px) saturate(180%) !important;
+      backdrop-filter: blur(36px) saturate(180%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.90) !important;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28) !important;
+    }
+    #healthModal .glass-sub {
+      background: rgba(255, 255, 255, 0.72) !important;
+      border: 1px solid rgba(148, 163, 184, 0.26) !important;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05) !important;
+    }
+    #healthModal .border-t { border-color: rgba(148, 163, 184, 0.30) !important; }
+    body.dark-mode #healthModal { background-color: rgba(0, 0, 0, 0.55) !important; }
+    body.dark-mode #healthModal .health-sheet {
+      background: linear-gradient(165deg, rgba(28, 37, 56, 0.94) 0%, rgba(16, 23, 38, 0.92) 100%) !important;
+      -webkit-backdrop-filter: blur(36px) saturate(180%) !important;
+      backdrop-filter: blur(36px) saturate(180%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    }
+    body.dark-mode #healthModal .glass-sub { background: rgba(255, 255, 255, 0.07) !important; border-color: rgba(255, 255, 255, 0.12) !important; }
 
 </style>

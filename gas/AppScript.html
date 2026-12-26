@@ -1,5 +1,5 @@
 <script>
-// AFM WC 27 · AppScript.html · v13.4.1
+// AFM WC 27 · AppScript.html · v13.4.2
     // v13.1.1: two tournaments, AFM WC 27 and FR WC 27. The pick is read once per page load; switching reloads the page,
     // so nothing in memory carries over. AFM keeps its old storage keys, FR's end in _fr. PIN and dark mode are shared.
     const SUBJECT_KEY = 'wc27_subject_v1';
@@ -1521,6 +1521,15 @@
           ],
           act: 'Start your first Saturday/Sunday lecture before 10 AM to lift this share.'
         },
+        wkndHrs: {
+          title: `Weekend Hours (${wkndAvgHrs_(st).toFixed(1)}h / weekend)`,
+          bullets: [
+            'What it shows\nYour average Saturday plus your average Sunday, lectures + revision.',
+            `Plan target\n${+wkndPlanHrs_().toFixed(1)}h across both days.`,
+            'Different from Wk Pace\nWk Pace counts lectures only, over the full week.'
+          ],
+          act: 'One more lecture on each weekend day moves this the fastest.'
+        },
         wkPace: {
           title: `Weekly Pace (${Math.round(st.weeklyAvgHrs || 0)}h / week)`,
           bullets: [
@@ -1653,6 +1662,15 @@
       m.classList.remove('hidden');
     }
 
+    function wkndAvgHrs_(st) {
+      const t = (st && st.tot) || {};
+      return Number((t.sat && t.sat.avg) || 0) + Number((t.sun && t.sun.avg) || 0);
+    }
+    function wkndPlanHrs_() {
+      const pc = getPlanConfig();
+      return (Number(pc.satLec) || 0) + (Number(pc.satRev) || 0) + (Number(pc.sunLec) || 0) + (Number(pc.sunRev) || 0);
+    }
+
     function wireDistQuantTooltips() {
       const pairs = [
         ['statHitRate', 'hitRate'],
@@ -1661,6 +1679,7 @@
         ['statPaceGap', 'paceGap'],
         ['statZeroRate', 'zeroDays'],
         ['statWkndShare', 'wkndShare'],
+        ['statWkndHrs', 'wkndHrs'],
         ['statWkPace', 'wkPace'],
         ['statIqr', 'iqr'],
         ['statMarkov', 'markov']
@@ -1993,6 +2012,10 @@
       if (typeof renderV1146Charts_ === 'function') renderV1146Charts_();
       document.getElementById('statZeroRate').textContent = `${st.zeroDayRate || 0}%`;
       document.getElementById('statWkndShare').textContent = `${Math.min(100, Math.max(0, st.weekendSharePct || 0))}%`;
+      // v13.4.2: an average weekend (Sat avg + Sun avg, lectures + revision); same numbers as the Avg column above
+      const wkndTot = st.tot || {}, wkndHasDays = !!((wkndTot.sat && wkndTot.sat.n) || (wkndTot.sun && wkndTot.sun.n));
+      document.getElementById('statWkndHrs').textContent = wkndHasDays ? `${wkndAvgHrs_(st).toFixed(1)}h` : '—';
+      document.getElementById('statWkndHrsSub').textContent = `Lec + Rev · plan ${+wkndPlanHrs_().toFixed(1)}h`;
       document.getElementById('statWkPace').textContent = `${Math.round(st.weeklyAvgHrs || 0)}h`;
       const pg = Number(st.paceGap || 0);
       const pgEl = document.getElementById('statPaceGap');
@@ -2053,28 +2076,7 @@
         `;
       }).join('') : '<div class="col-span-7 text-center text-[11px] text-[#556070] self-center">Log days to see 7-day trend</div>';
 
-      // v12.8.6 Goal strip: lectures/day to the Hard deadline, revision/day to the Revision deadline,
-      // and what each weekend day must carry if weekdays run at plan hours (e.g. 5h).
       const gl = st.goal || null;
-      const setTxt_ = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-      if (gl) {
-        const lecDl = fmtIsoDayMon(gl.lecDeadlineISO), revDl = fmtIsoDayMon(gl.revDeadlineISO);
-        setTxt_('goalHdrSub', (revDl && revDl !== lecDl) ? `${lecDl} + ${revDl}` : lecDl);
-        // v12.8.15: row 1 = what each day type needs (lectures + revision) to finish both goals. Weekdays run at plan;
-        // the weekend need is shared between Sat and Sun in the same ratio as their plan hours.
-        const pcG = getPlanConfig();
-        const satPlan = (Number(pcG.satLec) || 0) + (Number(pcG.satRev) || 0), sunPlan = (Number(pcG.sunLec) || 0) + (Number(pcG.sunRev) || 0);
-        const weAvgPlan = (satPlan + sunPlan) / 2;
-        const weF = (gl.weekendNeedHrs != null && weAvgPlan > 0) ? Number(gl.weekendNeedHrs) / weAvgPlan : null;
-        const hTxt = (v) => `${Number(v).toFixed(1)}h`;
-        const pTxt = (v) => `plan ${Number(v).toFixed(v % 1 ? 1 : 0)}h`;
-        setTxt_('goalLecPace', hTxt(gl.wdTargetHrs || 0));
-        setTxt_('goalLecSub', 'at plan');
-        setTxt_('goalRevPace', weF === null ? '—' : hTxt(satPlan * weF));
-        setTxt_('goalRevSub', pTxt(satPlan));
-        setTxt_('goalWkndNeed', weF === null ? '—' : hTxt(sunPlan * weF));
-        setTxt_('goalWkndSub', pTxt(sunPlan));
-      }
       // 3-Scenario Finish of everything (lectures + revision) using per-day-type rates (excl. today)
       const totSt = st.tot || {};
       const remMainH = gl ? Number(gl.totalLeftHrs || 0) : Math.max(0, (ov.mainSyllabusHrs || 246) - (ov.watchedHrs || 0));
