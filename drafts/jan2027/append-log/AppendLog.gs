@@ -1,6 +1,9 @@
 /**
  * DRAFT (Jan 2027, not deployed): the Logger's `append_log` route for the append-only "Daily Log" tab.
  * Add this file to the Life Data Logger project next to Logger.gs, then apply Logger.append_log.patch.
+ * Rebased onto Logger v13.1.4 (26 Dec 2026). The patch adds one block to doPost, after the `key` check and before the
+ * date check, and changes nothing else: the v13.1.2 bounce guards, the v13.1.4 home-after-midnight and missing-sleep
+ * rules and every Daily Raw route answer exactly as before, with the flag on or off.
  *
  * OFF by default. It runs only while the Script Property FEATURE_APPEND_LOG is exactly "on"; otherwise the Logger
  * answers as it does today ("unknown_field"), and nothing is read or written.
@@ -9,7 +12,9 @@
  * Row:      timestamp (server clock, IST) | date | category | summary | entry
  *
  * It only ever adds one row at the bottom. There is no code path that edits, clears or deletes a row.
- * The caller (doPost) has already checked `key`. Uses validateIsoDate_, isDateWithinAllowedRange_ and LIFE_DATA_CONFIG from Logger.gs.
+ * The caller (doPost) has already checked `key` against the API_KEY Script Property; `api_key` is refused, and no key is
+ * written in this file. Uses validateIsoDate_, isDateWithinAllowedRange_, formatIstDate_, normalizeSheetDateKey_ and
+ * LIFE_DATA_CONFIG from Logger.gs.
  */
 const APPEND_LOG_CONFIG = Object.freeze({
   FEATURE_PROP: 'FEATURE_APPEND_LOG',

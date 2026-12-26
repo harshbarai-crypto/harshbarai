@@ -4,7 +4,7 @@ Nothing here is deployed, and the app build does not use this folder.
 
 | Folder | What it is | Off switch |
 |---|---|---|
-| `append-log/` | Logger route that adds one row to `Daily Log` | Script Property `FEATURE_APPEND_LOG`: only `on` turns it on |
+| `append-log/` | Logger route that adds one row to `Daily Log`. `Logger.gs` is live v13.1.4 with the 5-line hook (`Logger.append_log.patch`), ready to paste with `AppendLog.gs` | Script Property `FEATURE_APPEND_LOG`: only `on` turns it on. Unset means off |
 | `direct-commute/` | Direct Home → Office → Home days in `SheetFormulas.gs` | `DIRECT_ROUTE_FROM_PINGS: false` |
 | `forensic-snapshot/` | Separate web app that overwrites `latest_forensic_7d.txt` in Drive | Nothing runs until you deploy it |
 | `fixes/` | Patches for the bugs in `docs/POST_FREEZE_AUDIT.md` | Not applied |

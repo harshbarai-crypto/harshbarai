@@ -1,8 +1,8 @@
 diff --git a/Logger.gs b/Logger.gs
-index 4c56330..00f5e56 100644
+index a51555a..7772c6c 100644
 --- a/Logger.gs
 +++ b/Logger.gs
-@@ -160,6 +160,11 @@ function doPost(e, optNowIso) {
+@@ -163,6 +163,11 @@ function doPost(e, optNowIso) {
        return jsonResponse_({ ok: false, error: 'unauthorized' });
      }
  
