@@ -1,4 +1,4 @@
-// AFM WC 27 · 14_stats.ts · v13.4.0
+// AFM WC 27 · 14_stats.ts · v13.4.1
 // Study stats: the goal (two finish lines), recent form, Performance Index, streaks, hours lost.
 
 function calcStats_(arr: readonly number[]) {
@@ -292,6 +292,13 @@ function perfOf(a: StatsAcc, facts: Facts, todayISO: string) {
   return { perfScore, perfTier, ptsBreakdown: { lec: ptsLec, sched: ptsSched, rev: ptsRev, nmt: ptsNmt }, recentFormPct, daysBehind };
 }
 
+/** v13.4.1: one weekday's average lectures + revision as a % of its average plan (null when nothing was planned). */
+function dowTotPct(m: DowAcc): number | null {
+  const avg = (x: number, n: number): number => (n > 0 ? x / n : 0);
+  const plan = avg(m.lT, m.n) + avg(m.rT, m.rN);
+  return plan > 0 ? Math.round(((avg(m.lA, m.n) + avg(m.rA, m.rN)) / plan) * 100) : null;
+}
+
 function habitStats(a: StatsAcc, facts: Facts, out: StatsOut) {
   const { ovStats } = out;
   const oldest = oldestUnrevised(facts, out.todayISO);
@@ -305,7 +312,7 @@ function habitStats(a: StatsAcc, facts: Facts, out: StatsOut) {
     chapPaceHrs: a.chapDaysCnt > 0 ? r1(a.chapHrsSum / a.chapDaysCnt) : lecOvStats.avg, lecAvgHrs: r1(lecOvStats.avg), combinedEffPct: pctOf(a.combAct, a.combTgt),
     hoursLost: { lib: r1(a.lossLib), offHome: r1(a.lossOffHome), wknd: r1(a.lossWknd), total: r1(a.lossLib + a.lossOffHome + a.lossWknd) },
     dowHeatmap: [...a.dowMap].map(([day, m]) => {
-      return { day, n: m.n, lecPct: m.lT > 0 ? Math.round((m.lA / m.lT) * 100) : null, revPct: m.rT > 0 ? Math.round((m.rA / m.rT) * 100) : null, lecAvg: m.n > 0 ? r1(m.lA / m.n) : 0, revAvg: m.rN > 0 ? r1(m.rA / m.rN) : 0 };
+      return { day, n: m.n, lecPct: m.lT > 0 ? Math.round((m.lA / m.lT) * 100) : null, revPct: m.rT > 0 ? Math.round((m.rA / m.rT) * 100) : null, lecAvg: m.n > 0 ? r1(m.lA / m.n) : 0, revAvg: m.rN > 0 ? r1(m.rA / m.rN) : 0, totPct: dowTotPct(m) };
     }),
     sharpe: ovStats.sd > 0.05 ? r2((ovStats.avg - 3.0) / ovStats.sd) : flatSharpe,
     eff: { weekday: pctOf(wd.act, wd.tgt), sat: pctOf(sat.act, sat.tgt), sun: pctOf(sun.act, sun.tgt) }

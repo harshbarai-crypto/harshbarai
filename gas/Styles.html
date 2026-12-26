@@ -1,5 +1,5 @@
 <style>
-/* AFM WC 27 · Styles.html · v13.4.0 */
+/* AFM WC 27 · Styles.html · v13.4.1 */
 /* Prebuilt Utility CSS (v12.2 — Zero Tailwind CDN, <1s phone first paint) */
 *,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}
 button,input,select,textarea{font-family:inherit;font-size:100%;margin:0;padding:0}
@@ -3232,5 +3232,60 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     body.dark-mode .cmr-dnote b { color: #cbd5e1; }
     body.dark-mode .cmr-legs b { color: #cbd5e1; }
     body.dark-mode .cmr-drawer { background: rgba(148, 163, 184, 0.12); color: #cbd5e1; }
+
+    /* ===== v13.4.1: dock, scroll room, calmer Commute + Life, small alignments ===== */
+    /* Dock: 112px -> 91px tall (tab bar 52, sub-tabs 36, gap 3). The sub-tab touch area is bigger than what you see. */
+    .ios-photos-dock-wrap:not(.dock-minimized) { gap: 3px !important; }
+    .ios-photos-dock-wrap:not(.dock-minimized) .ios-photos-pill { padding: 4px !important; }
+    .ios-photos-dock-wrap:not(.dock-minimized) .ios-photos-pill .dock-ico { width: 26px !important; height: 26px !important; }
+    .ios-photos-pill .dock-slider { top: 3px; bottom: 3px; }
+    .ios-photos-dock-wrap:not(.dock-minimized) .ios-photos-pill .mobile-nav-btn { padding: 1px 2px !important; }
+    .ios-photos-dock-wrap:not(.dock-minimized) .ios-sub-pill { height: 36px !important; padding: 3px !important; }
+    .ios-photos-dock-wrap:not(.dock-minimized) .mobile-nav-btn::after { content: ""; position: absolute; inset: -4px 0; }
+    .ios-sub-pill .sub-dock-btn { position: relative; }
+    .ios-sub-pill .sub-dock-btn::after { content: ""; position: absolute; inset: -11px 0 -3px; }
+    /* Scrolled down: one centred 48px circle (tap it, or scroll up, for all tabs), never over the left column */
+    .ios-photos-dock-wrap.dock-minimized { justify-content: center !important; }
+    .ios-photos-dock-wrap.dock-minimized .ios-sub-pill { display: none !important; }
+    @media (max-width: 639px) {
+      main, body:has(.ios-sub-pill:not(.hidden)) main { padding-bottom: calc(148px + env(safe-area-inset-bottom, 0px)) !important; }
+      #toast { bottom: calc(max(8px, calc(env(safe-area-inset-bottom, 0px) - 12px)) + 60px) !important; }
+      body:has(.ios-sub-pill:not(.hidden)) #toast { bottom: calc(max(8px, calc(env(safe-area-inset-bottom, 0px) - 12px)) + 99px) !important; }
+    }
+    /* Header: the speed pill makes room for "Updating…" on every iPhone width */
+    #healthPillText { white-space: nowrap; }
+    @media (max-width: 480px) { .perf-fps-pill.is-squeezed { display: none; } }
+    .hdr-brand-pill .font-broadcast { white-space: nowrap; }
+    @media (max-width: 400px) { body:has(.perf-fps-pill.is-squeezed) .hdr-brand-pill .font-broadcast { font-size: 14px; letter-spacing: 0.01em; } body:has(.perf-fps-pill.is-squeezed) .hdr-brand-pill { gap: 4px; padding-right: 7px !important; } }
+    /* Daily Hours Distribution: the All row lines up with the rows above */
+    .dist-table { border-collapse: collapse; }
+    .dist-table tr.dist-total > td { background: transparent; }
+    body.dark-mode .dist-table tr { border-color: rgba(255, 255, 255, 0.10) !important; }
+    /* Commute + Life: neutral glass tags; colour only for study, leaks and good / bad changes */
+    .cm-pill-lo, .cm-pill-oo, .cm-pill-h, .cm-pill-l, .cm-pill-u, .cm-pill-detour, .cm-pill-bench, .lever-today, .jetlag-pill {
+      background: rgba(100, 116, 139, 0.13); color: #475569; font-weight: 600; box-shadow: none;
+    }
+    body.dark-mode .cm-pill-lo, body.dark-mode .cm-pill-oo, body.dark-mode .cm-pill-h, body.dark-mode .cm-pill-l, body.dark-mode .cm-pill-u,
+    body.dark-mode .cm-pill-detour, body.dark-mode .cm-pill-bench, body.dark-mode .lever-today, body.dark-mode .jetlag-pill {
+      background: rgba(148, 163, 184, 0.17); color: #cbd5e1; box-shadow: none;
+    }
+    .cm-bar, .cm-dot.is-travel { background: #b3bfce; }
+    body.dark-mode .cm-bar, body.dark-mode .cm-dot.is-travel { background: #55637a; }
+    .cm-line.is-sub { padding-left: 13px; }
+    .cmr-bot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+    .cmr-bot .cmr-txt { margin-right: auto; }
+    .ta-sleep { background: #7482ab; }
+    .ta-office { background: #56657a; }
+    .ta-commute { background: #ab977c; }
+    .ta-prep { background: #a7b4c5; }
+    .ta-k-transit { --ta-c: #ab977c; --ta-seg: rgba(171, 151, 124, 0.45); }
+    body.dark-mode .ta-sleep { background: #8593bd; }
+    body.dark-mode .ta-commute { background: #b8a58b; }
+    /* Timetable: long Stop-at names end in … before the arrow */
+    #tlFoot { padding-bottom: 12px; }
+    #tlStopSel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* Backlog Queue: one fixed duration column, "of 1h 46m" on its own line */
+    .bk-dur { width: 58px; text-align: right; line-height: 1.15; }
+    .bk-dur small { display: block; font-size: 10px; font-weight: 500; opacity: 0.8; }
 
 </style>

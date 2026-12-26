@@ -1,4 +1,4 @@
-<!-- AFM WC 27 · Index.html · v13.4.0 -->
+<!-- AFM WC 27 · Index.html · v13.4.1 -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -34,7 +34,7 @@
   <link rel="preconnect" href="https://script.google.com" crossorigin />
   <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin />
 <style>
-/* AFM WC 27 · Styles.html · v13.4.0 */
+/* AFM WC 27 · Styles.html · v13.4.1 */
 /* Prebuilt Utility CSS (v12.2 — Zero Tailwind CDN, <1s phone first paint) */
 *,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}
 button,input,select,textarea{font-family:inherit;font-size:100%;margin:0;padding:0}
@@ -3268,6 +3268,61 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     body.dark-mode .cmr-legs b { color: #cbd5e1; }
     body.dark-mode .cmr-drawer { background: rgba(148, 163, 184, 0.12); color: #cbd5e1; }
 
+    /* ===== v13.4.1: dock, scroll room, calmer Commute + Life, small alignments ===== */
+    /* Dock: 112px -> 91px tall (tab bar 52, sub-tabs 36, gap 3). The sub-tab touch area is bigger than what you see. */
+    .ios-photos-dock-wrap:not(.dock-minimized) { gap: 3px !important; }
+    .ios-photos-dock-wrap:not(.dock-minimized) .ios-photos-pill { padding: 4px !important; }
+    .ios-photos-dock-wrap:not(.dock-minimized) .ios-photos-pill .dock-ico { width: 26px !important; height: 26px !important; }
+    .ios-photos-pill .dock-slider { top: 3px; bottom: 3px; }
+    .ios-photos-dock-wrap:not(.dock-minimized) .ios-photos-pill .mobile-nav-btn { padding: 1px 2px !important; }
+    .ios-photos-dock-wrap:not(.dock-minimized) .ios-sub-pill { height: 36px !important; padding: 3px !important; }
+    .ios-photos-dock-wrap:not(.dock-minimized) .mobile-nav-btn::after { content: ""; position: absolute; inset: -4px 0; }
+    .ios-sub-pill .sub-dock-btn { position: relative; }
+    .ios-sub-pill .sub-dock-btn::after { content: ""; position: absolute; inset: -11px 0 -3px; }
+    /* Scrolled down: one centred 48px circle (tap it, or scroll up, for all tabs), never over the left column */
+    .ios-photos-dock-wrap.dock-minimized { justify-content: center !important; }
+    .ios-photos-dock-wrap.dock-minimized .ios-sub-pill { display: none !important; }
+    @media (max-width: 639px) {
+      main, body:has(.ios-sub-pill:not(.hidden)) main { padding-bottom: calc(148px + env(safe-area-inset-bottom, 0px)) !important; }
+      #toast { bottom: calc(max(8px, calc(env(safe-area-inset-bottom, 0px) - 12px)) + 60px) !important; }
+      body:has(.ios-sub-pill:not(.hidden)) #toast { bottom: calc(max(8px, calc(env(safe-area-inset-bottom, 0px) - 12px)) + 99px) !important; }
+    }
+    /* Header: the speed pill makes room for "Updating…" on every iPhone width */
+    #healthPillText { white-space: nowrap; }
+    @media (max-width: 480px) { .perf-fps-pill.is-squeezed { display: none; } }
+    .hdr-brand-pill .font-broadcast { white-space: nowrap; }
+    @media (max-width: 400px) { body:has(.perf-fps-pill.is-squeezed) .hdr-brand-pill .font-broadcast { font-size: 14px; letter-spacing: 0.01em; } body:has(.perf-fps-pill.is-squeezed) .hdr-brand-pill { gap: 4px; padding-right: 7px !important; } }
+    /* Daily Hours Distribution: the All row lines up with the rows above */
+    .dist-table { border-collapse: collapse; }
+    .dist-table tr.dist-total > td { background: transparent; }
+    body.dark-mode .dist-table tr { border-color: rgba(255, 255, 255, 0.10) !important; }
+    /* Commute + Life: neutral glass tags; colour only for study, leaks and good / bad changes */
+    .cm-pill-lo, .cm-pill-oo, .cm-pill-h, .cm-pill-l, .cm-pill-u, .cm-pill-detour, .cm-pill-bench, .lever-today, .jetlag-pill {
+      background: rgba(100, 116, 139, 0.13); color: #475569; font-weight: 600; box-shadow: none;
+    }
+    body.dark-mode .cm-pill-lo, body.dark-mode .cm-pill-oo, body.dark-mode .cm-pill-h, body.dark-mode .cm-pill-l, body.dark-mode .cm-pill-u,
+    body.dark-mode .cm-pill-detour, body.dark-mode .cm-pill-bench, body.dark-mode .lever-today, body.dark-mode .jetlag-pill {
+      background: rgba(148, 163, 184, 0.17); color: #cbd5e1; box-shadow: none;
+    }
+    .cm-bar, .cm-dot.is-travel { background: #b3bfce; }
+    body.dark-mode .cm-bar, body.dark-mode .cm-dot.is-travel { background: #55637a; }
+    .cm-line.is-sub { padding-left: 13px; }
+    .cmr-bot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+    .cmr-bot .cmr-txt { margin-right: auto; }
+    .ta-sleep { background: #7482ab; }
+    .ta-office { background: #56657a; }
+    .ta-commute { background: #ab977c; }
+    .ta-prep { background: #a7b4c5; }
+    .ta-k-transit { --ta-c: #ab977c; --ta-seg: rgba(171, 151, 124, 0.45); }
+    body.dark-mode .ta-sleep { background: #8593bd; }
+    body.dark-mode .ta-commute { background: #b8a58b; }
+    /* Timetable: long Stop-at names end in … before the arrow */
+    #tlFoot { padding-bottom: 12px; }
+    #tlStopSel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* Backlog Queue: one fixed duration column, "of 1h 46m" on its own line */
+    .bk-dur { width: 58px; text-align: right; line-height: 1.15; }
+    .bk-dur small { display: block; font-size: 10px; font-weight: 500; opacity: 0.8; }
+
 </style>
   <style>
     /* v12.6.6: one solid top bar. The header itself covers the status-bar area, so there is no gap or grey stripe. */
@@ -3636,7 +3691,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     <!-- ========================================================= -->
     <!-- SCREEN 2 (FIRST TAB): CARD (FORM | STATS)                 -->
     <!-- ========================================================= -->
-    <section id="screen-scorecard" class="hidden space-y-3 pb-14 sm:pb-0">
+    <section id="screen-scorecard" class="hidden space-y-3">
 
       <!-- SUB-TAB 1: FORM (5-SECOND DAILY SCAN) -->
       <div id="card-panel-form" class="space-y-3">
@@ -3910,36 +3965,6 @@ border: 1px solid rgba(255, 255, 255, 0.80);
           </div>
         </div>
 
-        <!-- Watchlist (2x2) -->
-        <div class="paper-card p-3.5 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Watchlist</div>
-            <span id="statDaysBehindPill" class="glass-sub rounded-full px-2.5 py-0.5 font-broadcast text-[10px] font-semibold tracking-wider text-[#475569] tabular-nums">0.0d BEHIND</span>
-          </div>
-          <div class="grid grid-cols-2 gap-2 text-center">
-            <div class="glass-sub rounded-xl px-2.5 py-2">
-              <div class="text-[10px] font-semibold uppercase tracking-wider text-[#556070]">Oldest Unrevised</div>
-              <div id="wlOldestUnrev" class="font-broadcast text-base font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
-              <div id="wlOldestSub" class="text-[10px] text-[#556070] line-clamp-2 leading-tight mt-0.5">—</div>
-            </div>
-            <div class="glass-sub rounded-xl px-2.5 py-2">
-              <div class="text-[10px] font-semibold uppercase tracking-wider text-[#556070]">Rev Drought</div>
-              <div id="wlNoRevRun" class="font-broadcast text-base font-semibold text-[#0b1526] tabular-nums mt-0.5">0d</div>
-              <div class="text-[10px] text-[#556070]">Study days w/ 0h rev</div>
-            </div>
-            <div class="glass-sub rounded-xl px-2.5 py-2">
-              <div class="text-[10px] font-semibold uppercase tracking-wider text-[#556070]">Bounce-Back %</div>
-              <div id="wlBounceBack" class="font-broadcast text-base font-semibold text-emerald-800 tabular-nums mt-0.5">—</div>
-              <div id="wlBounceSub" class="text-[10px] text-[#556070] tabular-nums">Hit after a miss</div>
-            </div>
-            <div class="glass-sub rounded-xl px-2.5 py-2">
-              <div class="text-[10px] font-semibold uppercase tracking-wider text-[#556070]">Chapter Speed</div>
-              <div id="wlChapSpeed" class="font-broadcast text-base font-semibold text-[#1d4ed8] tabular-nums mt-0.5">—</div>
-              <div id="wlChapSub" class="text-[10px] text-[#556070] tabular-nums">Current vs overall</div>
-            </div>
-          </div>
-        </div>
-
         <!-- 7-Day Leak Heatmap (Mon -> Sun) -->
         <div class="paper-card p-3.5 space-y-2">
           <div class="flex items-center justify-between">
@@ -3951,10 +3976,10 @@ border: 1px solid rgba(255, 255, 255, 0.80);
               <thead>
                 <tr class="border-b border-white/70 text-[10px] font-semibold uppercase tracking-wider text-[#556070]">
                   <th class="py-2 pl-3 text-left" style="width:26%">Day</th>
-                  <th class="py-2 text-right text-[#1d4ed8]">Lec h</th>
-                  <th class="py-2 text-right text-[#1d4ed8]">Lec %</th>
-                  <th class="py-2 text-right text-amber-800">Rev h</th>
-                  <th class="py-2 pr-3 text-right text-amber-800" style="width:21%">Rev %</th>
+                  <th class="py-2 text-right text-[#1d4ed8]">Lec</th>
+                  <th class="py-2 text-right text-amber-800">Rev</th>
+                  <th class="py-2 text-right text-[#0b1526]">Total</th>
+                  <th class="py-2 pr-3 text-right" style="width:21%">% Plan</th>
                 </tr>
               </thead>
               <tbody id="dowHeatmapBody" class="divide-y divide-white/60"></tbody>
@@ -3972,15 +3997,6 @@ border: 1px solid rgba(255, 255, 255, 0.80);
           <div id="statBadDepthLine" class="text-[10px] font-medium text-[#556070] tabular-nums pt-0.5">—</div>
         </div>
 
-        <!-- Forecast & Risk Diagnostics -->
-      <div class="paper-card p-3.5 space-y-2.5">
-        <div class="flex items-center justify-between">
-          <p class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] m-0">Forecast &amp; Risk Diagnostics</p>
-          <span id="v9QuantSpiBadge" class="text-[11px] font-bold text-[#334155] tabular-nums">SPI —</span>
-        </div>
-        <div id="v9QuantGrid" class="grid grid-cols-2 gap-2 text-xs"></div>
-      </div>
-
       <!-- Daily Hours Distribution (Always Open) -->
         <div class="paper-card p-3.5 space-y-3">
           <div class="flex items-center justify-between gap-2">
@@ -3989,7 +4005,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
           </div>
           <div class="space-y-3">
                 <div class="glass-sub rounded-2xl overflow-hidden">
-                  <table class="w-full table-fixed text-xs tabular-nums">
+                  <table class="dist-table w-full table-fixed text-xs tabular-nums">
                     <thead>
                       <tr class="border-b border-white/70 text-[10px] font-semibold uppercase tracking-wider text-[#556070]">
                         <th class="py-2 pl-3 text-left w-[28%]">Day</th>
@@ -4027,46 +4043,32 @@ border: 1px solid rgba(255, 255, 255, 0.80);
                 </div>
 
                 <div id="statGridWindow" class="text-[10px] font-medium text-[#556070] px-0.5">All logged days</div>
-                <div class="grid grid-cols-4 gap-1.5 text-center">
-                  <div class="rounded-xl bg-white/60 px-1.5 py-1.5">
-                    <div class="text-[9px] font-medium uppercase tracking-wider text-[#556070]">Floor P25</div>
-                    <div id="statP25Floor" class="font-broadcast text-sm font-semibold text-emerald-800 tabular-nums mt-0.5">0h</div>
-                    <div class="text-[9px] text-[#556070]">Bad day</div>
+                <!-- v13.4.1: 5 kept metrics, 2 columns (Markov moved here from Forecast & Risk Diagnostics) -->
+                <div class="grid grid-cols-2 gap-2 text-center">
+                  <div class="glass-sub rounded-xl px-2.5 py-2">
+                    <div class="text-[10px] font-medium uppercase tracking-wider text-[#556070]">Markov Long-Run Hit</div>
+                    <div id="statMarkov" class="font-broadcast text-base font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
+                    <div id="statMarkovSub" class="text-[10px] text-[#556070] tabular-nums">Bounce-back —</div>
                   </div>
-                  <div class="rounded-xl bg-white/60 px-1.5 py-1.5">
-                    <div class="text-[9px] font-medium uppercase tracking-wider text-[#556070]">Zero Days</div>
-                    <div id="statZeroRate" class="font-broadcast text-sm font-semibold text-rose-700 tabular-nums mt-0.5">0%</div>
-                    <div class="text-[9px] text-[#556070]">Crash %</div>
+                  <div class="glass-sub rounded-xl px-2.5 py-2">
+                    <div class="text-[10px] font-medium uppercase tracking-wider text-[#556070]">MTBF</div>
+                    <div id="statIqr" class="font-broadcast text-base font-semibold text-[#334155] tabular-nums mt-0.5">—</div>
+                    <div class="text-[10px] text-[#556070] tabular-nums">Between &lt;50% days</div>
                   </div>
-                  <div class="rounded-xl bg-white/60 px-1.5 py-1.5">
-                    <div class="text-[9px] font-medium uppercase tracking-wider text-[#556070]">Wknd %</div>
-                    <div id="statWkndShare" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">0%</div>
-                    <div class="text-[9px] text-[#556070]">Weekend</div>
+                  <div class="glass-sub rounded-xl px-2.5 py-2">
+                    <div class="text-[10px] font-medium uppercase tracking-wider text-[#556070]">Zero Days</div>
+                    <div id="statZeroRate" class="font-broadcast text-base font-semibold text-rose-700 tabular-nums mt-0.5">0%</div>
+                    <div class="text-[10px] text-[#556070] tabular-nums">Crash %</div>
                   </div>
-                  <div class="rounded-xl bg-white/60 px-1.5 py-1.5">
-                    <div class="text-[9px] font-medium uppercase tracking-wider text-[#556070]">Wk Pace</div>
-                    <div id="statWkPace" class="font-broadcast text-sm font-semibold text-[#1d4ed8] tabular-nums mt-0.5">0h</div>
-                    <div class="text-[9px] text-[#556070]">Lec / wk</div>
+                  <div class="glass-sub rounded-xl px-2.5 py-2">
+                    <div class="text-[10px] font-medium uppercase tracking-wider text-[#556070]">Wknd %</div>
+                    <div id="statWkndShare" class="font-broadcast text-base font-semibold text-[#0b1526] tabular-nums mt-0.5">0%</div>
+                    <div class="text-[10px] text-[#556070] tabular-nums">Sat + Sun share of hours</div>
                   </div>
-                  <div class="rounded-xl bg-white/60 px-1.5 py-1.5">
-                    <div class="text-[9px] font-medium uppercase tracking-wider text-[#556070]">Rev Wait</div>
-                    <div id="statConsistency" class="font-broadcast text-sm font-semibold text-amber-800 tabular-nums mt-0.5">—</div>
-                    <div id="statCvSub" class="text-[9px] text-[#556070] tabular-nums">WIP queue</div>
-                  </div>
-                  <div class="rounded-xl bg-white/60 px-1.5 py-1.5">
-                    <div class="text-[9px] font-medium uppercase tracking-wider text-[#556070]">MTBF</div>
-                    <div id="statIqr" class="font-broadcast text-sm font-semibold text-[#334155] tabular-nums mt-0.5">—</div>
-                    <div class="text-[9px] text-[#556070]">Between &lt;50%</div>
-                  </div>
-                  <div class="rounded-xl bg-white/60 px-1.5 py-1.5">
-                    <div class="text-[9px] font-medium uppercase tracking-wider text-[#556070]">ACWR</div>
-                    <div id="statVariance" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
-                    <div class="text-[9px] text-[#556070]">7d / 28d EWMA</div>
-                  </div>
-                  <div class="rounded-xl bg-white/60 px-1.5 py-1.5">
-                    <div class="text-[9px] font-medium uppercase tracking-wider text-[#556070]">Sortino</div>
-                    <div id="statSharpe" class="font-broadcast text-sm font-semibold text-[#1d4ed8] tabular-nums mt-0.5">—</div>
-                    <div class="text-[9px] text-[#556070]">MAR 85%</div>
+                  <div class="glass-sub rounded-xl px-2.5 py-2 col-span-2">
+                    <div class="text-[10px] font-medium uppercase tracking-wider text-[#556070]">Wk Pace</div>
+                    <div id="statWkPace" class="font-broadcast text-base font-semibold text-[#1d4ed8] tabular-nums mt-0.5">0h</div>
+                    <div class="text-[10px] text-[#556070] tabular-nums">Lectures / wk</div>
                   </div>
                 </div>
           </div>
@@ -4392,7 +4394,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     <!-- ========================================================= -->
     <!-- SCREEN 5: TROPHIES & FIXTURES (MERGED!)                   -->
     <!-- ========================================================= -->
-    <section id="screen-trophy" class="hidden space-y-3 pb-28 sm:pb-8">
+    <section id="screen-trophy" class="hidden space-y-3 sm:pb-8">
 
       <!-- SUB-TAB B: PLANNER & SPRINT (MON-FRI / SAT / SUN EDITABLE + SIDE PLAN) -->
       <div id="st-panel-planner" class="space-y-3.5">
@@ -4990,7 +4992,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     })();
   </script>
   <script>
-// AFM WC 27 · AppScript.html · v13.4.0
+// AFM WC 27 · AppScript.html · v13.4.1
     // v13.1.1: two tournaments, AFM WC 27 and FR WC 27. The pick is read once per page load; switching reloads the page,
     // so nothing in memory carries over. AFM keeps its old storage keys, FR's end in _fr. PIN and dark mode are shared.
     const SUBJECT_KEY = 'wc27_subject_v1';
@@ -5201,6 +5203,8 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         const k = M.icon.width / Math.max(1, F.icon.width);
         anims.push(icon.animate(seq({ transform: 'translate3d(0px, 0px, 0px) scale(1)' }, { transform: 'translate3d(' + ix.toFixed(1) + 'px, ' + iy.toFixed(1) + 'px, 0px) scale(' + k.toFixed(3) + ')' }), timing));
       }
+      // v13.4.1: the collapsed dock is only the centred circle, so the Form | Stats row fades with the labels
+      if (sub && M.sub && !M.sub.width) anims.push(sub.animate(seq({ opacity: 1 }, { opacity: 0 }), timing));
       const tmp = [];
       if (sub && F.sub && M.sub && F.sub.width && M.sub.width) {
         // v12.7.9: move the Form|Stats row as a real box (left / bottom / width), never scaled, so its text and corners don't squash
@@ -6253,7 +6257,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         const zone = cur > 1.5 ? 'Overload' : (cur >= 0.8 && cur <= 1.3 ? 'Sweet Spot' : 'Underload');
         if (acBadge) acBadge.textContent = `${cur.toFixed(2)} · ${zone}`;
         if (acHead) acHead.textContent = `Acute 7d load (${v.acuteHrs}h) vs. 28d base (${v.chronicHrs}h). ${cur > 1.5 ? 'Redline risk: dial back before a fatigue crash.' : 'Inside safe build range (0.8-1.3).'}`;
-        const W = 320, H = 108, padL = 24, padR = 10, padT = 10, padB = 20;
+        const W = 320, H = 144, padL = 24, padR = 10, padT = 10, padB = 22; // v13.4.1: a third taller
         const maxY = Math.max(1.8, Math.max.apply(null, ser.map(r => r.acwr)) + 0.15);
         const minY = Math.min(0.4, Math.min.apply(null, ser.map(r => r.acwr)) - 0.1);
         const xOf = i => padL + (i / Math.max(1, ser.length - 1)) * (W - padL - padR);
@@ -6312,18 +6316,12 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       const pc = getPlanConfig();
       const dlShort = fmtIsoDayMon(getDeadlineISO()) || 'your cutoff';
       const planWkLec = Math.round((5 * (pc.wdLec || 0) + (pc.satLec || 0) + (pc.sunLec || 0)) * 10) / 10;
-      const mc = q.monteCarlo || {}, mk = q.markov || {}, bw = q.bayesianWknd || {}, ll = q.littlesLaw || {}, xm = q.xmr || {};
+      const mc = q.monteCarlo || {}, mk = q.markov || {};
       const gl = st.goal || {};
       const goalShort = goalShortLabel_();
       const revShort = fmtIsoDayMon(getRevDeadlineISO()) || dlShort;
       const reqH = Number(st.reqPacePerDay || 0);
       const r7H = Number(st.recent7Avg || 0);
-      const diffPace = reqH - r7H;
-      const spiAct = (Number(q.spi || 0) >= 1 && Number(mc.probByDeadlinePct || 0) >= 75)
-        ? 'No heroics needed — staying steady on your current plan clears the goal.'
-        : (diffPace >= 0
-          ? `Aim for ${reqH.toFixed(1)} h/d of lectures + revision from today — ${diffPace.toFixed(1)} h/d above your last 7 days.`
-          : `Hold ${reqH.toFixed(1)} h/d of lectures + revision from today (${Math.abs(diffPace).toFixed(1)} h/d under your last 7 days).`);
       const mcOdds = Number(mc.probByDeadlinePct || 0);
       const mcAct = Number(mc.next2WkndsAtTargetProbPct || 0) <= mcOdds
         ? (mcOdds >= 85 ? 'You are on pace. Keep your usual days going.' : 'Watch the P50 dates, not the goal %. They move earlier when you study more than your usual day.')
@@ -6332,8 +6330,6 @@ border: 1px solid rgba(255, 255, 255, 0.80);
           ? `Hitting target (lectures + revision) on ${mc.next2WkndsSatLabel} + ${mc.next2WkndsSunLabel} and the weekend after lifts your goal odds from ${mc.probByDeadlinePct || 0}% to ${mc.next2WkndsAtTargetProbPct}%.`
           : `Hitting target on your next 2 weekends lifts your goal odds from ${mc.probByDeadlinePct || 0}% to ${mc.next2WkndsAtTargetProbPct}%.`)
         : 'Stack solid weekends at target to lift your goal odds.';
-      const belowLcl = Number(xm.belowLclCount || 0);
-      const underHalfCnt = Number(xm.underHalfCount || 0);
       const pb = (st && st.ptsBreakdown) || { lec: 0, sched: 0, rev: 0, nmt: 0 };
       const di = (appState && appState.disciplineIndex) || {};
       const ld = (appState && appState.lifeData) || {};
@@ -6445,15 +6441,6 @@ border: 1px solid rgba(255, 255, 255, 0.80);
           ],
           act: mcAct
         },
-        spi: {
-          title: 'Pace Ratio & Needed Pace',
-          bullets: [
-            `SPI (${q.spi || 0})\nOut of every 10 planned hours (lectures + revision) up to yesterday, you delivered ${((q.spi || 0) * 10).toFixed(1)}h (1.00 = dead on track).`,
-            `TCPI (${q.tcpiPct || 0}%)\nThe work left needs ${q.tcpiPct || 0}% of your planned hours up to ${revShort}. Over 100% = plan hours alone are not enough.`,
-            'Updated daily\nSo you spot small drifts before they turn into big backlogs.'
-          ],
-          act: spiAct
-        },
         markov: {
           title: `Habit Loop (Markov ${mk.longRunHitPct || 0}% Long-Run Hit)`,
           bullets: [
@@ -6462,33 +6449,6 @@ border: 1px solid rgba(255, 255, 255, 0.80);
             `Long-run hit rate\nTogether, those odds settle at ${mk.longRunHitPct || 0}% of days hitting target.`
           ],
           act: 'Never miss twice: bouncing back the very next day lifts your long-run hit rate fastest.'
-        },
-        bayes: {
-          title: `Weekend 90% Range (n = ${bw.n || 0} weekend days)`,
-          bullets: [
-            `Observed\n${bw.hits || 0} of ${bw.n || 0} real weekend days hit target so far.`,
-            `Honest 90% range\nBecause the sample is still small, your true weekend hit rate sits between ${bw.low90Pct || 0}% and ${bw.high90Pct || 0}% (exact Beta range).`,
-            'Why a range\nPrevents overreacting to one great or one rough weekend.'
-          ],
-          act: 'Give it 3–4 more weekends while locking your first morning lecture before 10 AM.'
-        },
-        littles: {
-          title: `Revision Queue Wait (${ll.waitDays >= 99 ? '>30d' : (ll.waitDays || 0) + ' days'})`,
-          bullets: [
-            `Queue size: ${ll.revDebtHrs || 0}h of watched lectures currently waiting for 3:1 revision.`,
-            `Clearing pace: over the last 7 days (today included) you revised ${ll.avgDailyRevHrs || 0}h/day.`,
-            `Wait time: at that pace, the queue takes ~${ll.waitDays >= 99 ? '>30' : (ll.waitDays || 0)} days to clear (built to stop SPOM B-style revision starvation).`
-          ],
-          act: 'Start every revision block with your oldest unrevised lecture first.'
-        },
-        xmr: {
-          title: `Downside Range & Volatility (${xm.downsideDev || 0}h)`,
-          bullets: [
-            `Under-half days\n${underHalfCnt} ${underHalfCnt === 1 ? 'day' : 'days'} dropped below 50% of daily target.${Number(xm.lcl || 0) > 0 ? ' Lower control limit is ' + xm.lcl + 'h (' + belowLcl + ' below limit).' : ''}`,
-            `Downside volatility (${xm.downsideDev || 0}h)\nIgnores upside surges and measures only how deep missed days drop (mean ${xm.mean || 0}h).`,
-            'Why it matters\nZero-hour crashes hurt far more than steady 3.5h days.'
-          ],
-          act: 'Shrink bad-day drops and avoid 0h days rather than chasing surge days.'
         },
         distTable: {
           title: 'Avg, Median, Mode & SD (σ)',
@@ -6536,15 +6496,6 @@ border: 1px solid rgba(255, 255, 255, 0.80);
           ],
           act: 'Keep your 7-day average slightly above the required line.'
         },
-        p25Floor: {
-          title: `Bad-Day Floor P25 (${Number(st.p25Floor != null ? st.p25Floor : (ovSt.q1 || 0)).toFixed(1)}h)`,
-          bullets: [
-            'What it shows\nEven on your toughest 25% of study days, this is the hour mark you still clear.',
-            'Higher is better\nA higher floor means bad days still move the syllabus forward.',
-            'Why it matters\nProtects you from the boom-bust cycle seen in DT.'
-          ],
-          act: 'On low-energy days, protect at least half your target instead of shutting down.'
-        },
         zeroDays: {
           title: `Zero Days (${st.zeroDayRate || 0}% Crash Rate)`,
           bullets: [
@@ -6571,56 +6522,11 @@ border: 1px solid rgba(255, 255, 255, 0.80);
             'Why weekly\nSmooths out weekday vs weekend swings.'
           ],
           act: `Closing the gap between ${Math.round(st.weeklyAvgHrs || 0)}h and ${planWkLec}h/wk removes backlog pressure.`
-        },
-        consistency: {
-          title: `Consistency (${st.consistencyPct || 0}% · CV ${ovSt.cv || 0}%)`,
-          bullets: [
-            'Measures how steady your daily output is (100% minus Coefficient of Variation).',
-            'Higher consistency means reliable daily execution instead of binge-and-crash swings.',
-            'Feeds directly into your Discipline Index.'
-          ],
-          act: `Steady ${Math.round(((pc.wdLec || 0) + (pc.wdRev || 0)) * 100) / 100}–${Math.round(((pc.satLec || 0) + (pc.satRev || 0)) * 100) / 100}h days (lectures + revision) beat alternating between huge surges and near-zero days.`
-        },
-        iqr: {
-          title: `IQR Middle-50% Spread (${Number(ovSt.iqr || 0).toFixed(1)}h)`,
-          bullets: [
-            'Gap between a typical good day (75th percentile) and a typical slow day (25th percentile).',
-            'Ignores extreme outliers so you see your real day-to-day spread.',
-            'Smaller IQR = tighter, more predictable routine.'
-          ],
-          act: 'Pulling slow days up shrinks IQR and locks in your finish date.'
-        },
-        variance: {
-          title: `Variance (σ² = ${Number(ovSt.variance || 0).toFixed(2)})`,
-          bullets: [
-            'Standard deviation squared. Magnifies big swings between surge and dip days.',
-            'High variance signals a rollercoaster pattern.',
-            'Calming variance protects both sleep and retention.'
-          ],
-          act: 'Cap surge days at target + 2h and avoid zero days to keep variance low.'
-        },
-        sharpe: {
-          title: `Study Sharpe Ratio (${Number(st.sharpe || 0).toFixed(2)})`,
-          bullets: [
-            'Borrowed from finance: (Daily Avg − baseline floor) ÷ SD.',
-            'Measures how much surplus study you deliver per 1h of daily volatility.',
-            'Higher = smooth, dependable progress.'
-          ],
-          act: 'Locking your morning study block consistently pushes Sharpe higher fast.'
         }
       };
 
-            const v11t = (appState && appState.v1146) || {};
+      const v11t = (appState && appState.v1146) || {};
       Object.assign(TIPS, {
-        consistency: {
-          title: `Revision Queue Wait (${v11t.revWipWaitDays >= 99 ? '>30d' : (v11t.revWipWaitDays || 0) + 'd'})`,
-          bullets: [
-            `Little's Law: ${v11t.revDebtHrs || 0}h unrevised queue divided by your recent ${v11t.avgDailyRevHrs || 0}h/day revision speed.`,
-            `Revision Drought: ${v11t.revDroughtDays || 0} consecutive study days with 0h revision (${v11t.zeroRevDays || 0}/${v11t.studyDayCount || 0} days overall).`,
-            `Split SPI: Lectures ${v11t.lecSpi || 1.0} vs. Revision ${v11t.revSpi || 0} — exposes where backlog drag actually sits.`
-          ],
-          act: 'Even 45 min of daily revision cuts your wait time in half without slowing lectures.'
-        },
         iqr: {
           title: `MTBF (${v11t.crashCount === 0 ? 'Clean' : Number(v11t.mtbfDays || 0).toFixed(1) + ' study days'})`,
           bullets: [
@@ -6629,24 +6535,6 @@ border: 1px solid rgba(255, 255, 255, 0.80);
             `Why Better Than IQR: Tracks actual reliability between bad days instead of raw hour spread.`
           ],
           act: 'Lock a strict 50% floor on rough days so a slow day never becomes a crash.'
-        },
-        variance: {
-          title: `EWMA ACWR (${Number(v11t.ewmaAcwr || 1.0).toFixed(2)})`,
-          bullets: [
-            `Acute vs. Chronic: 7-day acute load (${v11t.acuteHrs || 0}h/d) divided by 28-day chronic base (${v11t.chronicHrs || 0}h/d).`,
-            `Zones: 0.8-1.3 is the sustainable sweet spot. Running >1.5 for 4+ days preceded your November crash clusters.`,
-            `Why Better Than Variance: Catches sudden workload spikes before burnout hits instead of penalizing planned weekends.`
-          ],
-          act: (Number(v11t.ewmaAcwr || 1.0) > 1.5) ? 'Pull back inside 1.3 tomorrow before a delayed fatigue cliff hits.' : 'Stay steady inside 0.8-1.3 instead of chasing 10h hero days.'
-        },
-        sharpe: {
-          title: `Sortino Ratio (${Number(v11t.sortino || 0).toFixed(2)})`,
-          bullets: [
-            `Downside-Only Risk: Measures upside above your 85% daily floor (mean ${v11t.meanRatioPct || 0}%) while penalizing ONLY days below 85%.`,
-            `Why Better Than Sharpe: Never punishes you for crushing a big productive day.`,
-            `Benchmark: Above 0.50 is solid; above 1.00 means your floor is locked in tight.`
-          ],
-          act: 'Cutting Sunday crashes lifts Sortino faster than adding extra hours on weekdays.'
         },
         dailySignals: {
           title: `Body & Focus · Crash Risk ${v11t.crashRiskPct != null ? v11t.crashRiskPct + '%' : '—'}`,
@@ -6764,14 +6652,11 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         ['statTrend7d', 'trend7d'],
         ['statBestDay', 'bestLow'],
         ['statPaceGap', 'paceGap'],
-        ['statP25Floor', 'p25Floor'],
         ['statZeroRate', 'zeroDays'],
         ['statWkndShare', 'wkndShare'],
         ['statWkPace', 'wkPace'],
-        ['statConsistency', 'consistency'],
         ['statIqr', 'iqr'],
-        ['statVariance', 'variance'],
-        ['statSharpe', 'sharpe']
+        ['statMarkov', 'markov']
       ];
       pairs.forEach(([id, key]) => {
         const valEl = document.getElementById(id);
@@ -6840,29 +6725,10 @@ border: 1px solid rgba(255, 255, 255, 0.80);
             ${mcTableHtml_(mc)}
           </div>`;
       }
-      const qg = document.getElementById('v9QuantGrid');
-      const qCard = qg && qg.parentElement;
-      if (qCard) {
-        qCard.className = 'paper-card p-3.5 space-y-2.5';
-        const qTitle = qCard.querySelector('p');
-        if (qTitle) qTitle.className = 'font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] m-0';
-      }
-      const spiB = document.getElementById('v9QuantSpiBadge');
-      if (spiB && q) {
-        spiB.className = 'glass-sub cursor-pointer rounded-full px-2.5 py-0.5 font-broadcast text-[10px] font-semibold uppercase text-[#475569] tabular-nums';
-        const v11 = (appState && appState.v1146) || {};
-        spiB.innerHTML = `Lec ${v11.lecSpi != null ? v11.lecSpi : q.spi} · Rev ${v11.revSpi != null ? v11.revSpi : '—'}\u00a0<span class="normal-case">ⓘ</span>`;
-        spiB.onclick = function() { showStatTip('spi'); };
-      }
-      if (qg && q) {
-        const mk = q.markov || {}, bw = q.bayesianWknd || {}, ll = q.littlesLaw || {}, xm = q.xmr || {};
-        qg.innerHTML = [
-          ['markov', 'MARKOV LONG-RUN HIT\u00a0ⓘ', `${mk.longRunHitPct}%`, `Bounce-back ${mk.pBouncePct}%`],
-          ['bayes', 'WEEKEND 90% RANGE\u00a0ⓘ', `${bw.low90Pct}%–${bw.high90Pct}%`, `${bw.hits}/${bw.n} hit · honest CI`],
-          ['littles', 'REVISION QUEUE WAIT\u00a0ⓘ', ll.waitDays >= 99 ? '>30d' : `${ll.waitDays}d`, `${ll.revDebtHrs}h ÷ ${ll.avgDailyRevHrs}h/d`],
-          ['xmr', 'DOWNSIDE DAYS\u00a0ⓘ', `${xm.underHalfCount || 0} under-half days`, `Downside dev ${xm.downsideDev}h`]
-        ].map(([tk, k, v, sub]) => `<div onclick="showStatTip('${tk}')" class="glass-sub cursor-pointer rounded-xl p-2.5"><div class="text-[10px] font-bold tracking-wide text-[#556070] whitespace-nowrap">${k}</div><div class="text-sm font-bold text-[#0f172a] tabular-nums">${v}</div><div class="text-[10px] text-[#475569]">${sub}</div></div>`).join('');
-      }
+      const mk = (q && q.markov) || {};
+      const mkEl = document.getElementById('statMarkov'), mkSub = document.getElementById('statMarkovSub');
+      if (mkEl) mkEl.textContent = mk.longRunHitPct != null ? `${mk.longRunHitPct}%` : '—';
+      if (mkSub) mkSub.textContent = `Bounce-back ${mk.pBouncePct != null ? mk.pBouncePct + '%' : '—'}`;
       wireDistQuantTooltips();
     }
 
@@ -7093,7 +6959,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         { label: 'All', s: st.overall, bold: true }
       ];
       document.getElementById('studyStatsBody').innerHTML = statRows.map(r => `
-        <tr class="${r.bold ? 'bg-white/35 font-semibold' : ''}">
+        <tr class="${r.bold ? 'dist-total font-semibold' : ''}">
           <td class="py-2 pl-3 text-left text-[#0f172a] whitespace-nowrap">${r.label} <span class="text-[10px] font-normal text-[#556070]">(${r.s.n})</span></td>
           <td class="py-2 text-right font-semibold text-[#1d4ed8]">${r.s.n ? r.s.avg.toFixed(1) + 'h' : '—'}</td>
           <td class="py-2 text-right font-medium text-[#334155]">${r.s.n ? r.s.median.toFixed(1) + 'h' : '—'}</td>
@@ -7103,9 +6969,6 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       `).join('');
 
       const v11 = (appState && appState.v1146) || {};
-      const rwDays = v11.revWipWaitDays != null ? v11.revWipWaitDays : 0;
-      document.getElementById('statConsistency').textContent = rwDays >= 99 ? '>30d' : `${rwDays}d`;
-      document.getElementById('statCvSub').textContent = `${v11.revDroughtDays || 0}d dry`;
       document.getElementById('statHitRate').textContent = `${st.hitRatePct || 0}%`;
       document.getElementById('statStreak').textContent = (st.hitDays != null && st.evalDays != null)
         ? `${st.hitDays} of ${st.evalDays} days · Streak ${st.streak || 0}d`
@@ -7120,18 +6983,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       const bestSubEl = document.getElementById('statBestRangeSub');
       if (bestSubEl && st.overall && st.overall.n) bestSubEl.textContent = `${st.overall.n} logged days`;
       document.getElementById('statIqr').textContent = v11.crashCount === 0 ? 'Clean' : `${Number(v11.mtbfDays || 0).toFixed(1)}d`;
-      const acwrNum = Number(v11.ewmaAcwr || 1.0);
-      const acwrEl = document.getElementById('statVariance');
-      acwrEl.textContent = acwrNum.toFixed(2);
-      acwrEl.className = acwrNum > 1.5
-        ? 'font-broadcast text-sm font-semibold text-rose-700 tabular-nums mt-0.5'
-        : (acwrNum >= 0.8 && acwrNum <= 1.3
-          ? 'font-broadcast text-sm font-semibold text-emerald-800 tabular-nums mt-0.5'
-          : 'font-broadcast text-sm font-semibold text-amber-800 tabular-nums mt-0.5');
-      document.getElementById('statSharpe').textContent = Number(v11.sortino != null ? v11.sortino : (st.sharpe || 0)).toFixed(2);
       if (typeof renderV1146Charts_ === 'function') renderV1146Charts_();
-      const p25Val = st.p25Floor != null ? st.p25Floor : (st.overall.q1 || 0);
-      document.getElementById('statP25Floor').textContent = `${Number(p25Val || 0).toFixed(1)}h`;
       document.getElementById('statZeroRate').textContent = `${st.zeroDayRate || 0}%`;
       document.getElementById('statWkndShare').textContent = `${Math.min(100, Math.max(0, st.weekendSharePct || 0))}%`;
       document.getElementById('statWkPace').textContent = `${Math.round(st.weeklyAvgHrs || 0)}h`;
@@ -7239,60 +7091,21 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       document.getElementById('scFinishP25').textContent = dP25Fin ? fmtShortCal(dP25Fin) : '—';
       document.getElementById('scFinishP25Sub').textContent = `${wdP25.toFixed(1)}/${satP25.toFixed(1)}/${sunP25.toFixed(1)}h`;
 
-      // Watchlist (2x2)
-      const db = Number(st.daysBehind || 0);
-      const dbPill = document.getElementById('statDaysBehindPill');
-      if (dbPill) {
-        dbPill.textContent = db > 0.05 ? `${db.toFixed(1)}d BEHIND PLAN` : 'ON PLAN ✓';
-        dbPill.className = db > 0.05
-          ? 'rounded-full bg-rose-100/85 border border-rose-300 px-2.5 py-0.5 font-broadcast text-[10px] font-semibold tracking-wider text-rose-700 tabular-nums'
-          : 'rounded-full bg-emerald-100/85 border border-emerald-300 px-2.5 py-0.5 font-broadcast text-[10px] font-semibold tracking-wider text-emerald-800 tabular-nums';
-      }
-      const ouEl = document.getElementById('wlOldestUnrev');
-      const ouSub = document.getElementById('wlOldestSub');
-      if (st.oldestUnrevCode) {
-        const od = st.oldestUnrevDays || 0;
-        ouEl.textContent = `${shortLecCode(st.oldestUnrevCode)} · ${od}d`;
-        ouEl.className = `font-broadcast text-base font-semibold tabular-nums mt-0.5 ${od >= 2 ? 'text-rose-700' : 'text-emerald-800'}`;
-        const oldestLecObj = (appState.lectures || []).find(l => l.code === st.oldestUnrevCode);
-        ouSub.textContent = (oldestLecObj && (oldestLecObj.concepts || oldestLecObj.topic)) || `${od} ${od === 1 ? 'day' : 'days'} unrevised`;
-      } else {
-        ouEl.textContent = 'None ✓';
-        ouEl.className = 'font-broadcast text-base font-semibold text-emerald-800 tabular-nums mt-0.5';
-        ouSub.textContent = 'All watched revised';
-      }
-      const nrEl = document.getElementById('wlNoRevRun');
-      const nrd = st.noRevRunDays || 0;
-      nrEl.textContent = `${nrd}d`;
-      nrEl.className = `font-broadcast text-base font-semibold tabular-nums mt-0.5 ${nrd >= 2 ? 'text-rose-700' : 'text-emerald-800'}`;
-
-      const bbEl = document.getElementById('wlBounceBack');
-      bbEl.textContent = st.bounceOpps > 0 ? `${st.bounceBackPct}%` : '—';
-      bbEl.className = `font-broadcast text-base font-semibold tabular-nums mt-0.5 ${(st.bounceBackPct || 0) >= 70 ? 'text-emerald-800' : 'text-rose-700'}`;
-      document.getElementById('wlBounceSub').textContent = st.bounceOpps > 0
-        ? `${st.bounceHits}/${st.bounceOpps} · max ${st.maxMissStreak || 0}d miss`
-        : 'No misses yet';
-
-      const csEl = document.getElementById('wlChapSpeed');
-      const cp = Number(st.chapPaceHrs || 0), op = Number(st.lecAvgHrs != null ? st.lecAvgHrs : (st.overall.avg || 0)); // v12.8.8: lectures vs lectures
-      csEl.textContent = cp > 0 ? `${cp.toFixed(1)}h/d` : '—';
-      csEl.className = `font-broadcast text-base font-semibold tabular-nums mt-0.5 ${cp >= op - 0.2 ? 'text-emerald-800' : 'text-rose-700'}`;
-      document.getElementById('wlChapSub').textContent = `vs ${op.toFixed(1)}h lec avg`;
-
       // Leak by Weekday
       const hmWin = document.getElementById('dowHeatmapWindow');
       if (hmWin && st.overall && st.overall.n) hmWin.textContent = `Average a day · ${st.overall.n}d`;
       const hm = st.dowHeatmap || [];
       document.getElementById('dowHeatmapBody').innerHTML = hm.map(r => {
-        const lCls = r.lecPct == null ? 'text-[#556070]' : (r.lecPct >= 90 ? 'text-emerald-800 font-semibold' : 'text-rose-700 font-semibold');
-        const rCls = r.revPct == null ? 'text-[#556070]' : (r.revPct >= 90 ? 'text-emerald-800 font-semibold' : 'text-rose-700 font-semibold');
+        // v13.4.1: Total = the two shown averages added up; % Plan = that total against planned lectures + revision (server)
+        const lec = Number(r.lecAvg || 0), rev = Number(r.revAvg || 0);
+        const pCls = r.totPct == null ? 'text-[#556070]' : (r.totPct >= 90 ? 'text-emerald-800 font-semibold' : 'text-rose-700 font-semibold');
         return `
           <tr>
             <td class="py-1.5 pl-3 font-medium text-[#0f172a]">${r.day} <span class="text-[10px] text-[#556070]">(${r.n})</span></td>
-            <td class="py-1.5 text-right text-[#334155]">${r.n ? r.lecAvg.toFixed(1) + 'h' : '—'}</td>
-            <td class="py-1.5 text-right ${lCls}">${r.lecPct != null ? r.lecPct + '%' : '—'}</td>
-            <td class="py-1.5 text-right text-[#334155]">${r.n && r.revAvg != null ? r.revAvg.toFixed(1) + 'h' : '—'}</td>
-            <td class="py-1.5 pr-3 text-right ${rCls}">${r.revPct != null ? r.revPct + '%' : '—'}</td>
+            <td class="py-1.5 text-right text-[#334155]">${r.n ? lec.toFixed(1) + 'h' : '—'}</td>
+            <td class="py-1.5 text-right text-[#334155]">${r.n ? rev.toFixed(1) + 'h' : '—'}</td>
+            <td class="py-1.5 text-right font-bold text-[#0b1526]">${r.n ? (lec + rev).toFixed(1) + 'h' : '—'}</td>
+            <td class="py-1.5 pr-3 text-right ${pCls}">${r.totPct != null ? r.totPct + '%' : '—'}</td>
           </tr>
         `;
       }).join('');
@@ -7421,14 +7234,14 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         lecListEl.innerHTML = pendingLecs.map(l => {
           const sliceHrs = Math.max(0, Math.min(l.endHrs, planPos) - Math.max(l.startHrs, ov.watchedHrs));
           const isPartial = sliceHrs < l.durHrs - 0.015;
-          const durLabel = isPartial ? `${fmtHM(sliceHrs)} of ${fmtHM(l.durHrs)}` : fmtHM(l.durHrs);
+          const durLabel = isPartial ? `${fmtHM(sliceHrs)}<small>of ${fmtHM(l.durHrs)}</small>` : fmtHM(l.durHrs);
           return `
           <div class="flex items-center justify-between gap-2 px-3 py-1.5 text-xs">
             <div class="flex items-center gap-2 min-w-0 flex-1">
               <span class="inline-flex min-w-[54px] px-1.5 shrink-0 items-center justify-center rounded-full border border-white/85 bg-white/80 py-0.5 font-broadcast text-xs font-semibold text-[#0b1526] whitespace-nowrap">${shortLecCode(l.code)}</span>
               <span class="text-[11px] text-[#475569] line-clamp-2 leading-snug">${l.concepts || l.topic}</span>
             </div>
-            <span class="shrink-0 font-semibold text-[#1d4ed8] tabular-nums whitespace-nowrap">${durLabel}</span>
+            <span class="bk-dur shrink-0 font-semibold text-[#1d4ed8] tabular-nums whitespace-nowrap">${durLabel}</span>
           </div>`;
         }).join('') || `<div class="px-3 py-2 text-xs text-[#556070]">${lecBehindHrs.toFixed(1)}h behind plan.</div>`;
       }
@@ -7486,7 +7299,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
                 <span class="inline-flex min-w-[54px] px-1.5 shrink-0 items-center justify-center rounded-full border border-amber-200/90 bg-white/85 py-0.5 font-broadcast text-xs font-semibold text-amber-800 whitespace-nowrap">${shortLecCode(it.l.code)}</span>
                 <span class="text-[11px] text-[#475569] line-clamp-2 leading-snug">${it.l.concepts || it.l.topic}</span>
               </div>
-              <span class="shrink-0 font-semibold text-amber-800 tabular-nums whitespace-nowrap">${it.mins}m</span>
+              <span class="bk-dur shrink-0 font-semibold text-amber-800 tabular-nums whitespace-nowrap">${it.mins}m</span>
             </div>
           `).join('') || `<div class="px-3 py-2 text-xs text-[#556070]">${revBehindHrs.toFixed(1)}h remaining.</div>`;
       }
@@ -8633,12 +8446,18 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         </div>`;
     }
 
+    /** Short lecture name for the Stop-at list: the part before the first ':', cut at a word, never ending on punctuation. */
+    function tlLecName_(l) {
+      let d = String(l.concepts || l.topic || '').split(':')[0].trim();
+      if (d.length > 34) d = d.slice(0, 33).replace(/\s+\S*$/, '').replace(/[\s,;.&\-–—]+$/, '') + '…';
+      return d;
+    }
     function tlFillStopSelect_(sel, pos, code) {
       const lecs = (appState.lectures || []).filter(l => l.endHrs > pos.startPos + TL_EPS_HRS_);
       const sig = `${appState.todayISO}|${pos.startPos}|${lecs.length}`;
       if (sig !== tlStopSig_) {
         sel.innerHTML = lecs.map(l => {
-          const d = String(l.concepts || l.topic || '').slice(0, 34);
+          const d = tlLecName_(l);
           return `<option value="${escapeHtml_(l.code)}">${escapeHtml_(shortLecCode(l.code))}${d ? ' · ' + escapeHtml_(d) : ''}</option>`;
         }).join('');
         tlStopSig_ = sig;
@@ -9431,7 +9250,8 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         ? `<div class="cm-hero is-none">—</div><div class="cm-hero-k">${g.days > 0 ? 'not enough data' : 'no days yet'}</div>`
         : `<div class="cm-hero">${share}<small>%</small></div><div class="cm-hero-k">study vs travel</div>${cmBar_(share)}
            <div class="cm-line"><i class="cm-dot is-study"></i><b>${cmMins_(g.medStudyMin)}</b> study</div>
-           <div class="cm-line is-wrap"><i class="cm-dot is-travel"></i><span class="cm-nw"><b>${cmMins_(g.medCommuteMin)}</b> base</span>${cmIsNum_(g.bestCommuteMin) ? ` <span class="cm-nw">· <b>${cmMins_(g.bestCommuteMin)}</b> best</span>` : ''}</div>`;
+           <div class="cm-line"><i class="cm-dot is-travel"></i><b>${cmMins_(g.medCommuteMin)}</b> base</div>
+           ${cmIsNum_(g.bestCommuteMin) ? `<div class="cm-line is-sub"><b>${cmMins_(g.bestCommuteMin)}</b> best</div>` : ''}`;
       return `<div class="cm-col"><div class="cm-col-hd"><span class="cm-pill ${ty.cls}">${ty.label}</span><span class="cm-n">· ${g.days || 0}d</span></div>${body}</div>`;
     }
 
@@ -9474,14 +9294,17 @@ border: 1px solid rgba(255, 255, 255, 0.80);
       const hit = stretched && cmIsNum_(d.studyVsRouteMin) && Math.round(d.studyVsRouteMin) < 0 ? ` <span class="cm-warn">(${cmSigned_(d.studyVsRouteMin)})</span>` : '';
       const travel = cmTravelText_(d);
       const open = cmOpenDates_.has(d.date);
+      // v13.4.1: only date + route + % on the top line; the other tags sit with the times under the bar
+      const tags = (d.date === ctx.bench ? '<span class="cm-pill cm-pill-bench">Benchmark</span>' : '')
+        + (d.isDetour || d.isPartial ? `<span class="cm-pill cm-pill-detour">${d.isDetour ? 'Detour' : 'Partial'}</span>` : cmStretchPill_(d, ctx.th));
       return `<div class="cmr${open ? ' is-open' : ''}" role="button" tabindex="0" aria-expanded="${open}" data-date="${escapeHtml_(d.date)}"
           onclick="toggleCmRow(this)" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleCmRow(this); }">
         <div class="cmr-top">
-          <div class="cmr-left"><span class="cmr-date">${cmIsoLabel_(d.date)}</span><span class="cm-pill ${t.cls}">${t.short}</span>${d.isFastTrain ? '<span class="cmr-fast" title="Fast train" aria-label="Fast train">⚡</span>' : ''}${d.date === ctx.bench ? '<span class="cm-pill cm-pill-bench">Benchmark</span>' : ''}${d.isDetour || d.isPartial ? `<span class="cm-pill cm-pill-detour">${d.isDetour ? 'Detour' : 'Partial'}</span>` : cmStretchPill_(d, ctx.th)}</div>
+          <div class="cmr-left"><span class="cmr-date">${cmIsoLabel_(d.date)}</span><span class="cm-pill ${t.cls}">${t.short}</span></div>
           <div class="cmr-right"><span class="cmr-pct${share === null ? ' is-none' : (share < 50 ? ' is-low' : '')}">${share === null ? '—' : share + '%'}</span><span class="cmr-chev" aria-hidden="true">›</span></div>
         </div>
         ${share !== null ? cmBar_(share, true) : ''}
-        <div class="cmr-bot">${cmMins_(d.studyMin)} study${hit} · ${travel}</div>
+        <div class="cmr-bot"><span class="cmr-txt">${cmMins_(d.studyMin)} study${hit} · ${travel}</span>${tags}</div>
         ${d.note ? `<div class="cmr-sub">${escapeHtml_(d.note)}</div>` : ''}
         <div class="cmr-drawer">${cmDrawer_(d)}</div>
       </div>`;
@@ -9499,7 +9322,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
     function cmDrawer_(d) {
       const t = CM_TYPES_[d.dayType] || CM_TYPES_.unknown;
       const rhr = cmIsNum_(d.rhr) ? Math.round(d.rhr) : '—', hrv = cmIsNum_(d.hrv) ? Math.round(d.hrv) : '—';
-      const hr = `${d.note ? `<div class="cmr-dnote"><b>Note</b>${escapeHtml_(d.note)}</div>` : ''}<div class="cmr-hr">RHR / HRV ${rhr} / ${hrv}</div>`;
+      const hr = `${d.note ? `<div class="cmr-dnote"><b>Note</b>${escapeHtml_(d.note)}</div>` : ''}<div class="cmr-hr">RHR / HRV ${rhr} / ${hrv}${d.isFastTrain ? ' · Fast train' : ''}</div>`;
       if (d.isDetour || d.isPartial) return `${cmLegLines_(d)}<div class="cmr-note">(${d.isDetour ? 'detour' : 'partial: a ping is missing'} · excluded from commute stats)</div>${hr}`;
       const deltas = t.base
         ? `<div class="cmr-dl"><div><div class="cmr-k">Travel</div><div class="cmr-v">${cmSpan_(d.stretchMin, false)} vs ${t.base} base</div></div>
@@ -10042,7 +9865,7 @@ border: 1px solid rgba(255, 255, 255, 0.80);
         el.classList.toggle('hidden', !show);
         if (show) {
           const since = ld.latestHealthDate ? `since ${fmtIsoDayMon(ld.latestHealthDate)}` : 'yet';
-          el.innerHTML = `<strong>⚠️ No Apple Health data ${escapeHtml_(since)}</strong>Unlock your iPhone and tap ▶ on Watch Sleep, Movement and Heart Measures.`;
+          el.innerHTML = `<strong>No Apple Health data ${escapeHtml_(since)}</strong>Unlock your iPhone and tap ▶ on Watch Sleep, Movement and Heart Measures.`;
         }
       });
       if (!ld || !ld.configured || !ld.today) {

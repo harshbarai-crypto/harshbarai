@@ -1,4 +1,4 @@
-<!-- AFM WC 27 · Index.html · v13.4.0 -->
+<!-- AFM WC 27 · Index.html · v13.4.1 -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -336,7 +336,7 @@
     <!-- ========================================================= -->
     <!-- SCREEN 2 (FIRST TAB): CARD (FORM | STATS)                 -->
     <!-- ========================================================= -->
-    <section id="screen-scorecard" class="hidden space-y-3 pb-14 sm:pb-0">
+    <section id="screen-scorecard" class="hidden space-y-3">
 
       <!-- SUB-TAB 1: FORM (5-SECOND DAILY SCAN) -->
       <div id="card-panel-form" class="space-y-3">
@@ -610,36 +610,6 @@
           </div>
         </div>
 
-        <!-- Watchlist (2x2) -->
-        <div class="paper-card p-3.5 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <div class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8]">Watchlist</div>
-            <span id="statDaysBehindPill" class="glass-sub rounded-full px-2.5 py-0.5 font-broadcast text-[10px] font-semibold tracking-wider text-[#475569] tabular-nums">0.0d BEHIND</span>
-          </div>
-          <div class="grid grid-cols-2 gap-2 text-center">
-            <div class="glass-sub rounded-xl px-2.5 py-2">
-              <div class="text-[10px] font-semibold uppercase tracking-wider text-[#556070]">Oldest Unrevised</div>
-              <div id="wlOldestUnrev" class="font-broadcast text-base font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
-              <div id="wlOldestSub" class="text-[10px] text-[#556070] line-clamp-2 leading-tight mt-0.5">—</div>
-            </div>
-            <div class="glass-sub rounded-xl px-2.5 py-2">
-              <div class="text-[10px] font-semibold uppercase tracking-wider text-[#556070]">Rev Drought</div>
-              <div id="wlNoRevRun" class="font-broadcast text-base font-semibold text-[#0b1526] tabular-nums mt-0.5">0d</div>
-              <div class="text-[10px] text-[#556070]">Study days w/ 0h rev</div>
-            </div>
-            <div class="glass-sub rounded-xl px-2.5 py-2">
-              <div class="text-[10px] font-semibold uppercase tracking-wider text-[#556070]">Bounce-Back %</div>
-              <div id="wlBounceBack" class="font-broadcast text-base font-semibold text-emerald-800 tabular-nums mt-0.5">—</div>
-              <div id="wlBounceSub" class="text-[10px] text-[#556070] tabular-nums">Hit after a miss</div>
-            </div>
-            <div class="glass-sub rounded-xl px-2.5 py-2">
-              <div class="text-[10px] font-semibold uppercase tracking-wider text-[#556070]">Chapter Speed</div>
-              <div id="wlChapSpeed" class="font-broadcast text-base font-semibold text-[#1d4ed8] tabular-nums mt-0.5">—</div>
-              <div id="wlChapSub" class="text-[10px] text-[#556070] tabular-nums">Current vs overall</div>
-            </div>
-          </div>
-        </div>
-
         <!-- 7-Day Leak Heatmap (Mon -> Sun) -->
         <div class="paper-card p-3.5 space-y-2">
           <div class="flex items-center justify-between">
@@ -651,10 +621,10 @@
               <thead>
                 <tr class="border-b border-white/70 text-[10px] font-semibold uppercase tracking-wider text-[#556070]">
                   <th class="py-2 pl-3 text-left" style="width:26%">Day</th>
-                  <th class="py-2 text-right text-[#1d4ed8]">Lec h</th>
-                  <th class="py-2 text-right text-[#1d4ed8]">Lec %</th>
-                  <th class="py-2 text-right text-amber-800">Rev h</th>
-                  <th class="py-2 pr-3 text-right text-amber-800" style="width:21%">Rev %</th>
+                  <th class="py-2 text-right text-[#1d4ed8]">Lec</th>
+                  <th class="py-2 text-right text-amber-800">Rev</th>
+                  <th class="py-2 text-right text-[#0b1526]">Total</th>
+                  <th class="py-2 pr-3 text-right" style="width:21%">% Plan</th>
                 </tr>
               </thead>
               <tbody id="dowHeatmapBody" class="divide-y divide-white/60"></tbody>
@@ -672,15 +642,6 @@
           <div id="statBadDepthLine" class="text-[10px] font-medium text-[#556070] tabular-nums pt-0.5">—</div>
         </div>
 
-        <!-- Forecast & Risk Diagnostics -->
-      <div class="paper-card p-3.5 space-y-2.5">
-        <div class="flex items-center justify-between">
-          <p class="font-broadcast text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] m-0">Forecast &amp; Risk Diagnostics</p>
-          <span id="v9QuantSpiBadge" class="text-[11px] font-bold text-[#334155] tabular-nums">SPI —</span>
-        </div>
-        <div id="v9QuantGrid" class="grid grid-cols-2 gap-2 text-xs"></div>
-      </div>
-
       <!-- Daily Hours Distribution (Always Open) -->
         <div class="paper-card p-3.5 space-y-3">
           <div class="flex items-center justify-between gap-2">
@@ -689,7 +650,7 @@
           </div>
           <div class="space-y-3">
                 <div class="glass-sub rounded-2xl overflow-hidden">
-                  <table class="w-full table-fixed text-xs tabular-nums">
+                  <table class="dist-table w-full table-fixed text-xs tabular-nums">
                     <thead>
                       <tr class="border-b border-white/70 text-[10px] font-semibold uppercase tracking-wider text-[#556070]">
                         <th class="py-2 pl-3 text-left w-[28%]">Day</th>
@@ -727,46 +688,32 @@
                 </div>
 
                 <div id="statGridWindow" class="text-[10px] font-medium text-[#556070] px-0.5">All logged days</div>
-                <div class="grid grid-cols-4 gap-1.5 text-center">
-                  <div class="rounded-xl bg-white/60 px-1.5 py-1.5">
-                    <div class="text-[9px] font-medium uppercase tracking-wider text-[#556070]">Floor P25</div>
-                    <div id="statP25Floor" class="font-broadcast text-sm font-semibold text-emerald-800 tabular-nums mt-0.5">0h</div>
-                    <div class="text-[9px] text-[#556070]">Bad day</div>
+                <!-- v13.4.1: 5 kept metrics, 2 columns (Markov moved here from Forecast & Risk Diagnostics) -->
+                <div class="grid grid-cols-2 gap-2 text-center">
+                  <div class="glass-sub rounded-xl px-2.5 py-2">
+                    <div class="text-[10px] font-medium uppercase tracking-wider text-[#556070]">Markov Long-Run Hit</div>
+                    <div id="statMarkov" class="font-broadcast text-base font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
+                    <div id="statMarkovSub" class="text-[10px] text-[#556070] tabular-nums">Bounce-back —</div>
                   </div>
-                  <div class="rounded-xl bg-white/60 px-1.5 py-1.5">
-                    <div class="text-[9px] font-medium uppercase tracking-wider text-[#556070]">Zero Days</div>
-                    <div id="statZeroRate" class="font-broadcast text-sm font-semibold text-rose-700 tabular-nums mt-0.5">0%</div>
-                    <div class="text-[9px] text-[#556070]">Crash %</div>
+                  <div class="glass-sub rounded-xl px-2.5 py-2">
+                    <div class="text-[10px] font-medium uppercase tracking-wider text-[#556070]">MTBF</div>
+                    <div id="statIqr" class="font-broadcast text-base font-semibold text-[#334155] tabular-nums mt-0.5">—</div>
+                    <div class="text-[10px] text-[#556070] tabular-nums">Between &lt;50% days</div>
                   </div>
-                  <div class="rounded-xl bg-white/60 px-1.5 py-1.5">
-                    <div class="text-[9px] font-medium uppercase tracking-wider text-[#556070]">Wknd %</div>
-                    <div id="statWkndShare" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">0%</div>
-                    <div class="text-[9px] text-[#556070]">Weekend</div>
+                  <div class="glass-sub rounded-xl px-2.5 py-2">
+                    <div class="text-[10px] font-medium uppercase tracking-wider text-[#556070]">Zero Days</div>
+                    <div id="statZeroRate" class="font-broadcast text-base font-semibold text-rose-700 tabular-nums mt-0.5">0%</div>
+                    <div class="text-[10px] text-[#556070] tabular-nums">Crash %</div>
                   </div>
-                  <div class="rounded-xl bg-white/60 px-1.5 py-1.5">
-                    <div class="text-[9px] font-medium uppercase tracking-wider text-[#556070]">Wk Pace</div>
-                    <div id="statWkPace" class="font-broadcast text-sm font-semibold text-[#1d4ed8] tabular-nums mt-0.5">0h</div>
-                    <div class="text-[9px] text-[#556070]">Lec / wk</div>
+                  <div class="glass-sub rounded-xl px-2.5 py-2">
+                    <div class="text-[10px] font-medium uppercase tracking-wider text-[#556070]">Wknd %</div>
+                    <div id="statWkndShare" class="font-broadcast text-base font-semibold text-[#0b1526] tabular-nums mt-0.5">0%</div>
+                    <div class="text-[10px] text-[#556070] tabular-nums">Sat + Sun share of hours</div>
                   </div>
-                  <div class="rounded-xl bg-white/60 px-1.5 py-1.5">
-                    <div class="text-[9px] font-medium uppercase tracking-wider text-[#556070]">Rev Wait</div>
-                    <div id="statConsistency" class="font-broadcast text-sm font-semibold text-amber-800 tabular-nums mt-0.5">—</div>
-                    <div id="statCvSub" class="text-[9px] text-[#556070] tabular-nums">WIP queue</div>
-                  </div>
-                  <div class="rounded-xl bg-white/60 px-1.5 py-1.5">
-                    <div class="text-[9px] font-medium uppercase tracking-wider text-[#556070]">MTBF</div>
-                    <div id="statIqr" class="font-broadcast text-sm font-semibold text-[#334155] tabular-nums mt-0.5">—</div>
-                    <div class="text-[9px] text-[#556070]">Between &lt;50%</div>
-                  </div>
-                  <div class="rounded-xl bg-white/60 px-1.5 py-1.5">
-                    <div class="text-[9px] font-medium uppercase tracking-wider text-[#556070]">ACWR</div>
-                    <div id="statVariance" class="font-broadcast text-sm font-semibold text-[#0b1526] tabular-nums mt-0.5">—</div>
-                    <div class="text-[9px] text-[#556070]">7d / 28d EWMA</div>
-                  </div>
-                  <div class="rounded-xl bg-white/60 px-1.5 py-1.5">
-                    <div class="text-[9px] font-medium uppercase tracking-wider text-[#556070]">Sortino</div>
-                    <div id="statSharpe" class="font-broadcast text-sm font-semibold text-[#1d4ed8] tabular-nums mt-0.5">—</div>
-                    <div class="text-[9px] text-[#556070]">MAR 85%</div>
+                  <div class="glass-sub rounded-xl px-2.5 py-2 col-span-2">
+                    <div class="text-[10px] font-medium uppercase tracking-wider text-[#556070]">Wk Pace</div>
+                    <div id="statWkPace" class="font-broadcast text-base font-semibold text-[#1d4ed8] tabular-nums mt-0.5">0h</div>
+                    <div class="text-[10px] text-[#556070] tabular-nums">Lectures / wk</div>
                   </div>
                 </div>
           </div>
@@ -1092,7 +1039,7 @@
     <!-- ========================================================= -->
     <!-- SCREEN 5: TROPHIES & FIXTURES (MERGED!)                   -->
     <!-- ========================================================= -->
-    <section id="screen-trophy" class="hidden space-y-3 pb-28 sm:pb-8">
+    <section id="screen-trophy" class="hidden space-y-3 sm:pb-8">
 
       <!-- SUB-TAB B: PLANNER & SPRINT (MON-FRI / SAT / SUN EDITABLE + SIDE PLAN) -->
       <div id="st-panel-planner" class="space-y-3.5">
